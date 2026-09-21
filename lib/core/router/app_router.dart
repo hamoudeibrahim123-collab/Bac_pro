@@ -7,6 +7,7 @@ import '../../features/reviews/reviews_screen.dart';
 import '../../features/flashcards/flashcards_screen.dart';
 import '../../features/questions/questions_screen.dart';
 import '../../features/mistakes/mistakes_screen.dart';
+import '../../features/curriculum/curriculum_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
@@ -22,6 +23,7 @@ class AppRoutes {
   static const flashcards = '/flashcards';
   static const questions = '/questions';
   static const mistakes = '/mistakes';
+  static const curriculum = '/curriculum';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -86,6 +88,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: AppRoutes.mistakes, builder: (context, state) => const MistakesScreen())],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.curriculum,
+        builder: (context, state) => const CurriculumScreen(),
       ),
     ],
   );
