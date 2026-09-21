@@ -18,6 +18,8 @@ class DashboardScreen extends ConsumerWidget {
     final pending = ref.watch(pendingTasksProvider);
     final overdue = ref.watch(overdueTasksProvider);
     final recommendations = ref.watch(smartRecommendationsProvider);
+    final dueCards = ref.watch(dueFlashcardsCountProvider);
+    final openMistakes = ref.watch(openMistakesCountProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -101,6 +103,16 @@ class DashboardScreen extends ConsumerWidget {
                   icon: Icons.timer_outlined,
                   title: 'دراسة اليوم',
                   value: '${todayMinutes}د',
+                ),
+                _StatCard(
+                  icon: Icons.style_outlined,
+                  title: 'بطاقات مستحقة',
+                  value: dueCards.when(data: (v) => v.toString(), loading: () => '…', error: (_, __) => '-'),
+                ),
+                _StatCard(
+                  icon: Icons.error_outline,
+                  title: 'أخطاء مفتوحة',
+                  value: openMistakes.when(data: (v) => v.toString(), loading: () => '…', error: (_, __) => '-'),
                 ),
                 _StatCard(
                   icon: Icons.pending_actions,
