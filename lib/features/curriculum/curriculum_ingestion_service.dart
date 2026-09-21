@@ -52,8 +52,9 @@ class CurriculumIngestionService {
 
     final digest = sha256.convert(bytes).toString();
     final safeName = _safeFileName(originalName);
-    final destination =
-        File(p.join(root.path, '${digest.substring(0, 16)}_$safeName'));
+    final destination = File(
+      p.join(root.path, '${digest.substring(0, 16)}_$safeName'),
+    );
     if (!await destination.exists()) {
       await destination.writeAsBytes(bytes, flush: true);
     }
@@ -94,10 +95,12 @@ class CurriculumIngestionService {
           chunks.add(
             CurriculumChunksCompanion.insert(
               documentId: documentId,
-              subjectId:
-                  subjectId == null ? const Value.absent() : Value(subjectId),
-              lessonId:
-                  lessonId == null ? const Value.absent() : Value(lessonId),
+              subjectId: subjectId == null
+                  ? const Value.absent()
+                  : Value(subjectId),
+              lessonId: lessonId == null
+                  ? const Value.absent()
+                  : Value(lessonId),
               pageNumber: pageIndex + 1,
               chunkIndex: index,
               text: chunkText,

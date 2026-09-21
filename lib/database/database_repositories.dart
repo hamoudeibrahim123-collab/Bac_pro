@@ -93,9 +93,13 @@ final dueFlashcardsCountProvider = StreamProvider<int>((ref) {
   final now = DateTime.now();
   final query = db.selectOnly(db.flashcards)
     ..addColumns([db.flashcards.id.count()])
-    ..where(db.flashcards.nextReviewAt.isSmallerOrEqualValue(now) |
-        db.flashcards.nextReviewAt.isNull());
-  return query.watchSingle().map((row) => row.read(db.flashcards.id.count()) ?? 0);
+    ..where(
+      db.flashcards.nextReviewAt.isSmallerOrEqualValue(now) |
+          db.flashcards.nextReviewAt.isNull(),
+    );
+  return query.watchSingle().map(
+    (row) => row.read(db.flashcards.id.count()) ?? 0,
+  );
 });
 
 final openMistakesCountProvider = StreamProvider<int>((ref) {
@@ -103,7 +107,9 @@ final openMistakesCountProvider = StreamProvider<int>((ref) {
   final query = db.selectOnly(db.mistakes)
     ..addColumns([db.mistakes.id.count()])
     ..where(db.mistakes.mastery.isSmallerThanValue(100));
-  return query.watchSingle().map((row) => row.read(db.mistakes.id.count()) ?? 0);
+  return query.watchSingle().map(
+    (row) => row.read(db.mistakes.id.count()) ?? 0,
+  );
 });
 
 final databaseActionsProvider = Provider<DatabaseActions>((ref) {
@@ -216,9 +222,9 @@ class DatabaseActions {
   }
 }
 
-
 final studyStreakProvider = Provider<int>((ref) {
-  final sessions = ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
+  final sessions =
+      ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
   if (sessions.isEmpty) return 0;
 
   final days = sessions
@@ -242,7 +248,8 @@ final studyStreakProvider = Provider<int>((ref) {
 });
 
 final todayStudyMinutesProvider = Provider<int>((ref) {
-  final sessions = ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
+  final sessions =
+      ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
   final now = DateTime.now();
 
   return sessions

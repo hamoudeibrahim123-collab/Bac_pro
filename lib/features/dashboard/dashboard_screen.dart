@@ -107,12 +107,20 @@ class DashboardScreen extends ConsumerWidget {
                 _StatCard(
                   icon: Icons.style_outlined,
                   title: 'بطاقات مستحقة',
-                  value: dueCards.when(data: (v) => v.toString(), loading: () => '…', error: (_, __) => '-'),
+                  value: dueCards.when(
+                    data: (v) => v.toString(),
+                    loading: () => '…',
+                    error: (_, __) => '-',
+                  ),
                 ),
                 _StatCard(
                   icon: Icons.error_outline,
                   title: 'أخطاء مفتوحة',
-                  value: openMistakes.when(data: (v) => v.toString(), loading: () => '…', error: (_, __) => '-'),
+                  value: openMistakes.when(
+                    data: (v) => v.toString(),
+                    loading: () => '…',
+                    error: (_, __) => '-',
+                  ),
                 ),
                 _StatCard(
                   icon: Icons.pending_actions,
@@ -134,7 +142,9 @@ class DashboardScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const CircleAvatar(child: Icon(Icons.psychology_outlined)),
+                        const CircleAvatar(
+                          child: Icon(Icons.psychology_outlined),
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -147,19 +157,23 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     if (recommendations.isEmpty)
-                      const Text('لا توجد مادة ضعيفة حاليًا. حافظ على المراجعة المنتظمة.')
+                      const Text(
+                        'لا توجد مادة ضعيفة حاليًا. حافظ على المراجعة المنتظمة.',
+                      )
                     else
-                      ...recommendations.take(3).map(
-                        (item) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            radius: 16,
-                            child: Text('${item.priority}'),
+                      ...recommendations
+                          .take(3)
+                          .map(
+                            (item) => ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                radius: 16,
+                                child: Text('${item.priority}'),
+                              ),
+                              title: Text(item.title),
+                              subtitle: Text(item.reason),
+                            ),
                           ),
-                          title: Text(item.title),
-                          subtitle: Text(item.reason),
-                        ),
-                      ),
                     const SizedBox(height: 4),
                     overdue.when(
                       data: (value) => value > 0

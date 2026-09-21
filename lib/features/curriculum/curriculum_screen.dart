@@ -13,8 +13,8 @@ final curriculumRepositoryProvider = Provider<CurriculumRepository>((ref) {
 
 final curriculumDocumentsProvider =
     StreamProvider.autoDispose<List<CurriculumDocument>>((ref) {
-  return ref.watch(curriculumRepositoryProvider).watchDocuments();
-});
+      return ref.watch(curriculumRepositoryProvider).watchDocuments();
+    });
 
 class CurriculumScreen extends ConsumerWidget {
   const CurriculumScreen({super.key});
@@ -108,9 +108,8 @@ class CurriculumScreen extends ConsumerWidget {
       );
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('فشل استيراد PDF: $error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('فشل استيراد PDF: $error')));
     }
   }
 }

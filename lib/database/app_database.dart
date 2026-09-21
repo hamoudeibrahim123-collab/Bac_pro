@@ -71,7 +71,8 @@ class Mistakes extends Table {
   IntColumn get questionId => integer().nullable().references(Questions, #id)();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
   IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
-  TextColumn get category => text().withDefault(const Constant('understanding'))();
+  TextColumn get category =>
+      text().withDefault(const Constant('understanding'))();
   TextColumn get note => text().nullable()();
   IntColumn get repetitions => integer().withDefault(const Constant(1))();
   IntColumn get mastery => integer().withDefault(const Constant(0))();
@@ -82,7 +83,8 @@ class Mistakes extends Table {
 
 class Reviews extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get flashcardId => integer().nullable().references(Flashcards, #id)();
+  IntColumn get flashcardId =>
+      integer().nullable().references(Flashcards, #id)();
   IntColumn get mistakeId => integer().nullable().references(Mistakes, #id)();
   DateTimeColumn get scheduledAt => dateTime()();
   DateTimeColumn get completedAt => dateTime().nullable()();
@@ -102,8 +104,7 @@ class CurriculumDocuments extends Table {
       text().withDefault(const Constant('curriculum'))();
   TextColumn get sha256 => text()();
   IntColumn get pageCount => integer().withDefault(const Constant(0))();
-  TextColumn get status =>
-      text().withDefault(const Constant('imported'))();
+  TextColumn get status => text().withDefault(const Constant('imported'))();
   TextColumn get errorMessage => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -111,8 +112,7 @@ class CurriculumDocuments extends Table {
 
 class CurriculumChunks extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get documentId =>
-      integer().references(CurriculumDocuments, #id)();
+  IntColumn get documentId => integer().references(CurriculumDocuments, #id)();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
   IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
   IntColumn get pageNumber => integer()();
@@ -136,7 +136,20 @@ class StudySessions extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-@DriftDatabase(tables: [Subjects, Lessons, Tasks, Flashcards, Questions, Mistakes, Reviews, StudySessions, CurriculumDocuments, CurriculumChunks])
+@DriftDatabase(
+  tables: [
+    Subjects,
+    Lessons,
+    Tasks,
+    Flashcards,
+    Questions,
+    Mistakes,
+    Reviews,
+    StudySessions,
+    CurriculumDocuments,
+    CurriculumChunks,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 

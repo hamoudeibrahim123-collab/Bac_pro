@@ -6,10 +6,16 @@ class CurriculumAIService {
   final AIEngine engine;
   final CurriculumRetrievalService retrieval;
 
-  Future<String> answerFromCurriculum(String question,
-      {int? subjectId, int? lessonId}) async {
-    final results = await retrieval.search(question,
-        subjectId: subjectId, lessonId: lessonId);
+  Future<String> answerFromCurriculum(
+    String question, {
+    int? subjectId,
+    int? lessonId,
+  }) async {
+    final results = await retrieval.search(
+      question,
+      subjectId: subjectId,
+      lessonId: lessonId,
+    );
 
     if (results.isEmpty) {
       return 'لم أجد محتوى مطابقاً في المصادر المضافة. '
@@ -17,9 +23,11 @@ class CurriculumAIService {
     }
 
     final context = results
-        .map((result) =>
-            '[${result.chunk.documentId}، صفحة ${result.chunk.pageNumber}] '
-            '${result.chunk.text}')
+        .map(
+          (result) =>
+              '[${result.chunk.documentId}، صفحة ${result.chunk.pageNumber}] '
+              '${result.chunk.text}',
+        )
         .join('\n\n');
 
     return engine.answerFromCurriculum(question, context);

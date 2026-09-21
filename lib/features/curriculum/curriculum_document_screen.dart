@@ -14,9 +14,7 @@ class CurriculumDocumentScreen extends StatelessWidget {
       appBar: AppBar(title: Text(document.title)),
       body: PdfViewer.file(
         document.localPath,
-        params: const PdfViewerParams(
-          maxScale: 6,
-        ),
+        params: const PdfViewerParams(maxScale: 6),
       ),
     );
   }

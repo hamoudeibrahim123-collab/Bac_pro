@@ -76,16 +76,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: AppRoutes.reviews, builder: (context, state) => const ReviewsScreen())],
+            routes: [
+              GoRoute(
+                path: AppRoutes.reviews,
+                builder: (context, state) => const ReviewsScreen(),
+              ),
+            ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: AppRoutes.flashcards, builder: (context, state) => const FlashcardsScreen())],
+            routes: [
+              GoRoute(
+                path: AppRoutes.flashcards,
+                builder: (context, state) => const FlashcardsScreen(),
+              ),
+            ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: AppRoutes.questions, builder: (context, state) => const QuestionsScreen())],
+            routes: [
+              GoRoute(
+                path: AppRoutes.questions,
+                builder: (context, state) => const QuestionsScreen(),
+              ),
+            ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: AppRoutes.mistakes, builder: (context, state) => const MistakesScreen())],
+            routes: [
+              GoRoute(
+                path: AppRoutes.mistakes,
+                builder: (context, state) => const MistakesScreen(),
+              ),
+            ],
           ),
         ],
       ),

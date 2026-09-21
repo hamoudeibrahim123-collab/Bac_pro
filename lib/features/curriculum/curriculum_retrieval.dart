@@ -26,18 +26,18 @@ class CurriculumRetrievalService {
         .where((term) => term.length >= 2)
         .toSet();
 
-    final rows = await (db.select(db.curriculumChunks)
-          ..where((t) {
-            Expression<bool> filter = const Constant(true);
-            if (subjectId != null) {
-              filter = filter & t.subjectId.equals(subjectId);
-            }
-            if (lessonId != null) {
-              filter = filter & t.lessonId.equals(lessonId);
-            }
-            return filter;
-          }))
-        .get();
+    final rows =
+        await (db.select(db.curriculumChunks)..where((t) {
+              Expression<bool> filter = const Constant(true);
+              if (subjectId != null) {
+                filter = filter & t.subjectId.equals(subjectId);
+              }
+              if (lessonId != null) {
+                filter = filter & t.lessonId.equals(lessonId);
+              }
+              return filter;
+            }))
+            .get();
 
     final scored = <CurriculumSearchResult>[];
     for (final chunk in rows) {

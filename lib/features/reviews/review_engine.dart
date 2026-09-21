@@ -1,5 +1,8 @@
 class ReviewEngine {
-  static int nextIntervalDays({required int quality, required int repetitions}) {
+  static int nextIntervalDays({
+    required int quality,
+    required int repetitions,
+  }) {
     if (quality < 3) return 1;
     if (repetitions <= 0) return 1;
     if (repetitions == 1) return 2;
@@ -13,5 +16,9 @@ class ReviewEngine {
     required DateTime now,
     required int quality,
     required int repetitions,
-  }) => now.add(Duration(days: nextIntervalDays(quality: quality, repetitions: repetitions)));
+  }) => now.add(
+    Duration(
+      days: nextIntervalDays(quality: quality, repetitions: repetitions),
+    ),
+  );
 }
