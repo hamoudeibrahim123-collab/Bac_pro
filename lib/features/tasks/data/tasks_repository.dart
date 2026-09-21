@@ -1,0 +1,55 @@
+import 'package:drift/drift.dart';
+
+import '../../../database/app_database.dart';
+
+class TasksRepository {
+  final AppDatabase db;
+
+  const TasksRepository(this.db);
+
+  Stream<List<Task>> watchAll() {
+    return (db.select(db.tasks)..orderBy([
+          (table) =>
+              OrderingTerm(expression: table.dueDate, mode: OrderingMode.asc),
+        ]))
+        .watch();
+  }
+
+  Future<int> addTask({
+    required String title,
+    String? description,
+    int? subjectId,
+    int? lessonId,
+    DateTime? dueDate,
+    int priority = 2,
+    int estimatedMinutes = 30,
+  }) {
+    return db
+        .into(db.tasks)
+        .insert(
+          TasksCompanion.insert(
+            title: title,
+            description: Value(description),
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            dueDate: Value(dueDate),
+            priority: Value(priority),
+            estimatedMinutes: Value(estimatedMinutes),
+          ),
+        );
+  }
+
+  Future<void> completeTask(int id) {
+    return (db.update(db.tasks)..where((table) => table.id.equals(id))).write(
+      TasksCompanion(
+        completed: const Value(true),
+        completedAt: Value(DateTime.now()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> deleteTask(int id) {
+    return (db.delete(db.tasks)..where((table) => table.id.equals(id))).go();
+  }
+}

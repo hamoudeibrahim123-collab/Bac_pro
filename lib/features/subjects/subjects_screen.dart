@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/ui/widgets/empty_state.dart';
+import '../../core/ui/widgets/error_state.dart';
+import '../../core/ui/widgets/loading_state.dart';
+import '../../database/database_provider.dart';
+import '../subjects/application/subjects_use_case.dart';
+
+final subjectsProvider = StreamProvider<List<Subject>>((ref) {
+  return ref.watch(subjectsRepositoryProvider).watchAll();
+});
+
+class SubjectsScreen extends ConsumerWidget {
+  const SubjectsScreen({super.key});
+
+  Future<void> _addSubject(BuildContext context, WidgetRef ref) async {
+    final controller = TextEditingController();
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('إضافة مادة'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            textDirection: TextDirection.rtl,
+            decoration: const InputDecoration(
+              labelText: 'اسم المادة',
+              hintText: 'مثال: الرياضيات',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = controller.text.trim();
+                if (value.isNotEmpty) Navigator.pop(context, value);
+              },
+              child: const Text('إضافة'),
+            ),
+          ],
+        );
+      },
+    );
+
+    controller.dispose();
+
+    if (name == null || name.isEmpty) return;
+
+    await ref.read(subjectsUseCaseProvider).addSubject(name: name);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final subjects = ref.watch(subjectsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('المواد')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _addSubject(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('مادة جديدة'),
+      ),
+      body: subjects.when(
+        data: (items) {
+          if (items.isEmpty) {
+            return const EmptyState(
+              title: 'لا توجد مواد بعد',
+              subtitle: 'أضف أول مادة للبدء في خطتك الدراسية.',
+              icon: Icons.book_outlined,
+            );
+          }
+
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final subject = items[index];
+
+              return Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    child: Text(
+                      subject.name.isEmpty
+                          ? '?'
+                          : subject.name.characters.first,
+                    ),
+                  ),
+                  title: Text(
+                    subject.name,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    'الإتقان ${subject.targetMastery}% • المعامل ${subject.coefficient}',
+                  ),
+                  trailing: const Icon(Icons.chevron_left),
+                ),
+              );
+            },
+          );
+        },
+        loading: () => const LoadingState(message: 'جاري تحميل المواد...'),
+        error: (error, stackTrace) => ErrorState(
+          message: 'حدث خطأ: $error',
+          onRetry: () => ref.invalidate(subjectsProvider),
+        ),
+      ),
+    );
+  }
+}

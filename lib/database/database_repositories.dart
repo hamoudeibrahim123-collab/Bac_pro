@@ -1,0 +1,198 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app_database.dart';
+import 'database_provider.dart';
+
+final subjectsProvider = StreamProvider<List<Subject>>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  return (db.select(
+    db.subjects,
+  )..orderBy([(t) => OrderingTerm(expression: t.name)])).watch();
+});
+
+final lessonsProvider = StreamProvider<List<Lesson>>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  return (db.select(
+    db.lessons,
+  )..orderBy([(t) => OrderingTerm(expression: t.createdAt)])).watch();
+});
+
+final tasksProvider = StreamProvider<List<Task>>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  return (db.select(db.tasks)..orderBy([
+        (t) => OrderingTerm(expression: t.dueDate, mode: OrderingMode.asc),
+      ]))
+      .watch();
+});
+
+final studySessionsProvider = StreamProvider<List<StudySession>>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  return (db.select(db.studySessions)..orderBy([
+        (t) => OrderingTerm(expression: t.startedAt, mode: OrderingMode.desc),
+      ]))
+      .watch();
+});
+
+final subjectsCountProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  final query = db.selectOnly(db.subjects)
+    ..addColumns([db.subjects.id.count()]);
+
+  return query.watchSingle().map(
+    (row) => row.read(db.subjects.id.count()) ?? 0,
+  );
+});
+
+final lessonsCountProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  final query = db.selectOnly(db.lessons)..addColumns([db.lessons.id.count()]);
+
+  return query.watchSingle().map((row) => row.read(db.lessons.id.count()) ?? 0);
+});
+
+final tasksCountProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  final query = db.selectOnly(db.tasks)..addColumns([db.tasks.id.count()]);
+
+  return query.watchSingle().map((row) => row.read(db.tasks.id.count()) ?? 0);
+});
+
+final completedTasksCountProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  final query = db.selectOnly(db.tasks)
+    ..addColumns([db.tasks.id.count()])
+    ..where(db.tasks.completed.equals(true));
+
+  return query.watchSingle().map((row) => row.read(db.tasks.id.count()) ?? 0);
+});
+
+final totalStudyMinutesProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  final query = db.selectOnly(db.studySessions)
+    ..addColumns([db.studySessions.durationMinutes.sum()])
+    ..where(db.studySessions.isFocusSession.equals(true));
+
+  return query.watchSingle().map(
+    (row) => row.read(db.studySessions.durationMinutes.sum()) ?? 0,
+  );
+});
+
+final databaseActionsProvider = Provider<DatabaseActions>((ref) {
+  return DatabaseActions(ref.watch(databaseProvider));
+});
+
+class DatabaseActions {
+  final AppDatabase db;
+
+  DatabaseActions(this.db);
+
+  Future<int> addSubject({
+    required String name,
+    String colorHex = '#3157D5',
+    String? icon,
+    int coefficient = 1,
+    int targetMastery = 80,
+  }) {
+    return db
+        .into(db.subjects)
+        .insert(
+          SubjectsCompanion.insert(
+            name: name,
+            colorHex: Value(colorHex),
+            icon: Value(icon),
+            coefficient: Value(coefficient),
+            targetMastery: Value(targetMastery),
+          ),
+        );
+  }
+
+  Future<int> addLesson({
+    required int subjectId,
+    required String title,
+    String? description,
+    int estimatedMinutes = 30,
+  }) {
+    return db
+        .into(db.lessons)
+        .insert(
+          LessonsCompanion.insert(
+            subjectId: subjectId,
+            title: title,
+            description: Value(description),
+            estimatedMinutes: Value(estimatedMinutes),
+          ),
+        );
+  }
+
+  Future<int> addTask({
+    required String title,
+    String? description,
+    int? subjectId,
+    int? lessonId,
+    DateTime? dueDate,
+    int priority = 2,
+    int estimatedMinutes = 30,
+  }) {
+    return db
+        .into(db.tasks)
+        .insert(
+          TasksCompanion.insert(
+            title: title,
+            description: Value(description),
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            dueDate: Value(dueDate),
+            priority: Value(priority),
+            estimatedMinutes: Value(estimatedMinutes),
+          ),
+        );
+  }
+
+  Future<int> addStudySession({
+    int? subjectId,
+    int? lessonId,
+    required DateTime startedAt,
+    DateTime? endedAt,
+    required int durationMinutes,
+    bool isFocusSession = true,
+    String sessionType = 'study',
+  }) {
+    return db
+        .into(db.studySessions)
+        .insert(
+          StudySessionsCompanion.insert(
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            startedAt: startedAt,
+            endedAt: Value(endedAt),
+            durationMinutes: durationMinutes,
+            isFocusSession: Value(isFocusSession),
+            sessionType: Value(sessionType),
+          ),
+        );
+  }
+
+  Future<void> completeTask(int id) {
+    return (db.update(db.tasks)..where((t) => t.id.equals(id))).write(
+      TasksCompanion(
+        completed: const Value(true),
+        completedAt: Value(DateTime.now()),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> deleteTask(int id) {
+    return (db.delete(db.tasks)..where((t) => t.id.equals(id))).go();
+  }
+}
