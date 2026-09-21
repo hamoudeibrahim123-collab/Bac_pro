@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../database/app_database.dart';
+import '../../database/database_provider.dart';
+import 'curriculum_ingestion_service.dart';
+import 'curriculum_repository.dart';
+
+final curriculumRepositoryProvider = Provider<CurriculumRepository>((ref) {
+  return CurriculumRepository(ref.watch(databaseProvider));
+});
+
+final curriculumDocumentsProvider =
+    StreamProvider.autoDispose<List<CurriculumDocument>>((ref) {
+  return ref.watch(curriculumRepositoryProvider).watchDocuments();
+});
+
+class CurriculumScreen extends ConsumerWidget {
+  const CurriculumScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final documents = ref.watch(curriculumDocumentsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('مصادر المنهاج')),
+      body: documents.when(
+        data: (items) => ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _InfoCard(onImport: () => _import(context, ref)),
+            const SizedBox(height: 16),
+            if (items.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text('لم تتم إضافة مصادر بعد.'),
+                ),
+              ),
+            ...items.map(
+              (document) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.picture_as_pdf_rounded),
+                  title: Text(document.title),
+                  subtitle: Text(
+                    '${_sourceLabel(document.sourceType)} • '
+                    '${document.pageCount} صفحة • '
+                    '${_statusLabel(document.status)}',
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => ref
+                        .read(curriculumRepositoryProvider)
+                        .deleteDocument(document.id),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        error: (error, _) => Center(child: Text('تعذر تحميل المصادر\n$error')),
+        loading: () => const Center(child: CircularProgressIndicator()),
+      ),
+    );
+  }
+
+  Future<void> _import(BuildContext context, WidgetRef ref) async {
+    try {
+      final result = await CurriculumIngestionService(
+        ref.read(databaseProvider),
+      ).pickAndImport(sourceType: CurriculumSourceType.curriculum);
+
+      if (!context.mounted || result == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'تمت إضافة المصدر: ${result.pages} صفحة، ${result.chunks} مقطع',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('فشل استيراد PDF: $error')),
+      );
+    }
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.onImport});
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'قاعدة معرفة الذكاء الاصطناعي',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'أضف المنهاج والحلول والنماذج كملفات PDF. '
+              'سيتم حفظها محلياً واستخراج النص وفهرسته لاستخدامه مع الذكاء الاصطناعي.',
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: onImport,
+              icon: const Icon(Icons.upload_file_rounded),
+              label: const Text('إضافة PDF'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _sourceLabel(String value) {
+  switch (value) {
+    case 'solution':
+      return 'حلول';
+    case 'model':
+      return 'نموذج';
+    default:
+      return 'منهاج';
+  }
+}
+
+String _statusLabel(String value) {
+  switch (value) {
+    case 'ready':
+      return 'جاهز للبحث';
+    case 'indexing':
+      return 'قيد الفهرسة';
+    case 'error':
+      return 'خطأ';
+    default:
+      return value;
+  }
+}
