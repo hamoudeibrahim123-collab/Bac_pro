@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
+import 'curriculum_document_screen.dart';
 import 'curriculum_ingestion_service.dart';
 import 'curriculum_repository.dart';
 
@@ -65,10 +66,37 @@ class CurriculumScreen extends ConsumerWidget {
   }
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
+    final sourceType = await showModalBottomSheet<CurriculumSourceType>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text(
+                'نوع المصدر',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            for (final type in CurriculumSourceType.values)
+              ListTile(
+                leading: Icon(_sourceIcon(type)),
+                title: Text(_sourceLabel(type.value)),
+                onTap: () => Navigator.pop(context, type),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
+    if (sourceType == null || !context.mounted) return;
+
     try {
       final result = await CurriculumIngestionService(
         ref.read(databaseProvider),
-      ).pickAndImport(sourceType: CurriculumSourceType.curriculum);
+      ).pickAndImport(sourceType: sourceType);
 
       if (!context.mounted || result == null) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -118,6 +146,17 @@ class _InfoCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+IconData _sourceIcon(CurriculumSourceType type) {
+  switch (type) {
+    case CurriculumSourceType.solution:
+      return Icons.task_alt_rounded;
+    case CurriculumSourceType.model:
+      return Icons.school_rounded;
+    case CurriculumSourceType.curriculum:
+      return Icons.menu_book_rounded;
   }
 }
 
