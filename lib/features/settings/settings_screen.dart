@@ -46,7 +46,7 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: Icon(Icons.psychology_outlined),
                   title: Text('الذكاء الاصطناعي المحلي'),
-                  subtitle: Text('إعدادات النموذج المحلي — قادم'),
+                  subtitle: Text('طبقة الذكاء المحلي مفعّلة، ويمكن ربط نموذج الجهاز لاحقًا'),
                   trailing: Icon(Icons.chevron_left),
                 ),
               ],
