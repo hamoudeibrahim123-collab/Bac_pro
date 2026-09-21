@@ -3,6 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/pomodoro/pomodoro_screen.dart';
+import '../../features/reviews/reviews_screen.dart';
+import '../../features/flashcards/flashcards_screen.dart';
+import '../../features/questions/questions_screen.dart';
+import '../../features/mistakes/mistakes_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
@@ -14,6 +18,10 @@ class AppRoutes {
   static const tasks = '/tasks';
   static const pomodoro = '/pomodoro';
   static const settings = '/settings';
+  static const reviews = '/reviews';
+  static const flashcards = '/flashcards';
+  static const questions = '/questions';
+  static const mistakes = '/mistakes';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -64,6 +72,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const SettingsScreen(),
               ),
             ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: AppRoutes.reviews, builder: (context, state) => const ReviewsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: AppRoutes.flashcards, builder: (context, state) => const FlashcardsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: AppRoutes.questions, builder: (context, state) => const QuestionsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: AppRoutes.mistakes, builder: (context, state) => const MistakesScreen())],
           ),
         ],
       ),
