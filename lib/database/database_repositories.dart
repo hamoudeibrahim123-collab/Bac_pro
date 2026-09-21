@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_database.dart';
+import '../core/services/study_intelligence/study_intelligence.dart';
 import 'database_provider.dart';
 
 final subjectsProvider = StreamProvider<List<Subject>>((ref) {
@@ -196,3 +197,99 @@ class DatabaseActions {
     return (db.delete(db.tasks)..where((t) => t.id.equals(id))).go();
   }
 }
+
+
+final studyStreakProvider = Provider<int>((ref) {
+  final sessions = ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
+  if (sessions.isEmpty) return 0;
+
+  final days = sessions
+      .where((s) => s.isFocusSession && s.durationMinutes > 0)
+      .map((s) {
+        final d = s.startedAt;
+        return DateTime(d.year, d.month, d.day);
+      })
+      .toSet();
+
+  var cursor = DateTime.now();
+  cursor = DateTime(cursor.year, cursor.month, cursor.day);
+
+  var streak = 0;
+  while (days.contains(cursor)) {
+    streak++;
+    cursor = cursor.subtract(const Duration(days: 1));
+  }
+
+  return streak;
+});
+
+final todayStudyMinutesProvider = Provider<int>((ref) {
+  final sessions = ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
+  final now = DateTime.now();
+
+  return sessions
+      .where(
+        (s) =>
+            s.isFocusSession &&
+            s.startedAt.year == now.year &&
+            s.startedAt.month == now.month &&
+            s.startedAt.day == now.day,
+      )
+      .fold(0, (sum, s) => sum + s.durationMinutes);
+});
+
+final pendingTasksProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+
+  final query = db.selectOnly(db.tasks)
+    ..addColumns([db.tasks.id.count()])
+    ..where(db.tasks.completed.equals(false));
+
+  return query.watchSingle().map((row) => row.read(db.tasks.id.count()) ?? 0);
+});
+
+final overdueTasksProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+  final now = DateTime.now();
+
+  final query = db.selectOnly(db.tasks)
+    ..addColumns([db.tasks.id.count()])
+    ..where(
+      db.tasks.completed.equals(false) &
+          db.tasks.dueDate.isSmallerThanValue(now),
+    );
+
+  return query.watchSingle().map((row) => row.read(db.tasks.id.count()) ?? 0);
+});
+
+final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
+  final subjects = ref.watch(subjectsProvider).valueOrNull ?? const <Subject>[];
+  final lessons = ref.watch(lessonsProvider).valueOrNull ?? const <Lesson>[];
+  final sessions =
+      ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
+
+  return subjects.map((subject) {
+    final subjectLessons = lessons.where((l) => l.subjectId == subject.id);
+    final mastery = subjectLessons.isEmpty
+        ? 0
+        : (subjectLessons.map((l) => l.mastery).reduce((a, b) => a + b) /
+                  subjectLessons.length)
+              .round();
+
+    final minutes = sessions
+        .where((s) => s.subjectId == subject.id && s.isFocusSession)
+        .fold(0, (sum, s) => sum + s.durationMinutes);
+
+    return SubjectSignal(
+      subjectId: subject.id,
+      mastery: mastery,
+      studyMinutes: minutes,
+    );
+  }).toList();
+});
+
+final smartRecommendationsProvider = Provider<List<StudyRecommendation>>((ref) {
+  return StudyRecommendationService.buildRecommendations(
+    ref.watch(subjectSignalsProvider),
+  );
+});
