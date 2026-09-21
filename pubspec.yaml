@@ -39,6 +39,10 @@ dependencies:
   drift: ^2.35.0
   drift_flutter: ^0.3.1
   fl_chart: ^1.2.0
+  file_picker: ^13.1.0
+  path_provider: ^2.1.6
+  crypto: ^3.0.7
+  pdfrx: ^2.6.5
 
 dev_dependencies:
   flutter_test:
