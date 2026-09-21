@@ -15,7 +15,6 @@ class CurriculumDocumentScreen extends StatelessWidget {
       body: PdfViewer.file(
         document.localPath,
         params: const PdfViewerParams(
-          enableTextSelection: true,
           maxScale: 6,
         ),
       ),
