@@ -25,7 +25,13 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(subjectsCountProvider),
+        onRefresh: () async {
+          ref.invalidate(subjectsCountProvider);
+          ref.invalidate(lessonsCountProvider);
+          ref.invalidate(tasksCountProvider);
+          ref.invalidate(completedTasksCountProvider);
+          ref.invalidate(totalStudyMinutesProvider);
+        },
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
