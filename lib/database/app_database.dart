@@ -39,6 +39,58 @@ class Tasks extends Table {
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+class Flashcards extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
+  IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
+  TextColumn get front => text()();
+  TextColumn get back => text()();
+  TextColumn get tags => text().withDefault(const Constant(''))();
+  IntColumn get difficulty => integer().withDefault(const Constant(2))();
+  IntColumn get repetitions => integer().withDefault(const Constant(0))();
+  DateTimeColumn get nextReviewAt => dateTime().nullable()();
+  DateTimeColumn get lastReviewedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class Questions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
+  IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
+  TextColumn get question => text()();
+  TextColumn get answer => text()();
+  TextColumn get optionsJson => text().nullable()();
+  TextColumn get explanation => text().nullable()();
+  TextColumn get source => text().nullable()();
+  IntColumn get difficulty => integer().withDefault(const Constant(2))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class Mistakes extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get questionId => integer().nullable().references(Questions, #id)();
+  IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
+  IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
+  TextColumn get category => text().withDefault(const Constant('understanding'))();
+  TextColumn get note => text().nullable()();
+  IntColumn get repetitions => integer().withDefault(const Constant(1))();
+  IntColumn get mastery => integer().withDefault(const Constant(0))();
+  DateTimeColumn get nextReviewAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class Reviews extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get flashcardId => integer().nullable().references(Flashcards, #id)();
+  IntColumn get mistakeId => integer().nullable().references(Mistakes, #id)();
+  DateTimeColumn get scheduledAt => dateTime()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  IntColumn get quality => integer().nullable()();
+  IntColumn get intervalDays => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 class StudySessions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
@@ -52,12 +104,12 @@ class StudySessions extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-@DriftDatabase(tables: [Subjects, Lessons, Tasks, StudySessions])
+@DriftDatabase(tables: [Subjects, Lessons, Tasks, Flashcards, Questions, Mistakes, Reviews, StudySessions])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,6 +119,12 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
         await migrator.createTable(studySessions);
+      }
+      if (from < 3) {
+        await migrator.createTable(flashcards);
+        await migrator.createTable(questions);
+        await migrator.createTable(mistakes);
+        await migrator.createTable(reviews);
       }
     },
     beforeOpen: (details) async {
