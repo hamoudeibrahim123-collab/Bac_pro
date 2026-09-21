@@ -1,0 +1,35 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'mistakes_repository.dart';
+
+class MistakesScreen extends ConsumerWidget {
+  const MistakesScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(mistakesProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('دفتر الأخطاء')),
+      body: items.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('تعذر تحميل الأخطاء: ' + e.toString())),
+        data: (list) => list.isEmpty
+          ? const Center(child: Text('ممتاز — لا توجد أخطاء مسجلة.'))
+          : ListView.builder(padding: const EdgeInsets.all(16), itemCount: list.length,
+            itemBuilder: (_, i) {
+              final m = list[i];
+              return Card(child: ListTile(
+                leading: const Icon(Icons.warning_amber_outlined),
+                title: Text(m.category),
+                subtitle: Text('الإتقان: ' + m.mastery.toString() + '%'),
+                trailing: Wrap(children: [
+                  IconButton(icon: const Icon(Icons.close),
+                    onPressed: () => ref.read(mistakesActionsProvider).resolve(m, understood: false)),
+                  IconButton(icon: const Icon(Icons.check_circle_outline),
+                    onPressed: () => ref.read(mistakesActionsProvider).resolve(m, understood: true)),
+                ]),
+              ));
+            }),
+      ),
+    );
+  }
+}
