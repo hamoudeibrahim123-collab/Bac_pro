@@ -13,6 +13,11 @@ class DashboardScreen extends ConsumerWidget {
     final tasks = ref.watch(tasksCountProvider);
     final completed = ref.watch(completedTasksCountProvider);
     final minutes = ref.watch(totalStudyMinutesProvider);
+    final streak = ref.watch(studyStreakProvider);
+    final todayMinutes = ref.watch(todayStudyMinutesProvider);
+    final pending = ref.watch(pendingTasksProvider);
+    final overdue = ref.watch(overdueTasksProvider);
+    final recommendations = ref.watch(smartRecommendationsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -87,13 +92,79 @@ class DashboardScreen extends ConsumerWidget {
                     error: (_, __) => '-',
                   ),
                 ),
+                _StatCard(
+                  icon: Icons.local_fire_department_outlined,
+                  title: 'أيام متتالية',
+                  value: '$streak',
+                ),
+                _StatCard(
+                  icon: Icons.timer_outlined,
+                  title: 'دراسة اليوم',
+                  value: '${todayMinutes}د',
+                ),
+                _StatCard(
+                  icon: Icons.pending_actions,
+                  title: 'مهام غير مكتملة',
+                  value: pending.when(
+                    data: (v) => '$v',
+                    loading: () => '…',
+                    error: (_, __) => '-',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 20),
-            _SectionCard(
-              icon: Icons.psychology_outlined,
-              title: 'الذكاء الدراسي',
-              text: 'سيحلل التطبيق تقدمك وأخطاءك ومراجعاتك ووقت الدراسة ليبني لك خطة شخصية.',
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const CircleAvatar(child: Icon(Icons.psychology_outlined)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'اقتراحك الدراسي الآن',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (recommendations.isEmpty)
+                      const Text('لا توجد مادة ضعيفة حاليًا. حافظ على المراجعة المنتظمة.')
+                    else
+                      ...recommendations.take(3).map(
+                        (item) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: CircleAvatar(
+                            radius: 16,
+                            child: Text('${item.priority}'),
+                          ),
+                          title: Text(item.title),
+                          subtitle: Text(item.reason),
+                        ),
+                      ),
+                    const SizedBox(height: 4),
+                    overdue.when(
+                      data: (value) => value > 0
+                          ? Text(
+                              'تنبيه: لديك $value مهمة متأخرة.',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            )
+                          : const Text('لا توجد مهام متأخرة.'),
+                      loading: () => const LinearProgressIndicator(),
+                      error: (_, __) => const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             _SectionCard(
