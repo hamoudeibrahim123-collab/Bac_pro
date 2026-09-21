@@ -1,0 +1,44 @@
+import 'package:drift/drift.dart';
+
+import '../../database/app_database.dart';
+
+class CurriculumRepository {
+  CurriculumRepository(this.db);
+  final AppDatabase db;
+
+  Stream<List<CurriculumDocument>> watchDocuments() =>
+      (db.select(db.curriculumDocuments)
+            ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+          .watch();
+
+  Future<int> insertDocument(CurriculumDocumentsCompanion data) =>
+      db.into(db.curriculumDocuments).insert(data);
+
+  Future<void> updateDocument(int id, CurriculumDocumentsCompanion data) async {
+    await (db.update(db.curriculumDocuments)..where((t) => t.id.equals(id)))
+        .write(data);
+  }
+
+  Future<void> replaceChunks(
+      int documentId, List<CurriculumChunksCompanion> chunks) async {
+    await db.transaction(() async {
+      await (db.delete(db.curriculumChunks)
+            ..where((t) => t.documentId.equals(documentId)))
+          .go();
+      if (chunks.isNotEmpty) {
+        await db.batch((batch) => batch.insertAll(db.curriculumChunks, chunks));
+      }
+    });
+  }
+
+  Future<void> deleteDocument(int id) async {
+    await db.transaction(() async {
+      await (db.delete(db.curriculumChunks)
+            ..where((t) => t.documentId.equals(id)))
+          .go();
+      await (db.delete(db.curriculumDocuments)
+            ..where((t) => t.id.equals(id)))
+          .go();
+    });
+  }
+}
