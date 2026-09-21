@@ -88,6 +88,24 @@ final totalStudyMinutesProvider = StreamProvider<int>((ref) {
   );
 });
 
+final dueFlashcardsCountProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+  final now = DateTime.now();
+  final query = db.selectOnly(db.flashcards)
+    ..addColumns([db.flashcards.id.count()])
+    ..where(db.flashcards.nextReviewAt.isSmallerOrEqualValue(now) |
+        db.flashcards.nextReviewAt.isNull());
+  return query.watchSingle().map((row) => row.read(db.flashcards.id.count()) ?? 0);
+});
+
+final openMistakesCountProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+  final query = db.selectOnly(db.mistakes)
+    ..addColumns([db.mistakes.id.count()])
+    ..where(db.mistakes.mastery.isSmallerThanValue(100));
+  return query.watchSingle().map((row) => row.read(db.mistakes.id.count()) ?? 0);
+});
+
 final databaseActionsProvider = Provider<DatabaseActions>((ref) {
   return DatabaseActions(ref.watch(databaseProvider));
 });
