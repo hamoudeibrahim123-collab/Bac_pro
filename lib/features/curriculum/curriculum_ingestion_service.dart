@@ -73,7 +73,7 @@ class CurriculumIngestionService {
     );
 
     try {
-      pdfrxFlutterInitialize();
+      await pdfrxFlutterInitialize();
       final pdf = await PdfDocument.openFile(destination.path);
       final pageTexts = <String>[];
 
