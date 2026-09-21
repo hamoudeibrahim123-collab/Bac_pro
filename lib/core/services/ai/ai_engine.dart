@@ -4,6 +4,7 @@ abstract class AIEngine {
   Future<String> generateFlashcards(String subject);
   Future<String> explainMistake(String mistake);
   Future<String> adaptDifficulty(String performanceSummary);
+  Future<String> answerFromCurriculum(String question, String context);
 }
 
 class AIPromptTemplates {
@@ -50,6 +51,17 @@ class LocalAIEngine implements AIEngine {
   Future<String> explainMistake(String mistake) async {
     final prompt = AIPromptTemplates.explainMistake(mistake);
     return _respond('شرح الخطأ', prompt, mistake);
+  }
+
+  @override
+  Future<String> answerFromCurriculum(String question, String context) async {
+    final trimmed = context.trim();
+    if (trimmed.isEmpty) {
+      return 'لا يوجد محتوى من المنهاج للإجابة عنه.';
+    }
+    return 'إجابة مبنية على المصادر المحلية للمنهاج:\n\n'
+        '$trimmed\n\n'
+        'السؤال: $question';
   }
 
   @override
