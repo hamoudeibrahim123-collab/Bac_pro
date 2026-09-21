@@ -91,6 +91,38 @@ class Reviews extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+class CurriculumDocuments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
+  IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
+  TextColumn get title => text()();
+  TextColumn get fileName => text()();
+  TextColumn get localPath => text()();
+  TextColumn get sourceType =>
+      text().withDefault(const Constant('curriculum'))();
+  TextColumn get sha256 => text()();
+  IntColumn get pageCount => integer().withDefault(const Constant(0))();
+  TextColumn get status =>
+      text().withDefault(const Constant('imported'))();
+  TextColumn get errorMessage => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class CurriculumChunks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get documentId =>
+      integer().references(CurriculumDocuments, #id)();
+  IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
+  IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
+  IntColumn get pageNumber => integer()();
+  IntColumn get chunkIndex => integer()();
+  TextColumn get text => text()();
+  TextColumn get normalizedText => text()();
+  IntColumn get tokenEstimate => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 class StudySessions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
@@ -104,12 +136,12 @@ class StudySessions extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-@DriftDatabase(tables: [Subjects, Lessons, Tasks, Flashcards, Questions, Mistakes, Reviews, StudySessions])
+@DriftDatabase(tables: [Subjects, Lessons, Tasks, Flashcards, Questions, Mistakes, Reviews, StudySessions, CurriculumDocuments, CurriculumChunks])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -125,6 +157,10 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(questions);
         await migrator.createTable(mistakes);
         await migrator.createTable(reviews);
+      }
+      if (from < 4) {
+        await migrator.createTable(curriculumDocuments);
+        await migrator.createTable(curriculumChunks);
       }
     },
     beforeOpen: (details) async {
