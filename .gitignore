@@ -50,3 +50,20 @@ app.*.map.json
 # Private self-hosted API secrets
 server/.env
 server/.env.local
+
+# Local secrets and release signing files
+.env
+server/.env
+*.jks
+*.keystore
+*.base64
+apk_final_check.txt
+apk_final_verification.txt
+apk_verification_final.txt
+db_logs.txt
+full_build_log.txt
+last_300_lines.txt
+server/api-error.txt
+server/api_full_log.txt
+server/db_full_log.txt
+server/db_logs.txt
