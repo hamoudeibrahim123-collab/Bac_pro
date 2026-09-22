@@ -55,7 +55,7 @@ $context
 }
 
 class LocalAIEngine implements AIEngine {
-  LocalAIEngine(this.llm);
+  LocalAIEngine([LocalLLMService? service]) : llm = service ?? LocalLLMService();
 
   final LocalLLMService llm;
 
