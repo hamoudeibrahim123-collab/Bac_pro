@@ -28,8 +28,9 @@ class AdaptiveStudyEngine {
       final mins = sessions.where((x) => x.subjectId == s.id && x.isFocusSession).fold<int>(0, (a, b) => a + b.durationMinutes);
       final errs = mistakes.where((m) => m.subjectId == s.id && m.mastery < 80).length;
       final dueReviews = reviews.where((r) => r.completedAt == null && !r.scheduledAt.isAfter(DateTime.now())).where((r) {
-        final mistake = r.mistakeId == null ? null : mistakes.where((m) => m.id == r.mistakeId).firstOrNull;
-        return mistake?.subjectId == s.id || (r.flashcardId != null);
+        if (r.mistakeId == null) return false;
+        final matches = mistakes.where((m) => m.id == r.mistakeId).toList();
+        return matches.isNotEmpty && matches.first.subjectId == s.id;
       }).length;
       final dueTasks = tasks.where((t) => !t.completed && t.subjectId == s.id && (t.dueDate == null || !t.dueDate!.isAfter(DateTime.now()))).length;
       final examPressure = exams.where((e) => e.subjectId == s.id && e.examDate != null && e.examDate!.isAfter(DateTime.now())).fold<int>(0, (v, e) {
