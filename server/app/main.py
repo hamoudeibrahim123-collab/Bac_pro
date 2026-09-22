@@ -12,6 +12,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from google.oauth2 import id_token
+from google.auth.transport import requests as google_requests
 from pydantic import BaseModel, EmailStr, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -31,6 +33,7 @@ ADMIN_EMAILS = {x.strip().lower() for x in os.getenv("ADMIN_EMAILS", "").split("
 ENFORCE_HTTPS = os.getenv("ENFORCE_HTTPS", "true").lower() == "true"
 ALLOWED_HOSTS = [x.strip().lower() for x in os.getenv("ALLOWED_HOSTS", "").split(",") if x.strip()]
 CORS_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
@@ -53,6 +56,8 @@ class User(Base):
     disabled: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    email_verified: Mapped[bool] = mapped_column(default=False)
 
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"
@@ -81,6 +86,9 @@ class CredentialsRequest(BaseModel):
 
 class LoginRequest(CredentialsRequest):
     app_version: str | None = Field(default=None, max_length=64)
+
+class GoogleLoginRequest(BaseModel):
+    idToken: str = Field(min_length=100, max_length=8192)
 
 class RefreshRequest(BaseModel):
     refreshToken: str = Field(min_length=32, max_length=256)
@@ -137,7 +145,7 @@ def create_session(session: Session, user: User) -> TokenResponse:
     refresh = secrets.token_urlsafe(48)
     session.add(RefreshToken(user_id=user.id, token_hash=hash_refresh(refresh), expires_at=now_utc() + timedelta(days=REFRESH_TOKEN_DAYS)))
     session.commit()
-    return TokenResponse(accessToken=issue_access_token(user), refreshToken=refresh, expiresIn=ACCESS_TOKEN_MINUTES * 60, user=UserPayload(id=user.id, email=user.email))
+    return TokenResponse(accessToken=issue_access_token(user), refreshToken=refresh, expiresIn=ACCESS_TOKEN_MINUTES * 60, user=UserPayload(id=user.id, email=user.email, emailVerified=user.email_verified))
 
 def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), session: Session = Depends(db)) -> User:
     if not credentials:
@@ -170,6 +178,9 @@ async def security_middleware(request: Request, call_next):
 @app.on_event("startup")
 def startup():
     Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(255)")
+        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE")
     with SessionLocal() as session:
         cutoff = now_utc() - timedelta(days=AUDIT_RETENTION_DAYS)
         for row in session.scalars(select(LoginAudit).where(LoginAudit.occurred_at < cutoff).limit(1000)).all():
@@ -218,6 +229,41 @@ def login(request: Request, body: LoginRequest, session: Session = Depends(db)):
     session.commit()
     return create_session(session, user)
 
+@app.post("/v1/auth/google", response_model=TokenResponse)
+@limiter.limit("10/minute")
+def google_login(request: Request, body: GoogleLoginRequest, session: Session = Depends(db)):
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="GOOGLE_SIGN_IN_NOT_CONFIGURED")
+    try:
+        info = id_token.verify_oauth2_token(body.idToken, google_requests.Request(), GOOGLE_CLIENT_ID)
+    except Exception:
+        raise HTTPException(status_code=401, detail="INVALID_GOOGLE_TOKEN")
+    issuer = info.get("iss")
+    email = normalize_email(str(info.get("email", "")))
+    google_sub = str(info.get("sub", ""))
+    if issuer not in {"accounts.google.com", "https://accounts.google.com"} or not email or not google_sub or info.get("email_verified") is not True:
+        raise HTTPException(status_code=401, detail="INVALID_GOOGLE_IDENTITY")
+    user = session.scalar(select(User).where(User.google_sub == google_sub))
+    if user is None:
+        user = session.scalar(select(User).where(User.email == email))
+        if user is not None and user.google_sub not in (None, google_sub):
+            raise HTTPException(status_code=409, detail="EMAIL_LINK_CONFLICT")
+        if user is None:
+            user = User(email=email, password_hash=password_hasher.hash(secrets.token_urlsafe(48)), google_sub=google_sub, email_verified=True)
+            session.add(user)
+            session.flush()
+        else:
+            user.google_sub = google_sub
+            user.email_verified = True
+    else:
+        if user.email != email:
+            raise HTTPException(status_code=401, detail="GOOGLE_IDENTITY_MISMATCH")
+        user.email_verified = True
+    user.last_login_at = now_utc()
+    audit_event(session, request, event="google_login_success", user_id=user.id, email=user.email)
+    session.commit()
+    return create_session(session, user)
+
 @app.post("/v1/auth/refresh", response_model=TokenResponse)
 @limiter.limit("10/minute")
 def refresh(request: Request, body: RefreshRequest, session: Session = Depends(db)):
@@ -245,7 +291,7 @@ def logout(request: Request, body: RefreshRequest, user: User = Depends(current_
 
 @app.get("/v1/auth/me", response_model=MeResponse)
 def me(user: User = Depends(current_user)):
-    return MeResponse(id=user.id, email=user.email)
+    return MeResponse(id=user.id, email=user.email, emailVerified=user.email_verified)
 
 @app.get("/v1/audit/me", response_model=list[AuditResponse])
 @limiter.limit("30/minute")
