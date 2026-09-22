@@ -205,6 +205,38 @@ class DashboardScreen extends ConsumerWidget {
               text: 'النموذج المحلي يدعم التلخيص وتوليد الأسئلة والبطاقات وشرح الأخطاء بدون الاعتماد على الإنترنت بعد تحميل ملف GGUF.',
             ),
             const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(AppRoutes.reviews),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('المراجعة'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(AppRoutes.exams),
+                      icon: const Icon(Icons.assignment_outlined),
+                      label: const Text('محاكاة امتحان'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(AppRoutes.statistics),
+                      icon: const Icon(Icons.bar_chart),
+                      label: const Text('الإحصائيات'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(AppRoutes.gpa),
+                      icon: const Icon(Icons.calculate_outlined),
+                      label: const Text('حاسبة المعدل'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             tasks.when(
               data: (value) => _SectionCard(
                 icon: Icons.pending_actions,
