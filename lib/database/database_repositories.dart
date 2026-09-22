@@ -224,7 +224,7 @@ class DatabaseActions {
 
 final studyStreakProvider = Provider<int>((ref) {
   final sessions =
-      ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
+      ref.watch(studySessionsProvider).value ?? const <StudySession>[];
   if (sessions.isEmpty) return 0;
 
   final days = sessions
@@ -249,7 +249,7 @@ final studyStreakProvider = Provider<int>((ref) {
 
 final todayStudyMinutesProvider = Provider<int>((ref) {
   final sessions =
-      ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
+      ref.watch(studySessionsProvider).value ?? const <StudySession>[];
   final now = DateTime.now();
 
   return sessions
@@ -288,10 +288,10 @@ final overdueTasksProvider = StreamProvider<int>((ref) {
 });
 
 final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
-  final subjects = ref.watch(subjectsProvider).valueOrNull ?? const <Subject>[];
-  final lessons = ref.watch(lessonsProvider).valueOrNull ?? const <Lesson>[];
+  final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
+  final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
   final sessions =
-      ref.watch(studySessionsProvider).valueOrNull ?? const <StudySession>[];
+      ref.watch(studySessionsProvider).value ?? const <StudySession>[];
 
   return subjects.map((subject) {
     final subjectLessons = lessons.where((l) => l.subjectId == subject.id);
