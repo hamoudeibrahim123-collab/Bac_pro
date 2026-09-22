@@ -162,6 +162,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.auth,
         builder: (context, state) => const AuthScreen(),
       ),
+      GoRoute(
+        path: AppRoutes.smartStudy,
+        builder: (context, state) => const SmartStudyScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.smartTutor,
+        builder: (context, state) => const SmartTutorScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.smartExam,
+        builder: (context, state) => const SmartExamScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.security,
+        builder: (context, state) => const SecurityScreen(),
+      ),
     ],
   );
 });
