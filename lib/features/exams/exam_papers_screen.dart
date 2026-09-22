@@ -16,7 +16,8 @@ class ExamPapersScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('الدورات والنماذج')),
       body: papers.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('تعذر تحميل الامتحانات\\n$e')),
+        error: (e, _) => Center(child: Text('تعذر تحميل الامتحانات\
+$e')),
         data: (items) => items.isEmpty
             ? const Center(child: Text('لا توجد أوراق امتحانية مستوردة بعد.'))
             : ListView.separated(
@@ -70,6 +71,8 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
   void initState() {
     super.initState();
     _remaining = (widget.paper.durationMinutes ?? 180) * 60;
+    _startedAt = DateTime.now();
+    _startAttempt();
     _startTimer();
   }
 
