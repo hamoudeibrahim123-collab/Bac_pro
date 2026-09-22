@@ -24,7 +24,7 @@ class AuthSession {
     return AuthSession(
       accessToken: json['accessToken'] as String,
       refreshToken: json['refreshToken'] as String,
-      userId: user['id'] as String,
+      userId: user['id'].toString(),
       email: user['email'] as String,
       emailVerified: user['emailVerified'] as bool? ?? false,
       expiresIn: json['expiresIn'] as int? ?? 900,
