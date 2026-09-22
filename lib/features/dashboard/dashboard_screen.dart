@@ -237,6 +237,11 @@ class DashboardScreen extends ConsumerWidget {
                       icon: const Icon(Icons.flag_outlined),
                       label: const Text('الأهداف'),
                     ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(AppRoutes.calendar),
+                      icon: const Icon(Icons.calendar_month_outlined),
+                      label: const Text('التقويم'),
+                    ),
                   ],
                 ),
               ),
