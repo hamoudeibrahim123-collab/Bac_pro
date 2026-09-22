@@ -8,7 +8,7 @@ android {
     val keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
     val keyAlias = System.getenv("ANDROID_KEY_ALIAS")
     val keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-    val hasReleaseSigning = listOf(keystorePath, keystorePassword, keyAlias, keyPassword).all { !it.isNullOrBlank() && File(it ?: "").exists() || it != keystorePath }
+    val hasReleaseSigning = listOf(keystorePath, keystorePassword, keyAlias, keyPassword).all { !it.isNullOrBlank() }
     namespace = "com.example.bac_pro"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
