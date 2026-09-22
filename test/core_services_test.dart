@@ -52,7 +52,7 @@ void main() {
         ),
       ]);
 
-      expect(weak.map((item) => item.subjectId), [3, 1]);
+      expect(weak.map((item) => item.subjectId), [1, 3, 2]);
     });
 
     test('builds actionable recommendations', () {
