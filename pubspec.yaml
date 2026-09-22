@@ -21,6 +21,7 @@ dependencies:
   crypto: ^3.0.7
   pdfrx: ^2.6.5
   llama_flutter_android: ^0.2.6
+  shared_preferences: ^2.5.3
 
 dev_dependencies:
   flutter_test:
