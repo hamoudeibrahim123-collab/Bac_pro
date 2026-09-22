@@ -38,7 +38,9 @@ ENFORCE_HTTPS = os.getenv("ENFORCE_HTTPS", "true").lower() == "true"
 ALLOWED_HOSTS = [x.strip().lower() for x in os.getenv("ALLOWED_HOSTS", "").split(",") if x.strip()]
 CORS_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
-WEB_TRUSTED_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_TRUSTED_DOMAINS", "moed.gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
+WEB_TRUSTED_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_TRUSTED_DOMAINS", "moed.gov.sy,gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
+WEB_OFFICIAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_OFFICIAL_DOMAINS", "moed.gov.sy,gov.sy").split(",") if x.strip())
+WEB_EDUCATIONAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_EDUCATIONAL_DOMAINS", "unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
@@ -219,6 +221,15 @@ async def web_search(request: Request, q: str = "", count: int = 5):
 
     limit = max(1, min(count, 6))
 
+    def domain_rank(host: str) -> tuple[int, int]:
+        if any(host == d or host.endswith("." + d) for d in WEB_OFFICIAL_DOMAINS):
+            return (0, len(host))
+        if any(host == d or host.endswith("." + d) for d in WEB_EDUCATIONAL_DOMAINS):
+            return (1, len(host))
+        if any(host == d or host.endswith("." + d) for d in WEB_TRUSTED_DOMAINS):
+            return (2, len(host))
+        return (99, len(host))
+
     def search_and_extract() -> list[WebSearchResult]:
         try:
             rows = DDGS(timeout=8).text(
@@ -255,9 +266,8 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                 pass
             if title and snippet:
                 results.append(WebSearchResult(title=title, url=url, snippet=snippet, source=host))
-            if len(results) >= limit:
-                break
-        return results
+        results.sort(key=lambda item: domain_rank(item.source))
+        return results[:limit]
 
     try:
         results = await asyncio.to_thread(search_and_extract)
