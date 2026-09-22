@@ -128,7 +128,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               icon: const Icon(Icons.tune),
               label: const Text('مدة مخصصة'),
             ),
-          ])),
+          ]))),
           const SizedBox(height: 16),
           Center(child: Text('الاستراحة لا تُحتسب ضمن وقت الدراسة. لا تُسجل جلسة التركيز إلا عند اكتمالها.', style: Theme.of(context).textTheme.bodySmall)),
         ],
