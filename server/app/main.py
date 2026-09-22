@@ -3,8 +3,10 @@ import hashlib
 import hmac
 import os
 import secrets
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 
+import httpx
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, VerifyMismatchError
@@ -35,6 +37,9 @@ ENFORCE_HTTPS = os.getenv("ENFORCE_HTTPS", "true").lower() == "true"
 ALLOWED_HOSTS = [x.strip().lower() for x in os.getenv("ALLOWED_HOSTS", "").split(",") if x.strip()]
 CORS_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+BING_SEARCH_API_KEY = os.getenv("BING_SEARCH_API_KEY", "").strip()
+WEB_SEARCH_ENDPOINT = os.getenv("WEB_SEARCH_ENDPOINT", "https://api.bing.microsoft.com/v7.0/search").strip()
+WEB_TRUSTED_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_TRUSTED_DOMAINS", "moed.gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
@@ -115,6 +120,17 @@ class AuditResponse(BaseModel):
     app_version: str | None
     ip_hash: str | None
 
+class WebSearchResult(BaseModel):
+    title: str
+    url: str
+    snippet: str
+    source: str
+
+class WebSearchResponse(BaseModel):
+    results: list[WebSearchResult]
+    trustedDomains: list[str]
+    configured: bool
+
 def db():
     with SessionLocal() as session:
         yield session
@@ -192,6 +208,39 @@ def startup():
         for row in session.scalars(select(RefreshToken).where((RefreshToken.expires_at < now_utc()) | (RefreshToken.revoked_at.is_not(None))).limit(1000)).all():
             session.delete(row)
         session.commit()
+
+@app.get("/v1/web/search", response_model=WebSearchResponse)
+@limiter.limit("20/minute")
+async def web_search(request: Request, q: str = "", count: int = 5):
+    query = q.strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="QUERY_REQUIRED")
+    if len(query) > 500:
+        raise HTTPException(status_code=400, detail="QUERY_TOO_LONG")
+    if not BING_SEARCH_API_KEY:
+        return WebSearchResponse(results=[], trustedDomains=list(WEB_TRUSTED_DOMAINS), configured=False)
+    params = {"q": query, "count": max(1, min(count, 8)), "responseFilter": "Webpages", "safeSearch": "Moderate", "textDecorations": "false", "textFormat": "Raw"}
+    headers = {"Ocp-Apim-Subscription-Key": BING_SEARCH_API_KEY}
+    try:
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+            response = await client.get(WEB_SEARCH_ENDPOINT, params=params, headers=headers)
+            response.raise_for_status()
+            payload = response.json()
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(status_code=502, detail="WEB_SEARCH_UNAVAILABLE")
+    results: list[WebSearchResult] = []
+    for item in payload.get("webPages", {}).get("value", []):
+        url = str(item.get("url", "")).strip()
+        parsed = urllib.parse.urlparse(url)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme != "https" or not host:
+            continue
+        if not any(host == domain or host.endswith("." + domain) for domain in WEB_TRUSTED_DOMAINS):
+            continue
+        results.append(WebSearchResult(title=str(item.get("name", "")).strip()[:300], url=url, snippet=str(item.get("snippet", "")).strip()[:1000], source=host))
+        if len(results) >= count:
+            break
+    return WebSearchResponse(results=results, trustedDomains=list(WEB_TRUSTED_DOMAINS), configured=True)
 
 @app.get("/health")
 def health():
