@@ -27,3 +27,8 @@ The account service is optional. The Android app remains fully usable offline wi
 5. Configure the Android app with the same HTTPS API URL, or build with --dart-define=BAC_PRO_API_URL=https://api.example.com.
 
 The server intentionally does not expose PostgreSQL directly. Never commit server/.env.
+
+
+## Trusted web search fallback
+
+The AI uses imported curriculum PDFs first. Only when local curriculum retrieval returns no matching chunks does the tutor call `GET /v1/web/search`. The API can use Bing Web Search with `BING_SEARCH_API_KEY`; results are then restricted server-side to HTTPS hosts listed in `WEB_TRUSTED_DOMAINS`. If the key is missing, the app reports that web fallback is not configured instead of fabricating an answer. Keep the trusted-domain list intentionally narrow and review it before production deployment.
