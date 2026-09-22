@@ -8,7 +8,7 @@ import '../../database/database_provider.dart';
 import '../../core/services/backup/backup_service.dart';
 import '../ai/ai_screen.dart';
 import '../auth/auth_screen.dart';
-import '../curriculum/curriculum_screen.dart';
+import '../curriculum/curriculum_screen.dart';\nimport 'security_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
