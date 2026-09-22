@@ -127,7 +127,50 @@ class AIJsonParser {
     var value = raw.trim();
     if (value.startsWith('```')) {
       value = value.replaceFirst(RegExp(r'^```(?:json)?\\s*'), '');
-      value = value.replaceFirst(RegExp(r'\\s*```$'), '');
+      value = value.replaceFirst(RegExp(r'\s*```, '');
+    }
+    final start = value.indexOf('[');
+    final end = value.lastIndexOf(']');
+    if (start < 0 || end <= start) throw const FormatException('النموذج لم يُرجع JSON صالحاً.');
+    return jsonDecode(value.substring(start, end + 1));
+  }
+
+  static List<Map<String, dynamic>> parseQuestions(String raw) {
+    final decoded = _decode(raw);
+    if (decoded is! List) throw const FormatException('صيغة الأسئلة غير صحيحة.');
+    final result = <Map<String, dynamic>>[];
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      final q = item['question']?.toString().trim() ?? '';
+      final a = item['answer']?.toString().trim() ?? '';
+      if (q.isEmpty || a.isEmpty) continue;
+      final options = item['options'] is List ? (item['options'] as List).map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList() : <String>[];
+      result.add({'question': q, 'answer': a, 'explanation': item['explanation']?.toString().trim(), 'options': options, 'difficulty': _difficulty(item['difficulty'])});
+    }
+    if (result.isEmpty) throw const FormatException('لم يتم العثور على أسئلة صالحة للحفظ.');
+    return result;
+  }
+
+  static List<Map<String, dynamic>> parseFlashcards(String raw) {
+    final decoded = _decode(raw);
+    if (decoded is! List) throw const FormatException('صيغة البطاقات غير صحيحة.');
+    final result = <Map<String, dynamic>>[];
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      final front = item['front']?.toString().trim() ?? '';
+      final back = item['back']?.toString().trim() ?? '';
+      if (front.isEmpty || back.isEmpty) continue;
+      result.add({'front': front, 'back': back, 'tags': item['tags']?.toString().trim() ?? '', 'difficulty': _difficulty(item['difficulty'])});
+    }
+    if (result.isEmpty) throw const FormatException('لم يتم العثور على بطاقات صالحة للحفظ.');
+    return result;
+  }
+
+  static int _difficulty(dynamic value) {
+    final n = int.tryParse(value?.toString() ?? '') ?? 2;
+    return n.clamp(1, 3);
+  }
+}), '');
     }
     final start = value.indexOf('[');
     final end = value.lastIndexOf(']');
