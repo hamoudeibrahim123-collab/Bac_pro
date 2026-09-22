@@ -26,7 +26,7 @@ class CurriculumAIService {
         .map(
           (result) =>
               '[${result.chunk.documentId}، صفحة ${result.chunk.pageNumber}] '
-              '${result.chunk.text}',
+              '${result.chunk.content}',
         )
         .join('\n\n');
 
