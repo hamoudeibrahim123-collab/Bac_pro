@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Private self-hosted API secrets
+server/.env
+server/.env.local
