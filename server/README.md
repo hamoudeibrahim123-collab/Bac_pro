@@ -1,17 +1,29 @@
 # Bac Pro private API
 
-This backend provides optional email/password accounts while the Flutter app remains offline-first.
+The account service is optional. The Android app remains fully usable offline without an account.
 
-Security:
-- Argon2id password hashes only.
-- Short-lived access JWTs.
-- Rotating opaque refresh tokens stored only as SHA-256 hashes.
-- Rate limiting and Helmet headers.
-- Explicit CORS allow-list.
-- Login/register/refresh/logout audit trail.
-- HMAC-hashed IP addresses in audit logs instead of raw IPs.
+## Security
+
+- FastAPI + PostgreSQL on a private Docker network.
+- Argon2id password hashing.
+- 15-minute access JWTs by default.
+- 30-day rotating refresh tokens stored only as SHA-256 hashes.
+- Login/register/refresh/logout audit events.
+- Client IPs are HMAC-hashed in audit logs, not stored in plaintext.
 - Configurable audit retention.
-- Secrets only through environment variables.
-- Intended to run behind HTTPS with a private PostgreSQL database.
+- Authentication endpoints are rate limited.
+- Strict CORS allow-list.
+- HTTPS is enforced at the API boundary using X-Forwarded-Proto.
+- The API container is non-root and PostgreSQL is not published to the host.
+- Secrets live in .env and must never be committed.
+- Put a TLS reverse proxy (Caddy, Nginx, Traefik, or a managed HTTPS load balancer) in front of 127.0.0.1:8000.
 
-Run PostgreSQL, apply schema.sql, configure .env, then npm install && npm start. Put an HTTPS reverse proxy in front of port 8080. The Flutter client can use --dart-define=BAC_PRO_API_URL=https://your-api.example or configure the URL in the app.
+## Deploy
+
+1. Copy server/.env.example to server/.env.
+2. Replace every CHANGE_ME value and set your real domain in ALLOWED_HOSTS and CORS_ORIGINS.
+3. Run docker compose -f server/docker-compose.yml up -d --build from the repository root.
+4. Configure the reverse proxy to forward HTTPS traffic to 127.0.0.1:8000 and preserve X-Forwarded-Proto.
+5. Configure the Android app with the same HTTPS API URL, or build with --dart-define=BAC_PRO_API_URL=https://api.example.com.
+
+The server intentionally does not expose PostgreSQL directly. Never commit server/.env.
