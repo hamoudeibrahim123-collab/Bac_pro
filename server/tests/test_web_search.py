@@ -16,7 +16,7 @@ class FakeDDGS:
 
     def text(self, *args, **kwargs):
         return [
-            {"title": "Forum result", "href": "https://example.org/forum/topic", "body": "forum"},
+            {"title": "Forum result", "href": "https://khanacademy.org/forum/topic", "body": "forum"},
             {"title": "Official result", "href": "https://moed.gov.sy/lesson", "body": "snippet"},
             {"title": "HTTP result", "href": "http://moed.gov.sy/lesson2", "body": "http"},
             {"title": "Trusted result", "href": "https://khanacademy.org/lesson", "body": "snippet"},
@@ -36,6 +36,10 @@ def fake_get(*args, **kwargs):
     return FakeResponse()
 
 
+def fake_extract(*args, **kwargs):
+    return "محتوى تعليمي موثوق " * 40
+
+
 def test_web_search_rejects_missing_query():
     client = TestClient(main.app)
     response = client.get("/v1/web/search")
@@ -47,6 +51,7 @@ def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
     monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get)}))
     monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
+    monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     client = TestClient(main.app)
     response = client.get("/v1/web/search", params={"q": "المعادلات", "count": 5})
@@ -62,6 +67,7 @@ def test_web_search_requires_public_resolved_host(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
     monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get)}))
     monkeypatch.setattr(main, "is_safe_web_host", lambda host: host == "moed.gov.sy")
+    monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     client = TestClient(main.app)
     response = client.get("/v1/web/search", params={"q": "المنهاج", "count": 5})
