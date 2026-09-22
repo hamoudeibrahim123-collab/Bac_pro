@@ -55,7 +55,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
   @override
   void initState() {
     super.initState();
-    _remaining = widget.paper.durationMinutes * 60;
+    _remaining = (widget.paper.durationMinutes ?? 180) * 60;
     _startTimer();
   }
 
@@ -91,7 +91,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
           final items = snapshot.data ?? const <ExamQuestion>[];
           if (snapshot.hasError) return Center(child: Text('تعذر تحميل الأسئلة: ${snapshot.error}'));
           if (items.isEmpty) return const Center(child: Text('هذه الورقة لا تحتوي أسئلة مستوردة بعد.'));
-          final q = items[_current.clamp(0, items.length - 1)];
+          final q = items[_current.clamp(0, items.length - 1).toInt()];
           return ListView(padding: const EdgeInsets.all(16), children: [
             Text('السؤال ${_current + 1} من ${items.length}'),
             const SizedBox(height: 10),
