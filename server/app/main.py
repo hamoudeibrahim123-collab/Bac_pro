@@ -1,36 +1,46 @@
-from datetime import datetime, timedelta, timezone
-import os
+from __future__ import annotations
 import hashlib
 import hmac
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError, VerificationError
+from argon2.exceptions import VerificationError, VerifyMismatchError
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import DateTime, Integer, String, create_engine, select
-from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
+from sqlalchemy import DateTime, Integer, String, create_engine, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 JWT_SECRET = os.environ["JWT_SECRET"]
-JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
-AUDIT_IP_SECRET = os.getenv("AUDIT_IP_SECRET", JWT_SECRET)
-ADMIN_EMAILS = {x.strip().lower() for x in os.getenv("ADMIN_EMAILS", "").split(",") if x.strip()}
 if len(JWT_SECRET) < 32:
     raise RuntimeError("JWT_SECRET must be at least 32 characters")
+ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))
+REFRESH_TOKEN_DAYS = int(os.getenv("REFRESH_TOKEN_DAYS", "30"))
+AUDIT_RETENTION_DAYS = int(os.getenv("AUDIT_RETENTION_DAYS", "90"))
+AUDIT_IP_SECRET = os.getenv("AUDIT_IP_SECRET", JWT_SECRET)
+ADMIN_EMAILS = {x.strip().lower() for x in os.getenv("ADMIN_EMAILS", "").split(",") if x.strip()}
+ENFORCE_HTTPS = os.getenv("ENFORCE_HTTPS", "true").lower() == "true"
+ALLOWED_HOSTS = [x.strip().lower() for x in os.getenv("ALLOWED_HOSTS", "").split(",") if x.strip()]
+CORS_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
-ph = PasswordHasher()
+password_hasher = PasswordHasher(memory_cost=65536, time_cost=3, parallelism=1)
 bearer = HTTPBearer(auto_error=False)
 limiter = Limiter(key_func=get_remote_address, default_limits=["120/minute"])
-app = FastAPI(title="Bac Pro API", version="1.0.0")
+app = FastAPI(title="Bac Pro API", version="1.2.0")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 
 class Base(DeclarativeBase):
     pass
@@ -40,114 +50,54 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(512))
+    disabled: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class RefreshToken(Base):
+    __tablename__ = "refresh_tokens"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 class LoginAudit(Base):
     __tablename__ = "login_audits"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     email: Mapped[str] = mapped_column(String(320))
-    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
     ip_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
     app_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
     result: Mapped[str] = mapped_column(String(32))
 
-class RegisterRequest(BaseModel):
+class CredentialsRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=10, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
 
-class LoginRequest(RegisterRequest):
+class LoginRequest(CredentialsRequest):
     app_version: str | None = Field(default=None, max_length=64)
 
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    expires_in: int
+class RefreshRequest(BaseModel):
+    refreshToken: str = Field(min_length=32, max_length=256)
 
-class MeResponse(BaseModel):
+class UserPayload(BaseModel):
     id: int
     email: EmailStr
-    created_at: datetime
-    last_login_at: datetime | None
+    emailVerified: bool = False
 
-def db():
-    with SessionLocal() as session:
-        yield session
+class TokenResponse(BaseModel):
+    accessToken: str
+    refreshToken: str
+    expiresIn: int
+    user: UserPayload
 
-def audit_ip(request: Request) -> str | None:
-    ip = request.client.host if request.client else None
-    if not ip:
-        return None
-    return hmac.new(AUDIT_IP_SECRET.encode(), ip.encode(), hashlib.sha256).hexdigest()
-
-def issue_token(user: User) -> str:
-    now = datetime.now(timezone.utc)
-    payload = {"sub": str(user.id), "iat": now, "exp": now + timedelta(minutes=JWT_EXPIRE_MINUTES)}
-    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
-
-def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), session: Session = Depends(db)) -> User:
-    if not credentials:
-        raise HTTPException(status_code=401, detail="Authentication required")
-    try:
-        payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=["HS256"])
-        user_id = int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    user = session.get(User, user_id)
-    if not user:
-        raise HTTPException(status_code=401, detail="Account not found")
-    return user
-
-@app.on_event("startup")
-def startup():
-    Base.metadata.create_all(engine)
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-@app.post("/auth/register", response_model=TokenResponse, status_code=201)
-@limiter.limit("5/minute")
-def register(request: Request, body: RegisterRequest, session: Session = Depends(db)):
-    email = body.email.lower()
-    if session.scalar(select(User).where(User.email == email)):
-        raise HTTPException(status_code=409, detail="Email already registered")
-    user = User(email=email, password_hash=ph.hash(body.password))
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    session.add(LoginAudit(user_id=user.id, email=user.email, result="register", user_agent=request.headers.get("user-agent"), ip_hash=audit_ip(request)))
-    session.commit()
-    return TokenResponse(access_token=issue_token(user), expires_in=JWT_EXPIRE_MINUTES * 60)
-
-@app.post("/auth/login", response_model=TokenResponse)
-@limiter.limit("8/minute")
-def login(request: Request, body: LoginRequest, session: Session = Depends(db)):
-    email = body.email.lower()
-    user = session.scalar(select(User).where(User.email == email))
-    ok = False
-    if user:
-        try:
-            ok = ph.verify(user.password_hash, body.password)
-        except (VerifyMismatchError, VerificationError):
-            ok = False
-    if not ok:
-        session.add(LoginAudit(user_id=user.id if user else 0, email=email, result="failure", user_agent=request.headers.get("user-agent"), app_version=body.app_version, ip_hash=audit_ip(request)))
-        session.commit()
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    if ph.check_needs_rehash(user.password_hash):
-        user.password_hash = ph.hash(body.password)
-    user.last_login_at = datetime.now(timezone.utc)
-    session.add(LoginAudit(user_id=user.id, email=user.email, result="success", user_agent=request.headers.get("user-agent"), app_version=body.app_version, ip_hash=audit_ip(request)))
-    session.commit()
-    return TokenResponse(access_token=issue_token(user), expires_in=JWT_EXPIRE_MINUTES * 60)
-
-@app.get("/auth/me", response_model=MeResponse)
-def me(user: User = Depends(current_user)):
-    return MeResponse(id=user.id, email=user.email, created_at=user.created_at, last_login_at=user.last_login_at)
-
+class MeResponse(UserPayload):
+    pass
 
 class AuditResponse(BaseModel):
     occurred_at: datetime
@@ -156,10 +106,157 @@ class AuditResponse(BaseModel):
     app_version: str | None
     ip_hash: str | None
 
-@app.get("/admin/login-audits", response_model=list[AuditResponse])
+def db():
+    with SessionLocal() as session:
+        yield session
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+def normalize_email(value: str) -> str:
+    return value.strip().lower()
+
+def audit_ip(request: Request) -> str | None:
+    ip = request.client.host if request.client else None
+    if not ip:
+        return None
+    return hmac.new(AUDIT_IP_SECRET.encode(), ip.encode(), hashlib.sha256).hexdigest()
+
+def audit_event(session: Session, request: Request, *, event: str, user_id: int | None, email: str, app_version: str | None = None) -> None:
+    session.add(LoginAudit(user_id=user_id, email=email, result=event, user_agent=request.headers.get("user-agent", "")[:512], app_version=app_version, ip_hash=audit_ip(request)))
+
+def issue_access_token(user: User) -> str:
+    now = now_utc()
+    payload = {"sub": str(user.id), "email": user.email, "iat": now, "exp": now + timedelta(minutes=ACCESS_TOKEN_MINUTES), "iss": "bac-pro-api", "aud": "bac-pro-app"}
+    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+def hash_refresh(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+def create_session(session: Session, user: User) -> TokenResponse:
+    refresh = secrets.token_urlsafe(48)
+    session.add(RefreshToken(user_id=user.id, token_hash=hash_refresh(refresh), expires_at=now_utc() + timedelta(days=REFRESH_TOKEN_DAYS)))
+    session.commit()
+    return TokenResponse(accessToken=issue_access_token(user), refreshToken=refresh, expiresIn=ACCESS_TOKEN_MINUTES * 60, user=UserPayload(id=user.id, email=user.email))
+
+def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), session: Session = Depends(db)) -> User:
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    try:
+        payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=["HS256"], issuer="bac-pro-api", audience="bac-pro-app")
+        user_id = int(payload["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError):
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    user = session.get(User, user_id)
+    if not user or user.disabled:
+        raise HTTPException(status_code=401, detail="Account unavailable")
+    return user
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    if ALLOWED_HOSTS:
+        host = request.headers.get("host", "").split(":")[0].lower()
+        if host not in set(ALLOWED_HOSTS):
+            return Response(status_code=400, content="Invalid host")
+    if ENFORCE_HTTPS and request.url.path != "/health" and request.headers.get("x-forwarded-proto", "").lower() != "https":
+        return Response(status_code=426, content="HTTPS required")
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+@app.on_event("startup")
+def startup():
+    Base.metadata.create_all(engine)
+    with SessionLocal() as session:
+        cutoff = now_utc() - timedelta(days=AUDIT_RETENTION_DAYS)
+        for row in session.scalars(select(LoginAudit).where(LoginAudit.occurred_at < cutoff).limit(1000)).all():
+            session.delete(row)
+        for row in session.scalars(select(RefreshToken).where((RefreshToken.expires_at < now_utc()) | (RefreshToken.revoked_at.is_not(None))).limit(1000)).all():
+            session.delete(row)
+        session.commit()
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "bac-pro-api"}
+
+@app.post("/v1/auth/register", response_model=TokenResponse, status_code=201)
+@limiter.limit("5/minute")
+def register(request: Request, body: CredentialsRequest, session: Session = Depends(db)):
+    email = normalize_email(str(body.email))
+    if session.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="EMAIL_EXISTS")
+    user = User(email=email, password_hash=password_hasher.hash(body.password))
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    audit_event(session, request, event="register", user_id=user.id, email=user.email)
+    session.commit()
+    return create_session(session, user)
+
+@app.post("/v1/auth/login", response_model=TokenResponse)
+@limiter.limit("8/minute")
+def login(request: Request, body: LoginRequest, session: Session = Depends(db)):
+    email = normalize_email(str(body.email))
+    user = session.scalar(select(User).where(User.email == email))
+    ok = False
+    if user and not user.disabled:
+        try:
+            ok = password_hasher.verify(user.password_hash, body.password)
+        except (VerifyMismatchError, VerificationError):
+            ok = False
+    if not ok:
+        audit_event(session, request, event="login_failure", user_id=user.id if user else None, email=email, app_version=body.app_version)
+        session.commit()
+        raise HTTPException(status_code=401, detail="INVALID_LOGIN")
+    if password_hasher.check_needs_rehash(user.password_hash):
+        user.password_hash = password_hasher.hash(body.password)
+    user.last_login_at = now_utc()
+    audit_event(session, request, event="login_success", user_id=user.id, email=user.email, app_version=body.app_version)
+    session.commit()
+    return create_session(session, user)
+
+@app.post("/v1/auth/refresh", response_model=TokenResponse)
+@limiter.limit("10/minute")
+def refresh(request: Request, body: RefreshRequest, session: Session = Depends(db)):
+    token = session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh(body.refreshToken), RefreshToken.revoked_at.is_(None), RefreshToken.expires_at > now_utc()))
+    if not token:
+        raise HTTPException(status_code=401, detail="UNAUTHORIZED")
+    user = session.get(User, token.user_id)
+    if not user or user.disabled:
+        raise HTTPException(status_code=401, detail="UNAUTHORIZED")
+    token.revoked_at = now_utc()
+    token.last_used_at = now_utc()
+    audit_event(session, request, event="refresh", user_id=user.id, email=user.email)
+    session.commit()
+    return create_session(session, user)
+
+@app.post("/v1/auth/logout", status_code=204)
+@limiter.limit("30/minute")
+def logout(request: Request, body: RefreshRequest, user: User = Depends(current_user), session: Session = Depends(db)):
+    token = session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh(body.refreshToken), RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None)))
+    if token:
+        token.revoked_at = now_utc()
+    audit_event(session, request, event="logout", user_id=user.id, email=user.email)
+    session.commit()
+    return None
+
+@app.get("/v1/auth/me", response_model=MeResponse)
+def me(user: User = Depends(current_user)):
+    return MeResponse(id=user.id, email=user.email)
+
+@app.get("/v1/audit/me", response_model=list[AuditResponse])
+@limiter.limit("30/minute")
+def my_audit(request: Request, user: User = Depends(current_user), session: Session = Depends(db)):
+    rows = session.scalars(select(LoginAudit).where(LoginAudit.user_id == user.id).order_by(LoginAudit.occurred_at.desc()).limit(50)).all()
+    return [AuditResponse(occurred_at=row.occurred_at, email=row.email, result=row.result, app_version=row.app_version, ip_hash=row.ip_hash) for row in rows]
+
+@app.get("/v1/admin/login-audits", response_model=list[AuditResponse])
 @limiter.limit("30/minute")
 def login_audits(request: Request, user: User = Depends(current_user), session: Session = Depends(db)):
-    if user.email not in ADMIN_EMAILS:
-        raise HTTPException(status_code=403, detail="Admin access required")
+    if user.email.lower() not in ADMIN_EMAILS:
+        raise HTTPException(status_code=403, detail="ADMIN_ONLY")
     rows = session.scalars(select(LoginAudit).order_by(LoginAudit.occurred_at.desc()).limit(200)).all()
-    return [AuditResponse(occurred_at=x.occurred_at, email=x.email, result=x.result, app_version=x.app_version, ip_hash=x.ip_hash) for x in rows]
+    return [AuditResponse(occurred_at=row.occurred_at, email=row.email, result=row.result, app_version=row.app_version, ip_hash=row.ip_hash) for row in rows]
