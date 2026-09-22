@@ -48,8 +48,12 @@ class SecureFileGuard {
         .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '_')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
-    final base = cleaned.isEmpty ? 'document.pdf' : cleaned;
-    return p.basename(base).substring(0, base.length > 120 ? 120 : base.length);
+    var base = cleaned.isEmpty ? 'document.pdf' : cleaned;
+    base = p.basename(base);
+    base = base.replaceFirst(RegExp(r'^\\.+'), '');
+    if (base.isEmpty) base = 'document.pdf';
+    final limited = base.length > 120 ? base.substring(0, 120) : base;
+    return limited;
   }
 
   static bool isInsideDirectory(String filePath, String directoryPath) {
