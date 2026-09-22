@@ -1,8 +1,9 @@
 import '../../../database/app_database.dart';
 
 class AdaptiveStudyItem {
-  const AdaptiveStudyItem({required this.subjectId, required this.title, required this.reason, required this.minutes, required this.priority});
+  const AdaptiveStudyItem({required this.subjectId, this.lessonId, required this.title, required this.reason, required this.minutes, required this.priority});
   final int subjectId;
+  final int? lessonId;
   final String title;
   final String reason;
   final int minutes;
@@ -15,6 +16,9 @@ class AdaptiveStudyEngine {
     required List<Lesson> lessons,
     required List<Mistake> mistakes,
     required List<StudySession> sessions,
+    List<Task> tasks = const [],
+    List<Review> reviews = const [],
+    List<ExamPaper> exams = const [],
     required int availableMinutes,
   }) {
     final result = <AdaptiveStudyItem>[];
@@ -23,8 +27,17 @@ class AdaptiveStudyEngine {
       final mastery = ls.isEmpty ? 0 : (ls.fold<int>(0, (a, b) => a + b.mastery) / ls.length).round();
       final mins = sessions.where((x) => x.subjectId == s.id && x.isFocusSession).fold<int>(0, (a, b) => a + b.durationMinutes);
       final errs = mistakes.where((m) => m.subjectId == s.id && m.mastery < 80).length;
+      final dueReviews = reviews.where((r) => r.completedAt == null && !r.scheduledAt.isAfter(DateTime.now())).where((r) {
+        final mistake = r.mistakeId == null ? null : mistakes.where((m) => m.id == r.mistakeId).firstOrNull;
+        return mistake?.subjectId == s.id || (r.flashcardId != null);
+      }).length;
+      final dueTasks = tasks.where((t) => !t.completed && t.subjectId == s.id && (t.dueDate == null || !t.dueDate!.isAfter(DateTime.now()))).length;
+      final examPressure = exams.where((e) => e.subjectId == s.id && e.examDate != null && e.examDate!.isAfter(DateTime.now())).fold<int>(0, (v, e) {
+        final days = e.examDate!.difference(DateTime.now()).inDays + 1;
+        return v + (days <= 7 ? 30 : days <= 21 ? 15 : 0);
+      });
       final gap = (s.targetMastery - mastery).clamp(0, 100);
-      final score = gap * 2 + errs * 8 + (mins == 0 ? 20 : 0);
+      final score = gap * 2 + errs * 8 + dueReviews * 5 + dueTasks * 4 + examPressure + (mins == 0 ? 20 : 0);
       return (s, mastery, errs, score);
     }).where((x) => x.$4 > 0).toList()..sort((a, b) => b.$4.compareTo(a.$4));
     var left = availableMinutes.clamp(5, 600);
@@ -34,7 +47,7 @@ class AdaptiveStudyEngine {
       final lesson = lessons.where((l) => l.subjectId == x.$1.id).toList()..sort((a, b) => a.mastery.compareTo(b.mastery));
       final title = lesson.isEmpty ? 'مراجعة ' + x.$1.name : lesson.first.title;
       result.add(AdaptiveStudyItem(
-        subjectId: x.$1.id, title: title,
+        subjectId: x.$1.id, lessonId: lesson.isEmpty ? null : lesson.first.id, title: title,
         reason: x.$3 > 0 ? 'لديك ' + x.$3.toString() + ' أخطاء غير متقنة' : 'الفجوة عن الهدف ' + (x.$1.targetMastery - x.$2).toString() + '%',
         minutes: mins, priority: result.length + 1,
       ));
