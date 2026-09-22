@@ -252,6 +252,10 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                 continue
             if not any(host == domain or host.endswith("." + domain) for domain in WEB_TRUSTED_DOMAINS):
                 continue
+            path = (parsed.path or "").lower()
+            blocked_markers = ("/ads/", "/advert", "/sponsored", "/forum", "/forums", "/comments", "/login", "/register")
+            if any(marker in path for marker in blocked_markers):
+                continue
             if url in seen:
                 continue
             seen.add(url)
