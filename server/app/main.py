@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import os
+import hashlib
+import hmac
 
 import jwt
 from argon2 import PasswordHasher
@@ -16,6 +18,8 @@ from slowapi.util import get_remote_address
 DATABASE_URL = os.environ["DATABASE_URL"]
 JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
+AUDIT_IP_SECRET = os.getenv("AUDIT_IP_SECRET", JWT_SECRET)
+ADMIN_EMAILS = {x.strip().lower() for x in os.getenv("ADMIN_EMAILS", "").split(",") if x.strip()}
 if len(JWT_SECRET) < 32:
     raise RuntimeError("JWT_SECRET must be at least 32 characters")
 
@@ -72,6 +76,12 @@ def db():
     with SessionLocal() as session:
         yield session
 
+def audit_ip(request: Request) -> str | None:
+    ip = request.client.host if request.client else None
+    if not ip:
+        return None
+    return hmac.new(AUDIT_IP_SECRET.encode(), ip.encode(), hashlib.sha256).hexdigest()
+
 def issue_token(user: User) -> str:
     now = datetime.now(timezone.utc)
     payload = {"sub": str(user.id), "iat": now, "exp": now + timedelta(minutes=JWT_EXPIRE_MINUTES)}
@@ -108,7 +118,7 @@ def register(request: Request, body: RegisterRequest, session: Session = Depends
     session.add(user)
     session.commit()
     session.refresh(user)
-    session.add(LoginAudit(user_id=user.id, email=user.email, result="register", user_agent=request.headers.get("user-agent")))
+    session.add(LoginAudit(user_id=user.id, email=user.email, result="register", user_agent=request.headers.get("user-agent"), ip_hash=audit_ip(request)))
     session.commit()
     return TokenResponse(access_token=issue_token(user), expires_in=JWT_EXPIRE_MINUTES * 60)
 
@@ -124,16 +134,32 @@ def login(request: Request, body: LoginRequest, session: Session = Depends(db)):
         except (VerifyMismatchError, VerificationError):
             ok = False
     if not ok:
-        session.add(LoginAudit(user_id=user.id if user else 0, email=email, result="failure", user_agent=request.headers.get("user-agent"), app_version=body.app_version))
+        session.add(LoginAudit(user_id=user.id if user else 0, email=email, result="failure", user_agent=request.headers.get("user-agent"), app_version=body.app_version, ip_hash=audit_ip(request)))
         session.commit()
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if ph.check_needs_rehash(user.password_hash):
         user.password_hash = ph.hash(body.password)
     user.last_login_at = datetime.now(timezone.utc)
-    session.add(LoginAudit(user_id=user.id, email=user.email, result="success", user_agent=request.headers.get("user-agent"), app_version=body.app_version))
+    session.add(LoginAudit(user_id=user.id, email=user.email, result="success", user_agent=request.headers.get("user-agent"), app_version=body.app_version, ip_hash=audit_ip(request)))
     session.commit()
     return TokenResponse(access_token=issue_token(user), expires_in=JWT_EXPIRE_MINUTES * 60)
 
 @app.get("/auth/me", response_model=MeResponse)
 def me(user: User = Depends(current_user)):
     return MeResponse(id=user.id, email=user.email, created_at=user.created_at, last_login_at=user.last_login_at)
+
+
+class AuditResponse(BaseModel):
+    occurred_at: datetime
+    email: EmailStr
+    result: str
+    app_version: str | None
+    ip_hash: str | None
+
+@app.get("/admin/login-audits", response_model=list[AuditResponse])
+@limiter.limit("30/minute")
+def login_audits(request: Request, user: User = Depends(current_user), session: Session = Depends(db)):
+    if user.email not in ADMIN_EMAILS:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    rows = session.scalars(select(LoginAudit).order_by(LoginAudit.occurred_at.desc()).limit(200)).all()
+    return [AuditResponse(occurred_at=x.occurred_at, email=x.email, result=x.result, app_version=x.app_version, ip_hash=x.ip_hash) for x in rows]
