@@ -231,6 +231,7 @@ class BackupService {
               'markingRubricDocumentId': r.markingRubricDocumentId,
               'sourceUrl': r.sourceUrl,
               'durationMinutes': r.durationMinutes,
+              'examDate': dt(r.examDate),
               'createdAt': dt(r.createdAt),
             },
           )
@@ -498,6 +499,7 @@ class BackupService {
                 ),
                 sourceUrl: Value(r['sourceUrl'] as String?),
                 durationMinutes: Value(r['durationMinutes'] as int?),
+                examDate: Value(parse(r['examDate'] as String?)),
                 createdAt: Value(req(r['createdAt'] as String)),
               ),
             );
