@@ -126,8 +126,8 @@ class AIJsonParser {
   static dynamic _decode(String raw) {
     var value = raw.trim();
     if (value.startsWith('```')) {
-      value = value.replaceFirst(RegExp(r'^```(?:json)?\\s*'), '');
-      value = value.replaceFirst(RegExp(r'\s*```, '');
+      value = value.replaceFirst(RegExp(r'^```(?:json)?\s*'), '');
+      value = value.replaceFirst(RegExp(r'\s*```');
     }
     final start = value.indexOf('[');
     final end = value.lastIndexOf(']');
@@ -169,8 +169,7 @@ class AIJsonParser {
   static int _difficulty(dynamic value) {
     final n = int.tryParse(value?.toString() ?? '') ?? 2;
     return n.clamp(1, 3);
-  }
-}), '');
+  })');
     }
     final start = value.indexOf('[');
     final end = value.lastIndexOf(']');
