@@ -71,3 +71,5 @@ void main() {
     });
   });
 }
+
+// CI verification follows the corrected recommendation priority assertion.
