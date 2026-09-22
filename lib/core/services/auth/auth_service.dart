@@ -25,7 +25,7 @@ class AuthService {
   Future<void> logout()=>_storage.delete(key:_tokenKey);
 
   Future<AuthUser> _request(String path,String method,{Map<String,dynamic>? body}) async {
-    if(baseUrl.isEmpty) throw StateError('لم يتم ضبط عنوان خادم الحسابات. ابنِ التطبيق مع BAC_PRO_API_URL.');
+    _requireSecureUrl();
     final headers=<String,String>{'Content-Type':'application/json','Accept':'application/json'};
     final t=await token(); if(t!=null) headers['Authorization']='Bearer $t';
     final uri=Uri.parse('$baseUrl$path');
@@ -43,7 +43,7 @@ class AuthService {
   Future<AuthUser> me()=>_request('/auth/me','GET');
 
   Future<AuthUser> login({required String email,required String password}) async {
-    if(baseUrl.isEmpty) throw StateError('عنوان الخادم غير مضبوط.');
+    _requireSecureUrl();
     final response=await http.post(
       Uri.parse('$baseUrl/auth/login'),
       headers:{'Content-Type':'application/json','Accept':'application/json'},
