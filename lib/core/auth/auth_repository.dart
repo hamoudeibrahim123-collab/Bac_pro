@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth_api.dart';
@@ -58,6 +59,8 @@ class AuthRepository {
 
   final AuthApi _api;
   final FlutterSecureStorage _secureStorage;
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  bool _googleInitialized = false;
 
   static const _apiUrlKey = 'bac_pro_api_url';
   static const _accessKey = 'bac_pro_access_token';
@@ -80,6 +83,27 @@ class AuthRepository {
 
   Future<AuthSession> login(String email, String password) async {
     final session = await _api.login(await apiUrl(), email, password);
+    await _save(session);
+    return session;
+  }
+
+  Future<AuthSession> googleLogin() async {
+    final url = await apiUrl();
+    _requireGoogleUrl(url);
+    final serverClientId = const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+    if (serverClientId.isEmpty) {
+      throw const AuthApiException('أضف GOOGLE_WEB_CLIENT_ID عند بناء التطبيق.');
+    }
+    if (!_googleInitialized) {
+      await _googleSignIn.initialize(serverClientId: serverClientId);
+      _googleInitialized = true;
+    }
+    final account = await _googleSignIn.authenticate();
+    final idToken = account.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw const AuthApiException('لم يتم الحصول على Google ID token.');
+    }
+    final session = await _api.googleLogin(url, idToken);
     await _save(session);
     return session;
   }
@@ -111,7 +135,12 @@ class AuthRepository {
         await _api.logout(await apiUrl(), access, refresh);
       } catch (_) {}
     }
+    try { await _googleSignIn.signOut(); } catch (_) {}
     await clear();
+  }
+
+  void _requireGoogleUrl(String url) {
+    if (url.trim().isEmpty) throw const AuthApiException('خادم الحساب غير مهيأ.');
   }
 
   Future<void> _save(AuthSession session) async {
