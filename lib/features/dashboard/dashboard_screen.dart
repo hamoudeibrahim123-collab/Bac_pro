@@ -213,6 +213,21 @@ class DashboardScreen extends ConsumerWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    FilledButton.icon(
+                      onPressed: () => context.push(AppRoutes.smartStudy),
+                      icon: const Icon(Icons.auto_awesome),
+                      label: const Text('خطة ذكية'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(AppRoutes.smartExam),
+                      icon: const Icon(Icons.auto_awesome_motion),
+                      label: const Text('امتحان ذكي'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(AppRoutes.smartTutor),
+                      icon: const Icon(Icons.school_outlined),
+                      label: const Text('المعلّم الذكي'),
+                    ),
                     FilledButton.tonalIcon(
                       onPressed: () => context.push(AppRoutes.reviews),
                       icon: const Icon(Icons.refresh),
