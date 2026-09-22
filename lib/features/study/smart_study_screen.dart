@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/database_repositories.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
-import '../exams/exam_attempt_repository.dart';
+import '../exams/exam_attempt_repository.dart';\nimport '../mistakes/mistakes_repository.dart';
 
 class SmartStudyScreen extends ConsumerStatefulWidget {
   const SmartStudyScreen({super.key});
@@ -31,7 +31,7 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
         const SizedBox(height: 8), const Text('تعتمد على الإتقان والأخطاء ووقت الدراسة المسجل، وليست بيانات تجريبية.'),
         Row(children: [const Text('الوقت المتاح: '), DropdownButton<int>(value: minutes, items: [30,60,90,120,180].map((x) => DropdownMenuItem(value: x, child: Text(x.toString() + ' دقيقة'))).toList(), onChanged: (v) => setState(() => minutes = v ?? 90))])
       ]))),
-      Card(child: ListTile(leading: SizedBox(width: 34, height: 34, child: CircularProgressIndicator(value: readiness / 100)), title: Text('مؤشر الجاهزية: ' + readiness.toString() + '%'), subtitle: Text('إتقان الدروس: ' + mastery.toString() + '% • مواد تحت الهدف: ' + weak.toString()))),
+      Card(child: ListTile(leading: SizedBox(width: 34, height: 34, child: CircularProgressIndicator(value: readiness / 100)), title: Text('مؤشر الجاهزية التقديري: ' + readiness.toString() + '%'), subtitle: Text('مبني على إتقان الدروس ووجود جلسات دراسة والأخطاء المفتوحة. إتقان: ' + mastery.toString() + '% • مواد تحت الهدف: ' + weak.toString()))),
       if (plan.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد إشارة كافية لبناء خطة. أضف مواد ودروساً وسجّل جلسات دراسة.'))),
       ...plan.map((x) => Card(child: ListTile(leading: CircleAvatar(child: Text(x.priority.toString())), title: Text(x.title), subtitle: Text(x.reason + ' • ' + x.minutes.toString() + ' دقيقة')))),
       const SizedBox(height: 8), const _AttemptAnalysis(),
