@@ -131,9 +131,12 @@ class ExamPapers extends Table {
   TextColumn get session => text()();
   TextColumn get examType => text().withDefault(const Constant('official'))();
   TextColumn get title => text()();
-  IntColumn get questionDocumentId => integer().nullable().references(CurriculumDocuments, #id)();
-  IntColumn get solutionDocumentId => integer().nullable().references(CurriculumDocuments, #id)();
-  IntColumn get markingRubricDocumentId => integer().nullable().references(CurriculumDocuments, #id)();
+  IntColumn get questionDocumentId =>
+      integer().nullable().references(CurriculumDocuments, #id)();
+  IntColumn get solutionDocumentId =>
+      integer().nullable().references(CurriculumDocuments, #id)();
+  IntColumn get markingRubricDocumentId =>
+      integer().nullable().references(CurriculumDocuments, #id)();
   TextColumn get sourceUrl => text().nullable()();
   IntColumn get durationMinutes => integer().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
