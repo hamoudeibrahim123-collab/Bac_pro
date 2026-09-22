@@ -2,10 +2,12 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    # Load secrets literally from .env. This avoids Compose interpolation of
+    # characters such as $ inside POSTGRES_PASSWORD.
+    env_file: .env
     environment:
       POSTGRES_DB: bacpro
       POSTGRES_USER: bacpro
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
     volumes:
       - bacpro_pg:/var/lib/postgresql/data
     healthcheck:
@@ -16,14 +18,13 @@ services:
     networks: [private]
     security_opt:
       - no-new-privileges:true
+
   api:
     build: .
     restart: unless-stopped
+    # DATABASE_URL and JWT_SECRET are passed literally from .env.
+    # In particular, a $ in a database password is not re-interpolated by Compose.
     env_file: .env
-    environment:
-      # Managed Supabase/PostgreSQL takes precedence when DATABASE_URL is set.
-      # Otherwise the local PostgreSQL service is the zero-cost fallback.
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://bacpro:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/bacpro}
     depends_on:
       db:
         condition: service_healthy
@@ -32,8 +33,10 @@ services:
     networks: [private]
     security_opt:
       - no-new-privileges:true
+
 volumes:
   bacpro_pg:
+
 networks:
   private:
     internal: true
