@@ -81,3 +81,12 @@ def test_web_search_rejects_long_query():
     response = client.get("/v1/web/search", params={"q": "x" * 501})
     assert response.status_code == 400
     assert response.json()["detail"] == "QUERY_TOO_LONG"
+
+
+def test_postgres_startup_and_health(monkeypatch):
+    if not main.DATABASE_URL.startswith("postgresql"):
+        return
+    with TestClient(main.app) as client:
+        response = client.get("/health")
+        assert response.status_code == 200
+        assert response.json()["status"] == "ok"
