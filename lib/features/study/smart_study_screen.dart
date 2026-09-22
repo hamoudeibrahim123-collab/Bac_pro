@@ -19,7 +19,9 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final sessions = ref.watch(studySessionsProvider).value ?? const [];
     final tasks = ref.watch(tasksProvider).value ?? const [];
     final exams = ref.watch(examPapersProvider).value ?? const [];
-    final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, exams: exams, availableMinutes: minutes);
+    final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
+    final attempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+    final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, reviews: reviews, exams: exams, availableMinutes: minutes);
     final totalLessons = lessons.length;
     final mastered = lessons.where((x) => x.mastery >= 80).length;
     final mastery = totalLessons == 0 ? 0 : (mastered / totalLessons * 100).round();
@@ -28,14 +30,28 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
       final m = ls.isEmpty ? 0 : (ls.fold<int>(0, (a, b) => a + b.mastery) / ls.length).round();
       return m < s.targetMastery;
     }).length;
-    final readiness = ((mastery * 0.45) + (sessions.any((x) => x.isFocusSession) ? 25 : 0) + (mistakes.isEmpty ? 20 : 10)).round().clamp(0, 100);
+    final finished = attempts.where((x) => x.finishedAt != null && x.answeredQuestions > 0).toList();
+    final answered = finished.fold<int>(0, (s, x) => s + x.answeredQuestions);
+    final correct = finished.fold<int>(0, (s, x) => s + x.correctQuestions);
+    final accuracy = answered == 0 ? null : correct / answered * 100;
+    final mistakeScore = lessons.isEmpty ? null : (100 - (mistakes.where((m) => m.mastery < 80).length / lessons.length * 100)).clamp(0, 100).toDouble();
+    final due = reviews.where((r) => r.completedAt == null && !r.scheduledAt.isAfter(DateTime.now())).length;
+    final completedDue = reviews.where((r) => r.completedAt != null && !r.scheduledAt.isAfter(DateTime.now())).length;
+    final reviewScore = due + completedDue == 0 ? null : completedDue / (due + completedDue) * 100;
+    final examScore = finished.isEmpty ? null : finished.map((x) => x.correctQuestions / x.answeredQuestions * 100).reduce((a, b) => a + b) / finished.length;
+    final readinessValues = <double>[mastery.toDouble()];
+    if (accuracy != null) readinessValues.add(accuracy);
+    readinessValues.add(mistakeScore);
+    if (reviewScore != null) readinessValues.add(reviewScore);
+    if (examScore != null) readinessValues.add(examScore);
+    final readiness = readinessValues.length < 3 ? null : (readinessValues.reduce((a, b) => a + b) / readinessValues.length).round().clamp(0, 100);
     return Scaffold(appBar: AppBar(title: const Text('المحرك الدراسي الذكي')), body: ListView(padding: const EdgeInsets.all(16), children: [
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('خطة تكيفية حقيقية', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8), const Text('تعتمد على الإتقان والأخطاء ووقت الدراسة المسجل، وليست بيانات تجريبية.'),
         Row(children: [const Text('الوقت المتاح: '), DropdownButton<int>(value: minutes, items: [30,60,90,120,180].map((x) => DropdownMenuItem(value: x, child: Text(x.toString() + ' دقيقة'))).toList(), onChanged: (v) => setState(() => minutes = v ?? 90))])
       ]))),
-      Card(child: ListTile(leading: SizedBox(width: 34, height: 34, child: CircularProgressIndicator(value: readiness / 100)), title: Text('مؤشر الجاهزية التقديري: ' + readiness.toString() + '%'), subtitle: Text('مبني على إتقان الدروس ووجود جلسات دراسة والأخطاء المفتوحة. إتقان: ' + mastery.toString() + '% • مواد تحت الهدف: ' + weak.toString()))),
+      Card(child: ListTile(leading: SizedBox(width: 34, height: 34, child: readiness == null ? const Icon(Icons.info_outline) : CircularProgressIndicator(value: readiness / 100)), title: Text(readiness == null ? 'الجاهزية: بيانات غير كافية' : 'مؤشر الجاهزية: ' + readiness.toString() + '%'), subtitle: Text('يعتمد على بيانات المنهج والامتحانات والأخطاء والمراجعة. إتقان: ' + mastery.toString() + '% • مواد تحت الهدف: ' + weak.toString()))),
       if (plan.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد إشارة كافية لبناء خطة. أضف مواد ودروساً وسجّل جلسات دراسة.'))),
       ...plan.map((x) => Card(child: ListTile(leading: CircleAvatar(child: Text(x.priority.toString())), title: Text(x.title), subtitle: Text(x.reason + ' • ' + x.minutes.toString() + ' دقيقة')))),
       const SizedBox(height: 8), const _AttemptAnalysis(),
