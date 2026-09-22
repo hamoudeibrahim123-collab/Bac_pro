@@ -235,7 +235,7 @@ class BackupService {
             },
           )
           .toList(),
-      'examQuestions': (await db.select(db.examQuestions).get())
+      'examAttempts': (await db.select(db.examAttempts).get())\n          .map((r) => {\n                'id': r.id, 'paperId': r.paperId, 'title': r.title,\n                'totalQuestions': r.totalQuestions, 'answeredQuestions': r.answeredQuestions,\n                'correctQuestions': r.correctQuestions, 'durationSeconds': r.durationSeconds,\n                'startedAt': dt(r.startedAt), 'finishedAt': dt(r.finishedAt),\n              })\n          .toList(),\n      'examAttemptAnswers': (await db.select(db.examAttemptAnswers).get())\n          .map((r) => {'id': r.id, 'attemptId': r.attemptId, 'questionId': r.questionId, 'correct': r.correct, 'answeredAt': dt(r.answeredAt)})\n          .toList(),\n      'examQuestions': (await db.select(db.examQuestions).get())
           .map(
             (r) => {
               'id': r.id,
@@ -488,6 +488,34 @@ class BackupService {
                 createdAt: Value(req(r['createdAt'] as String)),
               ),
             );
+      }
+      for (final x in asMap<List<dynamic>>(p['examAttempts'] ?? const <dynamic>[])) {
+        final r = Map<String, dynamic>.from(x);
+        await db.into(db.examAttempts).insert(
+          ExamAttemptsCompanion.insert(
+            id: Value(r['id'] as int),
+            paperId: Value(r['paperId'] as int?),
+            title: r['title'] as String,
+            totalQuestions: r['totalQuestions'] as int,
+            answeredQuestions: Value(r['answeredQuestions'] as int),
+            correctQuestions: Value(r['correctQuestions'] as int),
+            durationSeconds: Value(r['durationSeconds'] as int),
+            startedAt: req(r['startedAt'] as String),
+            finishedAt: Value(parse(r['finishedAt'] as String?)),
+          ),
+        );
+      }
+      for (final x in asMap<List<dynamic>>(p['examAttemptAnswers'] ?? const <dynamic>[])) {
+        final r = Map<String, dynamic>.from(x);
+        await db.into(db.examAttemptAnswers).insert(
+          ExamAttemptAnswersCompanion.insert(
+            id: Value(r['id'] as int),
+            attemptId: r['attemptId'] as int,
+            questionId: r['questionId'] as int,
+            correct: r['correct'] as bool,
+            answeredAt: Value(req(r['answeredAt'] as String)),
+          ),
+        );
       }
       for (final x in asMap<List<dynamic>>(p['examQuestions'])) {
         final r = Map<String, dynamic>.from(x);
