@@ -7,6 +7,7 @@ import '../../core/ui/widgets/empty_state.dart';
 import '../../core/ui/widgets/error_state.dart';
 import '../../core/ui/widgets/loading_state.dart';
 import '../../database/database_provider.dart';
+import '../../database/database_repositories.dart';
 import '../subjects/application/subjects_use_case.dart';
 
 final subjectsProvider = StreamProvider<List<Subject>>((ref) {
@@ -18,48 +19,47 @@ class SubjectsScreen extends ConsumerWidget {
 
   Future<void> _addSubject(BuildContext context, WidgetRef ref) async {
     final controller = TextEditingController();
-
     final name = await showDialog<String>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('إضافة مادة'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textDirection: TextDirection.rtl,
-            decoration: const InputDecoration(
-              labelText: 'اسم المادة',
-              hintText: 'مثال: الرياضيات',
-            ),
+      builder: (context) => AlertDialog(
+        title: const Text('إضافة مادة'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textDirection: TextDirection.rtl,
+          decoration: const InputDecoration(
+            labelText: 'اسم المادة',
+            hintText: 'مثال: الرياضيات',
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final value = controller.text.trim();
-                if (value.isNotEmpty) Navigator.pop(context, value);
-              },
-              child: const Text('إضافة'),
-            ),
-          ],
-        );
-      },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isNotEmpty) Navigator.pop(context, value);
+            },
+            child: const Text('إضافة'),
+          ),
+        ],
+      ),
     );
-
     controller.dispose();
-
     if (name == null || name.isEmpty) return;
-
     await ref.read(subjectsUseCaseProvider).addSubject(name: name);
+  }
+
+  int _masteryFor(Subject subject, List<Lesson> lessons) {
+    final subjectLessons = lessons.where((l) => l.subjectId == subject.id).toList();
+    if (subjectLessons.isEmpty) return 0;
+    final total = subjectLessons.fold<int>(0, (sum, lesson) => sum + lesson.mastery);
+    return (total / subjectLessons.length).round().clamp(0, 100);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final subjects = ref.watch(subjectsProvider);
+    final lessons = ref.watch(lessonsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('المواد')),
@@ -77,30 +77,21 @@ class SubjectsScreen extends ConsumerWidget {
               icon: Icons.book_outlined,
             );
           }
-
+          final lessonItems = lessons.value ?? const <Lesson>[];
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
             itemCount: items.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final subject = items[index];
-
+              final mastery = _masteryFor(subject, lessonItems);
               return Card(
                 child: ListTile(
                   leading: CircleAvatar(
-                    child: Text(
-                      subject.name.isEmpty
-                          ? '?'
-                          : subject.name.characters.first,
-                    ),
+                    child: Text(subject.name.isEmpty ? '?' : subject.name.characters.first),
                   ),
-                  title: Text(
-                    subject.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    'الإتقان ${subject.targetMastery}% • المعامل ${subject.coefficient}',
-                  ),
+                  title: Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text('الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}'),
                   trailing: const Icon(Icons.chevron_left),
                 ),
               );
