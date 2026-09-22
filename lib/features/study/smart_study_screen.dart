@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/database_repositories.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
-import '../exams/exam_attempt_repository.dart';\nimport '../mistakes/mistakes_repository.dart';
+import '../exams/exam_attempt_repository.dart';
+import '../mistakes/mistakes_repository.dart';
 
 class SmartStudyScreen extends ConsumerStatefulWidget {
   const SmartStudyScreen({super.key});
