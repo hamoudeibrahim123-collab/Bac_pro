@@ -15,7 +15,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   bool same(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
     final day = tasks
         .where((t) => t.dueDate != null && same(t.dueDate!, selected))
