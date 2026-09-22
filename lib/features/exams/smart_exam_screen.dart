@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../questions/questions_repository.dart';
@@ -51,7 +52,8 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen>{
     answered.add(q.id); if(ok)correct++;
     if(current<selected.length-1)setState(()=>current++);else _finish();
   }
-  void _finish(){showDialog<void>(context:context,builder:(_)=>AlertDialog(title:const Text('نتيجة النموذج الذكي'),content:Text('النتيجة: ' + correct.toString() + ' / ' + selected.length.toString() + '\nالأسئلة بُنيت من بنك الأسئلة المحلي الفعلي.'),actions:[FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('تم'))]));}
+  void _finish(){showDialog<void>(context:context,builder:(_)=>AlertDialog(title:const Text('نتيجة النموذج الذكي'),content:Text('النتيجة: ' + correct.toString() + ' / ' + selected.length.toString() + '
+الأسئلة بُنيت من بنك الأسئلة المحلي الفعلي.'),actions:[FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('تم'))]));}
   @override Widget build(BuildContext context){
     final all=ref.watch(questionsProvider).value??const [];
     return Scaffold(appBar:AppBar(title:const Text('مولّد الامتحان الذكي')),body:ListView(padding:const EdgeInsets.all(16),children:[
