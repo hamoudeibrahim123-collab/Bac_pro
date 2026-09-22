@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
+import '../../database/database_repositories.dart' as db_repos;
 import 'curriculum_document_screen.dart';
 import 'curriculum_ingestion_service.dart';
 import 'curriculum_repository.dart';
@@ -124,10 +125,26 @@ class CurriculumScreen extends ConsumerWidget {
 
     if (sourceType == null || !context.mounted) return;
 
+    final subjects = ref.read(db_repos.subjectsProvider).value ?? const <Subject>[];
+    final lessons = ref.read(db_repos.lessonsProvider).value ?? const <Lesson>[];
+
+    final selection = await showDialog<_CurriculumLinkSelection>(
+      context: context,
+      builder: (context) => _CurriculumLinkDialog(
+        subjects: subjects,
+        lessons: lessons,
+      ),
+    );
+    if (selection == null || !context.mounted) return;
+
     try {
       final result = await CurriculumIngestionService(
         ref.read(databaseProvider),
-      ).pickAndImport(sourceType: sourceType);
+      ).pickAndImport(
+        sourceType: sourceType,
+        subjectId: selection.subjectId,
+        lessonId: selection.lessonId,
+      );
 
       if (!context.mounted || result == null) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -144,6 +161,103 @@ class CurriculumScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('فشل استيراد PDF: $error')));
     }
+  }
+}
+
+
+class _CurriculumLinkSelection {
+  const _CurriculumLinkSelection({this.subjectId, this.lessonId});
+  final int? subjectId;
+  final int? lessonId;
+}
+
+class _CurriculumLinkDialog extends StatefulWidget {
+  const _CurriculumLinkDialog({required this.subjects, required this.lessons});
+  final List<Subject> subjects;
+  final List<Lesson> lessons;
+
+  @override
+  State<_CurriculumLinkDialog> createState() => _CurriculumLinkDialogState();
+}
+
+class _CurriculumLinkDialogState extends State<_CurriculumLinkDialog> {
+  int? _subjectId;
+  int? _lessonId;
+
+  @override
+  Widget build(BuildContext context) {
+    final filteredLessons = widget.lessons
+        .where((lesson) => _subjectId == null || lesson.subjectId == _subjectId)
+        .toList();
+
+    return AlertDialog(
+      title: const Text('ربط المصدر'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<int?>(
+              initialValue: _subjectId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'المادة'),
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('كل المواد / غير محدد'),
+                ),
+                ...widget.subjects.map(
+                  (subject) => DropdownMenuItem<int?>(
+                    value: subject.id,
+                    child: Text(subject.name),
+                  ),
+                ),
+              ],
+              onChanged: (value) => setState(() {
+                _subjectId = value;
+                _lessonId = null;
+              }),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int?>(
+              initialValue: _lessonId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'الدرس'),
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('كل الدروس / غير محدد'),
+                ),
+                ...filteredLessons.map(
+                  (lesson) => DropdownMenuItem<int?>(
+                    value: lesson.id,
+                    child: Text(lesson.title),
+                  ),
+                ),
+              ],
+              onChanged: _subjectId == null
+                  ? null
+                  : (value) => setState(() => _lessonId = value),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            _CurriculumLinkSelection(
+              subjectId: _subjectId,
+              lessonId: _lessonId,
+            ),
+          ),
+          child: const Text('متابعة'),
+        ),
+      ],
+    );
   }
 }
 
