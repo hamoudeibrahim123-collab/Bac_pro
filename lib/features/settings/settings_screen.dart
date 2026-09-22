@@ -45,12 +45,6 @@ class SettingsScreen extends ConsumerWidget {
           ])),
           const SizedBox(height: 12),
           const Card(child: ListTile(
-            leading: Icon(Icons.backup_outlined),
-            title: Text('النسخ الاحتياطي'),
-            subtitle: Text('سيتم تفعيل تصدير واستيراد قاعدة البيانات بعد اكتمال طبقة البيانات.'),
-          )),
-          const SizedBox(height: 12),
-          const Card(child: ListTile(
             leading: Icon(Icons.info_outline),
             title: Text('Bac Pro'),
             subtitle: Text('نظام الدراسة الذكي الشامل'),
