@@ -54,7 +54,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final minutes = ref.watch(todayStudyMinutesProvider);
     final progress = (minutes / target).clamp(0, 1).toDouble();
     return Scaffold(
