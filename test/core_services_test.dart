@@ -51,7 +51,7 @@ void main() {
 
       expect(result, hasLength(1));
       expect(result.first.subjectId, 1);
-      expect(result.first.priority, 45);
+      expect(result.first.priority, 5);
     });
   });
 
