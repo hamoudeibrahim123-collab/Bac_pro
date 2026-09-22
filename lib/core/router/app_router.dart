@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/dashboard_screen.dart';
+import '../../features/ai/ai_screen.dart';
 import '../../features/pomodoro/pomodoro_screen.dart';
 import '../../features/reviews/reviews_screen.dart';
 import '../../features/flashcards/flashcards_screen.dart';
@@ -24,6 +25,7 @@ class AppRoutes {
   static const questions = '/questions';
   static const mistakes = '/mistakes';
   static const curriculum = '/curriculum';
+  static const ai = '/ai';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -112,6 +114,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.curriculum,
         builder: (context, state) => const CurriculumScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ai,
+        builder: (context, state) => const AIScreen(),
       ),
     ],
   );
