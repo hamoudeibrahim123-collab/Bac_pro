@@ -20,7 +20,16 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
     try {
       final retrieval = CurriculumRetrievalService(ref.read(databaseProvider));
       final found = await retrieval.search(text);
-      if (found.isEmpty) {\n        if (mounted) {\n          setState(() {\n            answer = 'لم أجد مقتطفاً مطابقاً من المنهاج المستورد. استورد مصدر المنهاج أولاً حتى لا يعطي المعلم إجابة غير موثقة.';\n            hits = const [];\n          });\n        }\n        return;\n      }\n      final context = retrieval.buildContext(found);
+      if (found.isEmpty) {
+        if (mounted) {
+          setState(() {
+            answer = 'لم أجد مقتطفاً مطابقاً من المنهاج المستورد. استورد مصدر المنهاج أولاً حتى لا يعطي المعلم إجابة غير موثقة.';
+            hits = const [];
+          });
+        }
+        return;
+      }
+      final context = retrieval.buildContext(found);
       final result = await ref.read(localAIEngineProvider).answerFromCurriculum(text, context);
       if (mounted) setState(() { answer = result; hits = found; });
     } catch (e) {
