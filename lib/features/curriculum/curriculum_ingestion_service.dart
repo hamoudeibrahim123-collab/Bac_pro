@@ -60,6 +60,15 @@ class CurriculumIngestionService {
     }
 
     final repository = CurriculumRepository(db);
+    final existing = await repository.findBySha256(digest);
+    if (existing != null) {
+      return CurriculumImportResult(
+        documentId: existing.id,
+        pages: existing.pageCount,
+        chunks: 0,
+      );
+    }
+
     final documentId = await repository.insertDocument(
       CurriculumDocumentsCompanion.insert(
         subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
