@@ -17,9 +17,18 @@ void main() {
     test('aggregates focus study time only', () {
       expect(
         StudyIntelligenceService.aggregateStudyMinutes([
-          const StudySessionAggregate(durationMinutes: 30, isFocusSession: true),
-          const StudySessionAggregate(durationMinutes: 20, isFocusSession: true),
-          const StudySessionAggregate(durationMinutes: 15, isFocusSession: false),
+          const StudySessionAggregate(
+            durationMinutes: 30,
+            isFocusSession: true,
+          ),
+          const StudySessionAggregate(
+            durationMinutes: 20,
+            isFocusSession: true,
+          ),
+          const StudySessionAggregate(
+            durationMinutes: 15,
+            isFocusSession: false,
+          ),
         ]),
         50,
       );
@@ -57,8 +66,7 @@ void main() {
     });
 
     test('builds recommendations from real subject metadata', () {
-      final recommendations =
-          StudyRecommendationService.buildRecommendations([
+      final recommendations = StudyRecommendationService.buildRecommendations([
         const SubjectSignal(
           subjectId: 1,
           subjectName: 'رياضيات',

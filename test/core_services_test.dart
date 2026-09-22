@@ -7,9 +7,18 @@ void main() {
     test('counts focus minutes only', () {
       expect(
         StudyIntelligenceService.aggregateStudyMinutes([
-          const StudySessionAggregate(durationMinutes: 30, isFocusSession: true),
-          const StudySessionAggregate(durationMinutes: 15, isFocusSession: false),
-          const StudySessionAggregate(durationMinutes: 20, isFocusSession: true),
+          const StudySessionAggregate(
+            durationMinutes: 30,
+            isFocusSession: true,
+          ),
+          const StudySessionAggregate(
+            durationMinutes: 15,
+            isFocusSession: false,
+          ),
+          const StudySessionAggregate(
+            durationMinutes: 20,
+            isFocusSession: true,
+          ),
         ]),
         50,
       );
@@ -66,10 +75,7 @@ void main() {
 
   group('local AI boundary', () {
     test('structured parser rejects empty AI output', () {
-      expect(
-        () => AIJsonParser.parseQuestions('[]'),
-        throwsFormatException,
-      );
+      expect(() => AIJsonParser.parseQuestions('[]'), throwsFormatException);
     });
 
     test('structured flashcard parser preserves valid data', () {
