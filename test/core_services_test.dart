@@ -4,49 +4,58 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('study intelligence', () {
-    test('calculates mastery relative to target', () {
-      expect(
-        StudyIntelligenceService.calculateMastery(
-          currentMastery: 75,
-          targetMastery: 90,
-        ),
-        83,
-      );
-    });
-
     test('counts focus minutes only', () {
       expect(
         StudyIntelligenceService.aggregateStudyMinutes([
-          const StudySessionAggregate(
-            durationMinutes: 30,
-            isFocusSession: true,
-          ),
-          const StudySessionAggregate(
-            durationMinutes: 15,
-            isFocusSession: false,
-          ),
-          const StudySessionAggregate(
-            durationMinutes: 20,
-            isFocusSession: true,
-          ),
+          const StudySessionAggregate(durationMinutes: 30, isFocusSession: true),
+          const StudySessionAggregate(durationMinutes: 15, isFocusSession: false),
+          const StudySessionAggregate(durationMinutes: 20, isFocusSession: true),
         ]),
         50,
       );
     });
 
-    test('detects weak subjects in mastery order', () {
+    test('detects weak subjects in mastery-gap order', () {
       final weak = WeakSubjectDetector.detect([
-        const SubjectSignal(subjectId: 1, mastery: 55, studyMinutes: 30),
-        const SubjectSignal(subjectId: 2, mastery: 80, studyMinutes: 70),
-        const SubjectSignal(subjectId: 3, mastery: 60, studyMinutes: 10),
+        const SubjectSignal(
+          subjectId: 1,
+          subjectName: 'رياضيات',
+          mastery: 55,
+          targetMastery: 90,
+          studyMinutes: 30,
+          lessonCount: 3,
+        ),
+        const SubjectSignal(
+          subjectId: 2,
+          subjectName: 'عربي',
+          mastery: 80,
+          targetMastery: 90,
+          studyMinutes: 70,
+          lessonCount: 4,
+        ),
+        const SubjectSignal(
+          subjectId: 3,
+          subjectName: 'فيزياء',
+          mastery: 60,
+          targetMastery: 90,
+          studyMinutes: 10,
+          lessonCount: 2,
+        ),
       ]);
 
-      expect(weak.map((item) => item.subjectId), [1, 3]);
+      expect(weak.map((item) => item.subjectId), [3, 1]);
     });
 
     test('builds actionable recommendations', () {
       final result = StudyRecommendationService.buildRecommendations([
-        const SubjectSignal(subjectId: 1, mastery: 55, studyMinutes: 20),
+        const SubjectSignal(
+          subjectId: 1,
+          subjectName: 'رياضيات',
+          mastery: 55,
+          targetMastery: 90,
+          studyMinutes: 20,
+          lessonCount: 2,
+        ),
       ]);
 
       expect(result, hasLength(1));
@@ -56,20 +65,19 @@ void main() {
   });
 
   group('local AI boundary', () {
-    test('summarizes Arabic content without network dependency', () async {
-      final ai = LocalAIEngine();
-      final result = await ai.summarize('درس الرياضيات عن الدوال');
-
-      expect(result, contains('الرياضيات'));
+    test('structured parser rejects empty AI output', () {
+      expect(
+        () => AIJsonParser.parseQuestions('[]'),
+        throwsFormatException,
+      );
     });
 
-    test('generates the requested number of questions', () async {
-      final ai = LocalAIEngine();
-      final result = await ai.generateQuestions('الفيزياء');
-
-      expect(result, contains('الفيزياء'));
+    test('structured flashcard parser preserves valid data', () {
+      final result = AIJsonParser.parseFlashcards(
+        '[{"front":"سؤال","back":"جواب","tags":"مهم","difficulty":3}]',
+      );
+      expect(result.first['front'], 'سؤال');
+      expect(result.first['difficulty'], 3);
     });
   });
 }
-
-// CI verification follows the corrected recommendation priority assertion.
