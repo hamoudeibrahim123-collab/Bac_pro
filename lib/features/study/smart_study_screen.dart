@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/database_repositories.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../exams/exam_attempt_repository.dart';
+import '../exams/exam_paper_repository.dart';
 import '../mistakes/mistakes_repository.dart';
 
 class SmartStudyScreen extends ConsumerStatefulWidget {
@@ -16,7 +17,9 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final lessons = ref.watch(lessonsProvider).value ?? const [];
     final mistakes = ref.watch(mistakesProvider).value ?? const [];
     final sessions = ref.watch(studySessionsProvider).value ?? const [];
-    final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, availableMinutes: minutes);
+    final tasks = ref.watch(tasksProvider).value ?? const [];
+    final exams = ref.watch(examPapersProvider).value ?? const [];
+    final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, exams: exams, availableMinutes: minutes);
     final totalLessons = lessons.length;
     final mastered = lessons.where((x) => x.mastery >= 80).length;
     final mastery = totalLessons == 0 ? 0 : (mastered / totalLessons * 100).round();
