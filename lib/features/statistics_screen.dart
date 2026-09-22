@@ -14,11 +14,11 @@ class StatisticsScreen extends ConsumerWidget {
   final now=DateTime.now();
   final today=focus.where((s)=>s.startedAt.year==now.year&&s.startedAt.month==now.month&&s.startedAt.day==now.day).fold<int>(0,(sum,s)=>sum+s.durationMinutes);
   return Scaffold(appBar:AppBar(title:const Text('الإحصائيات')),body:ListView(padding:const EdgeInsets.all(16),children:[
-   Row(children:[Expanded(child:_Stat('إجمالي التركيز','\${total~/60}س \${total%60}د')),const SizedBox(width:8),Expanded(child:_Stat('اليوم','\${today}د'))]),
-   const SizedBox(height:8),Row(children:[Expanded(child:_Stat('الجلسات','\${focus.length}')),const SizedBox(width:8),Expanded(child:_Stat('المهام المكتملة','\${completed}'))]),
+   Row(children:[Expanded(child:_Stat('إجمالي التركيز','${total~/60}س ${total%60}د')),const SizedBox(width:8),Expanded(child:_Stat('اليوم','${today}د'))]),
+   const SizedBox(height:8),Row(children:[Expanded(child:_Stat('الجلسات','${focus.length}')),const SizedBox(width:8),Expanded(child:_Stat('المهام المكتملة','${completed}'))]),
    const SizedBox(height:20),Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     const Text('آخر 7 أيام',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:12),
-    ...List.generate(7,(i){final day=DateTime(now.year,now.month,now.day).subtract(Duration(days:6-i));final m=focus.where((s)=>s.startedAt.year==day.year&&s.startedAt.month==day.month&&s.startedAt.day==day.day).fold<int>(0,(sum,s)=>sum+s.durationMinutes);return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[SizedBox(width:70,child:Text('\${day.day}/\${day.month}')),Expanded(child:LinearProgressIndicator(value:(m/180).clamp(0,1).toDouble(),minHeight:8)),const SizedBox(width:8),SizedBox(width:40,child:Text('\${m}د'))]));}),
+    ...List.generate(7,(i){final day=DateTime(now.year,now.month,now.day).subtract(Duration(days:6-i));final m=focus.where((s)=>s.startedAt.year==day.year&&s.startedAt.month==day.month&&s.startedAt.day==day.day).fold<int>(0,(sum,s)=>sum+s.durationMinutes);return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[SizedBox(width:70,child:Text('${day.day}/${day.month}')),Expanded(child:LinearProgressIndicator(value:(m/180).clamp(0,1).toDouble(),minHeight:8)),const SizedBox(width:8),SizedBox(width:40,child:Text('${m}د'))]));}),
    ]))) ]));
  }
 }
