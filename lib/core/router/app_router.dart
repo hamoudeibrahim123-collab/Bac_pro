@@ -17,6 +17,7 @@ import '../../features/goals_screen.dart';
 import '../../features/calendar_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
+import '../../features/auth/auth_screen.dart';
 import '../widgets/app_shell.dart';
 
 class AppRoutes {
@@ -36,6 +37,7 @@ class AppRoutes {
   static const gpa = '/gpa';
   static const goals = '/goals';
   static const calendar = '/calendar';
+  static const auth = '/auth';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -43,100 +45,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: AppRoutes.dashboard,
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) {
-          return AppShell(navigationShell: navigationShell);
-        },
+        builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
         branches: [
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.dashboard,
-                builder: (context, state) => const DashboardScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.subjects,
-                builder: (context, state) => const SubjectsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.tasks,
-                builder: (context, state) => const TasksScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.pomodoro,
-                builder: (context, state) => const PomodoroScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.settings,
-                builder: (context, state) => const SettingsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.reviews,
-                builder: (context, state) => const ReviewsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.flashcards,
-                builder: (context, state) => const FlashcardsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.questions,
-                builder: (context, state) => const QuestionsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.mistakes,
-                builder: (context, state) => const MistakesScreen(),
-              ),
-            ],
-          ),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.dashboard, builder: (context, state) => const DashboardScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.subjects, builder: (context, state) => const SubjectsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.tasks, builder: (context, state) => const TasksScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.pomodoro, builder: (context, state) => const PomodoroScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.settings, builder: (context, state) => const SettingsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.reviews, builder: (context, state) => const ReviewsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.flashcards, builder: (context, state) => const FlashcardsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.questions, builder: (context, state) => const QuestionsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: AppRoutes.mistakes, builder: (context, state) => const MistakesScreen())]),
         ],
       ),
-      GoRoute(
-        path: AppRoutes.curriculum,
-        builder: (context, state) => const CurriculumScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.ai,
-        builder: (context, state) => const AIScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.exams,
-        builder: (context, state) => const ExamPapersScreen(),
-      ),
+      GoRoute(path: AppRoutes.curriculum, builder: (context, state) => const CurriculumScreen()),
+      GoRoute(path: AppRoutes.ai, builder: (context, state) => const AIScreen()),
+      GoRoute(path: AppRoutes.exams, builder: (context, state) => const ExamPapersScreen()),
       GoRoute(path: AppRoutes.statistics, builder: (context, state) => const StatisticsScreen()),
       GoRoute(path: AppRoutes.gpa, builder: (context, state) => const GPAScreen()),
       GoRoute(path: AppRoutes.goals, builder: (context, state) => const GoalsScreen()),
       GoRoute(path: AppRoutes.calendar, builder: (context, state) => const CalendarScreen()),
+      GoRoute(path: AppRoutes.auth, builder: (context, state) => const AuthScreen()),
     ],
   );
 });

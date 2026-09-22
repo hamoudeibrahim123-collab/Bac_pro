@@ -1,14 +1,13 @@
-import 'package:drift/drift.dart';
-
 import 'dart:io';
 import 'dart:math';
 
-import 'package:crypto/crypto.dart';
+import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/security/secure_file_guard.dart';
 import '../../database/app_database.dart';
 import 'curriculum_repository.dart';
 
@@ -24,6 +23,7 @@ class CurriculumImportResult {
     required this.pages,
     required this.chunks,
   });
+
   final int documentId;
   final int pages;
   final int chunks;
@@ -31,6 +31,7 @@ class CurriculumImportResult {
 
 class CurriculumIngestionService {
   CurriculumIngestionService(this.db);
+
   final AppDatabase db;
 
   Future<CurriculumImportResult?> pickAndImport({
@@ -41,25 +42,24 @@ class CurriculumIngestionService {
     final files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
+      withData: true,
     );
     if (files.isEmpty) return null;
 
     final file = files.first;
-    final bytes = await file.readAsBytes();
+    final bytes = file.bytes ?? await File(file.path!).readAsBytes();
     final originalName = file.name;
+    SecureFileGuard.validatePdf(originalName, bytes);
 
     final documents = await getApplicationDocumentsDirectory();
     final root = Directory(p.join(documents.path, 'curriculum'));
     await root.create(recursive: true);
 
-    final digest = sha256.convert(bytes).toString();
-    final safeName = _safeFileName(originalName);
+    final digest = SecureFileGuard.sha256Bytes(bytes);
+    final safeName = SecureFileGuard.safeFileName(originalName);
     final destination = File(
-      p.join(root.path, '${digest.substring(0, 16)}_$safeName'),
+      p.join(root.path, digest.substring(0, 16) + '_' + safeName),
     );
-    if (!await destination.exists()) {
-      await destination.writeAsBytes(bytes, flush: true);
-    }
 
     final repository = CurriculumRepository(db);
     final existing = await repository.findBySha256(digest);
@@ -70,6 +70,14 @@ class CurriculumIngestionService {
         chunks: 0,
       );
     }
+
+    if (!SecureFileGuard.isInsideDirectory(destination.path, root.path)) {
+      throw const FileSystemException('مسار الملف غير آمن.');
+    }
+    if (!await destination.exists()) {
+      await destination.writeAsBytes(bytes, flush: true);
+    }
+    await SecureFileGuard.verifyExistingPdf(destination.path, digest);
 
     final documentId = await repository.insertDocument(
       CurriculumDocumentsCompanion.insert(
@@ -91,8 +99,7 @@ class CurriculumIngestionService {
 
       for (final page in pdf.pages) {
         final pageText = await page.loadText();
-        final fullText = pageText?.fullText ?? '';
-        pageTexts.add(fullText);
+        pageTexts.add(pageText?.fullText ?? '');
       }
       pdf.dispose();
 
@@ -107,12 +114,8 @@ class CurriculumIngestionService {
           chunks.add(
             CurriculumChunksCompanion.insert(
               documentId: documentId,
-              subjectId: subjectId == null
-                  ? const Value.absent()
-                  : Value(subjectId),
-              lessonId: lessonId == null
-                  ? const Value.absent()
-                  : Value(lessonId),
+              subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
+              lessonId: lessonId == null ? const Value.absent() : Value(lessonId),
               pageNumber: pageIndex + 1,
               chunkIndex: index,
               content: chunkText,
@@ -154,9 +157,6 @@ class CurriculumIngestionService {
 
   String _titleFromName(String name) =>
       p.basenameWithoutExtension(name).replaceAll(RegExp(r'[_-]+'), ' ').trim();
-
-  String _safeFileName(String name) =>
-      name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
 
   String _cleanText(String input) => input
       .replaceAll('\u0000', ' ')
