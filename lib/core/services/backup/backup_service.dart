@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
@@ -14,18 +15,19 @@ class BackupService {
 
   Future<File> exportToFile() async {
     final payload = await _buildPayload();
-    final dir = await getApplicationDocumentsDirectory();
-    final backupDir = Directory('${dir.path}/backups');
-    if (!backupDir.existsSync()) {
-      await backupDir.create(recursive: true);
-    }
+    final json = const JsonEncoder.withIndent('  ').convert(payload);
     final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
-    final file = File('${backupDir.path}/bac_pro_backup_$stamp.json');
-    await file.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(payload),
-      flush: true,
+    final path = await FilePicker.platform.saveFile(
+      dialogTitle: 'حفظ النسخة الاحتياطية',
+      fileName: 'bac_pro_backup_$stamp.json',
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+      bytes: Uint8List.fromList(utf8.encode(json)),
     );
-    return file;
+    if (path == null) {
+      throw const FileSystemException('تم إلغاء حفظ النسخة الاحتياطية.');
+    }
+    return File(path);
   }
 
   Future<bool> importFromPicker() async {
