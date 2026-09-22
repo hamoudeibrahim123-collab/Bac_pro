@@ -5,12 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/router/app_router.dart';
 import '../core/theme/app_theme.dart';
 
-final themeModeProvider = StateNotifierProvider<ThemeModeController, ThemeMode>(
-  (ref) => ThemeModeController(),
+final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(
+  ThemeModeController.new,
 );
 
-class ThemeModeController extends StateNotifier<ThemeMode> {
-  ThemeModeController() : super(ThemeMode.system) { _load(); }
+class ThemeModeController extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() { _load(); return ThemeMode.system; }
   static const _key = 'theme_mode';
 
   Future<void> _load() async {
