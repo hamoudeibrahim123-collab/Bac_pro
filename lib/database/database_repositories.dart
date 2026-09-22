@@ -290,25 +290,28 @@ final overdueTasksProvider = StreamProvider<int>((ref) {
 final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
   final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
   final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
-  final sessions =
-      ref.watch(studySessionsProvider).value ?? const <StudySession>[];
+  final sessions = ref.watch(studySessionsProvider).value ?? const <StudySession>[];
 
   return subjects.map((subject) {
-    final subjectLessons = lessons.where((l) => l.subjectId == subject.id);
+    final subjectLessons = lessons.where((l) => l.subjectId == subject.id).toList();
     final mastery = subjectLessons.isEmpty
         ? 0
-        : (subjectLessons.map((l) => l.mastery).reduce((a, b) => a + b) /
-                  subjectLessons.length)
-              .round();
+        : (subjectLessons.fold<int>(0, (sum, lesson) => sum + lesson.mastery) /
+                subjectLessons.length)
+            .round()
+            .clamp(0, 100);
 
     final minutes = sessions
         .where((s) => s.subjectId == subject.id && s.isFocusSession)
-        .fold(0, (sum, s) => sum + s.durationMinutes);
+        .fold<int>(0, (sum, s) => sum + s.durationMinutes);
 
     return SubjectSignal(
       subjectId: subject.id,
+      subjectName: subject.name,
       mastery: mastery,
+      targetMastery: subject.targetMastery,
       studyMinutes: minutes,
+      lessonCount: subjectLessons.length,
     );
   }).toList();
 });
