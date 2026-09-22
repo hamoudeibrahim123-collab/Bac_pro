@@ -17,12 +17,12 @@ class LocalLLMService {
 
   Future<bool> hasStoredModel() async {
     final directory = await getApplicationDocumentsDirectory();
-    return File('\${directory.path}/ai_model.gguf').exists();
+    return File('${directory.path}/ai_model.gguf').exists();
   }
 
   Future<bool> loadStoredModel() async {
     final directory = await getApplicationDocumentsDirectory();
-    final path = '\${directory.path}/ai_model.gguf';
+    final path = '${directory.path}/ai_model.gguf';
     if (!await File(path).exists()) return false;
     await loadModel(path);
     return true;
