@@ -70,6 +70,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
 
   void _pause() { _timer?.cancel(); setState(() => _running = false); }
 
+
   void _applyDurations(int focus, int rest) {
     if (_running) return;
     setState(() { _focusMinutes = focus; _breakMinutes = rest; _seconds = (_focusMode ? focus : rest) * 60; });
