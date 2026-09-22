@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../database/app_database.dart';
+import '../security/secure_file_guard.dart';
 
 class BackupService {
   final AppDatabase db;
@@ -34,11 +35,17 @@ class BackupService {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['json'],
-      withData: false,
+      withData: true,
     );
-    if (result == null || result.files.single.path == null) return false;
-    final file = File(result.files.single.path!);
-    final decoded = jsonDecode(await file.readAsString());
+    if (result == null || result.files.isEmpty) return false;
+    final picked = result.files.single;
+    final bytes = picked.bytes ?? await File(picked.path!).readAsBytes();
+    if (bytes.length > SecureFileGuard.maxBackupBytes) {
+      throw const FormatException('حجم النسخة الاحتياطية يتجاوز الحد الآمن.');
+    }
+    final content = utf8.decode(bytes, allowMalformed: false);
+    SecureFileGuard.validateBackupText(picked.name, content);
+    final decoded = jsonDecode(content);
     if (decoded is! Map<String, dynamic> ||
         decoded['format'] != 'bac_pro_backup_v1') {
       throw const FormatException('ملف النسخة الاحتياطية غير صالح.');
