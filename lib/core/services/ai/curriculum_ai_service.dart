@@ -35,11 +35,17 @@ class CurriculumAIService {
       return engine.answerFromCurriculum(question, context);
     }
 
-    final web = await webSearch.search(question);
+    WebSearchResponse web;
+    try {
+      web = await webSearch.search(question);
+    } catch (_) {
+      return 'لم أجد الإجابة في ملفات المنهاج، والبحث الويب غير متاح حالياً. '
+          'يمكنك الاستمرار باستخدام المنهاج المحلي دون إنترنت. لن أخمّن الإجابة.';
+    }
     if (web.results.isEmpty) {
       if (!web.configured) {
         return 'لم أجد الإجابة في ملفات المنهاج، والبحث الويب الموثوق غير مهيأ. '
-            'لن أخمّن الإجابة.';
+            'يمكنك الاستمرار باستخدام التطبيق محلياً دون إنترنت. لن أخمّن الإجابة.';
       }
       return 'لم أجد مصدراً موثوقاً كافياً على الويب للإجابة. لن أخمّن الإجابة.';
     }
