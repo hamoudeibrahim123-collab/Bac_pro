@@ -235,7 +235,18 @@ class BackupService {
             },
           )
           .toList(),
-      'examAttempts': (await db.select(db.examAttempts).get())\n          .map((r) => {\n                'id': r.id, 'paperId': r.paperId, 'title': r.title,\n                'totalQuestions': r.totalQuestions, 'answeredQuestions': r.answeredQuestions,\n                'correctQuestions': r.correctQuestions, 'durationSeconds': r.durationSeconds,\n                'startedAt': dt(r.startedAt), 'finishedAt': dt(r.finishedAt),\n              })\n          .toList(),\n      'examAttemptAnswers': (await db.select(db.examAttemptAnswers).get())\n          .map((r) => {'id': r.id, 'attemptId': r.attemptId, 'questionId': r.questionId, 'correct': r.correct, 'answeredAt': dt(r.answeredAt)})\n          .toList(),\n      'examQuestions': (await db.select(db.examQuestions).get())
+      'examAttempts': (await db.select(db.examAttempts).get())
+          .map((r) => {
+                'id': r.id, 'paperId': r.paperId, 'title': r.title,
+                'totalQuestions': r.totalQuestions, 'answeredQuestions': r.answeredQuestions,
+                'correctQuestions': r.correctQuestions, 'durationSeconds': r.durationSeconds,
+                'startedAt': dt(r.startedAt), 'finishedAt': dt(r.finishedAt),
+              })
+          .toList(),
+      'examAttemptAnswers': (await db.select(db.examAttemptAnswers).get())
+          .map((r) => {'id': r.id, 'attemptId': r.attemptId, 'questionId': r.questionId, 'correct': r.correct, 'answeredAt': dt(r.answeredAt)})
+          .toList(),
+      'examQuestions': (await db.select(db.examQuestions).get())
           .map(
             (r) => {
               'id': r.id,
@@ -262,6 +273,8 @@ class BackupService {
     T asMap<T>(dynamic value) => value as T;
 
     await db.transaction(() async {
+      await db.delete(db.examAttemptAnswers).go();
+      await db.delete(db.examAttempts).go();
       await db.delete(db.examQuestions).go();
       await db.delete(db.examPapers).go();
       await db.delete(db.curriculumChunks).go();
@@ -489,6 +502,26 @@ class BackupService {
               ),
             );
       }
+      for (final x in asMap<List<dynamic>>(p['examQuestions'])) {
+        final r = Map<String, dynamic>.from(x);
+        await db
+            .into(db.examQuestions)
+            .insert(
+              ExamQuestionsCompanion.insert(
+                id: Value(r['id'] as int),
+                paperId: r['paperId'] as int,
+                questionNumber: r['questionNumber'] as int,
+                content: r['content'] as String,
+                answer: Value(r['answer'] as String?),
+                rubric: Value(r['rubric'] as String?),
+                mark: Value(r['mark'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                difficulty: Value(r['difficulty'] as int),
+                createdAt: Value(req(r['createdAt'] as String)),
+              ),
+            );
+      }
+
       for (final x in asMap<List<dynamic>>(p['examAttempts'] ?? const <dynamic>[])) {
         final r = Map<String, dynamic>.from(x);
         await db.into(db.examAttempts).insert(
@@ -516,26 +549,6 @@ class BackupService {
             answeredAt: Value(req(r['answeredAt'] as String)),
           ),
         );
-      }
-      for (final x in asMap<List<dynamic>>(p['examQuestions'])) {
-        final r = Map<String, dynamic>.from(x);
-        await db
-            .into(db.examQuestions)
-            .insert(
-              ExamQuestionsCompanion.insert(
-                id: Value(r['id'] as int),
-                paperId: r['paperId'] as int,
-                questionNumber: r['questionNumber'] as int,
-                content: r['content'] as String,
-                answer: Value(r['answer'] as String?),
-                rubric: Value(r['rubric'] as String?),
-                mark: Value(r['mark'] as int?),
-                lessonId: Value(r['lessonId'] as int?),
-                difficulty: Value(r['difficulty'] as int),
-                createdAt: Value(req(r['createdAt'] as String)),
-              ),
-            );
-      }
-    });
+      }    });
   }
 }
