@@ -1,3 +1,5 @@
+import 'local_llm_service.dart';
+
 abstract class AIEngine {
   Future<String> summarize(String input);
   Future<String> generateQuestions(String subject);
@@ -8,71 +10,77 @@ abstract class AIEngine {
 }
 
 class AIPromptTemplates {
-  const AIPromptTemplates();
-
   static String summarize(String input) =>
-      'قم بتلخيص المحتوى التالي بطريقة مختصرة ومنظمة للطالب: $input';
+      '''أنت مساعد دراسة للباكالوريا السورية.
+لخّص النص العربي التالي بدقة، دون اختراع معلومات.
+أخرج: الفكرة العامة، أهم النقاط، المصطلحات، وما يجب حفظه.
+النص:
+$input''';
 
   static String generateQuestions(String subject) =>
-      'أنت معلم متخصص. أوجد 5 أسئلة تدريبية حول $subject مع إجابات قصيرة.';
+      '''أنت مدرس باكالوريا سورية.
+أنشئ 5 أسئلة تدريبية عن الموضوع التالي، مع إجابة صحيحة وشرح مختصر.
+لا تخترع معلومات خارج الموضوع.
+الموضوع:
+$subject''';
 
   static String generateFlashcards(String subject) =>
-      'أنشئ بطاقات مراجعة ذكية للموضوع $subject: تعريف، مثال، ملخص، سؤال.';
+      '''أنشئ بطاقات مراجعة عربية دقيقة من المحتوى التالي.
+كل بطاقة: سؤال | جواب.
+ركز على التعاريف والقوانين والحقائق المهمة.
+المحتوى:
+$subject''';
 
   static String explainMistake(String mistake) =>
-      'اشرح الخطأ التالي بشكل تعليمي ومبسط، مع تحديد السبب الصحيح: $mistake';
+      '''اشرح الخطأ التالي لطالب باكالوريا سورية بطريقة تعليمية.
+حدد سبب الخطأ، التصحيح، وكيف يتجنب تكراره.
+الخطأ:
+$mistake''';
 
   static String adaptDifficulty(String performanceSummary) =>
-      'حلّل أداء الطالب من هذه المعلومات وحدّد مستوى الصعوبة المناسب: $performanceSummary';
+      '''حلّل أداء الطالب التالي وحدد مستوى الأسئلة المناسب: سهل أو متوسط أو صعب، مع سبب مختصر.
+$performanceSummary''';
+
+  static String curriculumAnswer(String question, String context) =>
+      '''أجب عن السؤال اعتماداً فقط على مقتطفات المنهاج المرفقة.
+إذا لم تكفِ المعلومات، قل بوضوح إن المعلومات غير كافية.
+لا تخترع إجابة.
+السؤال:
+$question
+
+مقتطفات المنهاج:
+$context
+
+أعط جواباً تعليمياً واضحاً، ثم اذكر المصادر بين قوسين بصيغة رقم الوثيقة ورقم الصفحة.''';
 }
 
 class LocalAIEngine implements AIEngine {
-  const LocalAIEngine();
+  LocalAIEngine(this.llm);
+
+  final LocalLLMService llm;
+
+  Future<String> _run(String prompt) => llm.generate(prompt: prompt);
 
   @override
-  Future<String> summarize(String input) async {
-    final prompt = AIPromptTemplates.summarize(input);
-    return _respond('ملخص الدراسة', prompt, input);
-  }
+  Future<String> summarize(String input) => _run(AIPromptTemplates.summarize(input));
 
   @override
-  Future<String> generateQuestions(String subject) async {
-    final prompt = AIPromptTemplates.generateQuestions(subject);
-    return _respond('أسئلة تدريبية', prompt, subject);
-  }
+  Future<String> generateQuestions(String subject) =>
+      _run(AIPromptTemplates.generateQuestions(subject));
 
   @override
-  Future<String> generateFlashcards(String subject) async {
-    final prompt = AIPromptTemplates.generateFlashcards(subject);
-    return _respond('بطاقات مراجعة', prompt, subject);
-  }
+  Future<String> generateFlashcards(String subject) =>
+      _run(AIPromptTemplates.generateFlashcards(subject));
 
   @override
-  Future<String> explainMistake(String mistake) async {
-    final prompt = AIPromptTemplates.explainMistake(mistake);
-    return _respond('شرح الخطأ', prompt, mistake);
-  }
+  Future<String> explainMistake(String mistake) =>
+      _run(AIPromptTemplates.explainMistake(mistake));
 
   @override
-  Future<String> answerFromCurriculum(String question, String context) async {
-    final trimmed = context.trim();
-    if (trimmed.isEmpty) {
-      return 'لا يوجد محتوى من المنهاج للإجابة عنه.';
-    }
-    return 'إجابة مبنية على المصادر المحلية للمنهاج:\n\n'
-        '$trimmed\n\n'
-        'السؤال: $question';
-  }
+  Future<String> answerFromCurriculum(String question, String context) =>
+      _run(AIPromptTemplates.curriculumAnswer(question, context));
 
   @override
-  Future<String> adaptDifficulty(String performanceSummary) async {
-    final prompt = AIPromptTemplates.adaptDifficulty(performanceSummary);
-    return _respond('تكييف الصعوبة', prompt, performanceSummary);
-  }
-
-  String _respond(String label, String prompt, String context) {
-    final normalized = context.trim();
-    final summary = normalized.isEmpty ? 'محتوى غير محدد' : normalized;
-    return '$label\n\n$prompt\n\nالناتج المبدئي: $summary\n- النقطة الأساسية: استخدم طريقة تحليل قصيرة وفعالة.\n- التوصية: راجع المفاهيم الأساسية قبل الانتقال إلى أسئلة أعلى مستوى.';
-  }
+  Future<String> adaptDifficulty(String performanceSummary) =>
+      _run(AIPromptTemplates.adaptDifficulty(performanceSummary));
 }
