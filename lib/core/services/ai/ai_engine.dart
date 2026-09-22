@@ -9,8 +9,12 @@ abstract class AIEngine {
   Future<String> explainMistake(String mistake);
   Future<String> adaptDifficulty(String performanceSummary);
   Future<String> answerFromCurriculum(String question, String context);
-  Future<List<Map<String, dynamic>>> generateQuestionsStructured(String content);
-  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(String content);
+  Future<List<Map<String, dynamic>>> generateQuestionsStructured(
+    String content,
+  );
+  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(
+    String content,
+  );
 }
 
 class AIPromptTemplates {
@@ -106,13 +110,17 @@ class LocalAIEngine implements AIEngine {
       _run(AIPromptTemplates.curriculumAnswer(question, context));
 
   @override
-  Future<List<Map<String, dynamic>>> generateQuestionsStructured(String content) async {
+  Future<List<Map<String, dynamic>>> generateQuestionsStructured(
+    String content,
+  ) async {
     final raw = await _run(AIPromptTemplates.structuredQuestions(content));
     return AIJsonParser.parseQuestions(raw);
   }
 
   @override
-  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(String content) async {
+  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(
+    String content,
+  ) async {
     final raw = await _run(AIPromptTemplates.structuredFlashcards(content));
     return AIJsonParser.parseFlashcards(raw);
   }
@@ -129,42 +137,64 @@ class AIJsonParser {
     if (value.startsWith(fence + fence + fence)) {
       final firstNewline = value.indexOf('\n');
       if (firstNewline >= 0) value = value.substring(firstNewline + 1);
-      if (value.endsWith(fence + fence + fence)) value = value.substring(0, value.length - 3);
+      if (value.endsWith(fence + fence + fence))
+        value = value.substring(0, value.length - 3);
     }
     final start = value.indexOf('[');
     final end = value.lastIndexOf(']');
-    if (start < 0 || end <= start) throw const FormatException('النموذج لم يُرجع JSON صالحاً.');
+    if (start < 0 || end <= start)
+      throw const FormatException('النموذج لم يُرجع JSON صالحاً.');
     return jsonDecode(value.substring(start, end + 1));
   }
 
   static List<Map<String, dynamic>> parseQuestions(String raw) {
     final decoded = _decode(raw);
-    if (decoded is! List) throw const FormatException('صيغة الأسئلة غير صحيحة.');
+    if (decoded is! List)
+      throw const FormatException('صيغة الأسئلة غير صحيحة.');
     final result = <Map<String, dynamic>>[];
     for (final item in decoded) {
       if (item is! Map) continue;
       final q = item['question']?.toString().trim() ?? '';
       final a = item['answer']?.toString().trim() ?? '';
       if (q.isEmpty || a.isEmpty) continue;
-      final options = item['options'] is List ? (item['options'] as List).map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList() : <String>[];
-      result.add({'question': q, 'answer': a, 'explanation': item['explanation']?.toString().trim(), 'options': options, 'difficulty': _difficulty(item['difficulty'])});
+      final options = item['options'] is List
+          ? (item['options'] as List)
+                .map((e) => e.toString().trim())
+                .where((e) => e.isNotEmpty)
+                .toList()
+          : <String>[];
+      result.add({
+        'question': q,
+        'answer': a,
+        'explanation': item['explanation']?.toString().trim(),
+        'options': options,
+        'difficulty': _difficulty(item['difficulty']),
+      });
     }
-    if (result.isEmpty) throw const FormatException('لم يتم العثور على أسئلة صالحة للحفظ.');
+    if (result.isEmpty)
+      throw const FormatException('لم يتم العثور على أسئلة صالحة للحفظ.');
     return result;
   }
 
   static List<Map<String, dynamic>> parseFlashcards(String raw) {
     final decoded = _decode(raw);
-    if (decoded is! List) throw const FormatException('صيغة البطاقات غير صحيحة.');
+    if (decoded is! List)
+      throw const FormatException('صيغة البطاقات غير صحيحة.');
     final result = <Map<String, dynamic>>[];
     for (final item in decoded) {
       if (item is! Map) continue;
       final front = item['front']?.toString().trim() ?? '';
       final back = item['back']?.toString().trim() ?? '';
       if (front.isEmpty || back.isEmpty) continue;
-      result.add({'front': front, 'back': back, 'tags': item['tags']?.toString().trim() ?? '', 'difficulty': _difficulty(item['difficulty'])});
+      result.add({
+        'front': front,
+        'back': back,
+        'tags': item['tags']?.toString().trim() ?? '',
+        'difficulty': _difficulty(item['difficulty']),
+      });
     }
-    if (result.isEmpty) throw const FormatException('لم يتم العثور على بطاقات صالحة للحفظ.');
+    if (result.isEmpty)
+      throw const FormatException('لم يتم العثور على بطاقات صالحة للحفظ.');
     return result;
   }
 

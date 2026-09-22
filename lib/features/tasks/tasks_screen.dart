@@ -23,30 +23,95 @@ class TasksScreen extends ConsumerWidget {
     int priority = 2;
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(builder: (context, setLocal) => AlertDialog(
-        title: const Text('إضافة مهمة'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: titleController, autofocus: true, textDirection: TextDirection.rtl, decoration: const InputDecoration(labelText: 'المهمة')),
-          const SizedBox(height: 10),
-          TextField(controller: minutesController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المدة التقديرية بالدقائق')),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<int>(initialValue: priority, decoration: const InputDecoration(labelText: 'الأولوية'), items: const [DropdownMenuItem(value: 1, child: Text('عالية')), DropdownMenuItem(value: 2, child: Text('متوسطة')), DropdownMenuItem(value: 3, child: Text('منخفضة'))], onChanged: (v) { if (v != null) setLocal(() => priority = v); }),
-          const SizedBox(height: 10),
-          ListTile(contentPadding: EdgeInsets.zero, title: const Text('موعد المهمة'), subtitle: Text(dueDate == null ? 'بدون موعد' : dueDate!.day.toString() + '/' + dueDate!.month.toString() + '/' + dueDate!.year.toString()), trailing: IconButton(icon: const Icon(Icons.calendar_today_outlined), onPressed: () async {
-            final picked = await showDatePicker(context: context, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 3650)), initialDate: dueDate ?? DateTime.now());
-            if (picked != null) setLocal(() => dueDate = picked);
-          })),
-        ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('إضافة'))],
-      )),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('إضافة مهمة'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                autofocus: true,
+                textDirection: TextDirection.rtl,
+                decoration: const InputDecoration(labelText: 'المهمة'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: minutesController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'المدة التقديرية بالدقائق',
+                ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<int>(
+                initialValue: priority,
+                decoration: const InputDecoration(labelText: 'الأولوية'),
+                items: const [
+                  DropdownMenuItem(value: 1, child: Text('عالية')),
+                  DropdownMenuItem(value: 2, child: Text('متوسطة')),
+                  DropdownMenuItem(value: 3, child: Text('منخفضة')),
+                ],
+                onChanged: (v) {
+                  if (v != null) setLocal(() => priority = v);
+                },
+              ),
+              const SizedBox(height: 10),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('موعد المهمة'),
+                subtitle: Text(
+                  dueDate == null
+                      ? 'بدون موعد'
+                      : dueDate!.day.toString() +
+                            '/' +
+                            dueDate!.month.toString() +
+                            '/' +
+                            dueDate!.year.toString(),
+                ),
+                trailing: IconButton(
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                      initialDate: dueDate ?? DateTime.now(),
+                    );
+                    if (picked != null) setLocal(() => dueDate = picked);
+                  },
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('إضافة'),
+            ),
+          ],
+        ),
+      ),
     );
     final title = titleController.text.trim();
     final minutes = int.tryParse(minutesController.text) ?? 30;
     titleController.dispose();
     minutesController.dispose();
     if (result != true || title.isEmpty) return;
-    await ref.read(tasksUseCaseProvider).addTask(title: title, dueDate: dueDate, priority: priority, estimatedMinutes: minutes.clamp(5, 600).toInt());
+    await ref
+        .read(tasksUseCaseProvider)
+        .addTask(
+          title: title,
+          dueDate: dueDate,
+          priority: priority,
+          estimatedMinutes: minutes.clamp(5, 600).toInt(),
+        );
   }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = ref.watch(tasksProvider);

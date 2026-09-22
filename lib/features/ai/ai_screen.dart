@@ -125,9 +125,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   Future<void> _generateAndSaveQuestions() async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
-    setState(() { _busy = true; _output = ''; });
+    setState(() {
+      _busy = true;
+      _output = '';
+    });
     try {
-      final items = await ref.read(localAIEngineProvider).generateQuestionsStructured(input);
+      final items = await ref
+          .read(localAIEngineProvider)
+          .generateQuestionsStructured(input);
       var saved = 0;
       final actions = ref.read(databaseActionsProvider);
       for (final item in items) {
@@ -142,7 +147,10 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         );
         saved++;
       }
-      if (mounted) setState(() => _output = 'تم توليد وحفظ $saved أسئلة حقيقية في بنك الأسئلة.');
+      if (mounted)
+        setState(
+          () => _output = 'تم توليد وحفظ $saved أسئلة حقيقية في بنك الأسئلة.',
+        );
     } catch (error) {
       if (mounted) setState(() => _output = 'لم يتم حفظ أي سؤال: $error');
     } finally {
@@ -153,9 +161,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   Future<void> _generateAndSaveFlashcards() async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
-    setState(() { _busy = true; _output = ''; });
+    setState(() {
+      _busy = true;
+      _output = '';
+    });
     try {
-      final items = await ref.read(localAIEngineProvider).generateFlashcardsStructured(input);
+      final items = await ref
+          .read(localAIEngineProvider)
+          .generateFlashcardsStructured(input);
       var saved = 0;
       final actions = ref.read(databaseActionsProvider);
       for (final item in items) {
@@ -168,7 +181,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         );
         saved++;
       }
-      if (mounted) setState(() => _output = 'تم توليد وحفظ $saved بطاقات مراجعة حقيقية.');
+      if (mounted)
+        setState(() => _output = 'تم توليد وحفظ $saved بطاقات مراجعة حقيقية.');
     } catch (error) {
       if (mounted) setState(() => _output = 'لم يتم حفظ أي بطاقة: $error');
     } finally {

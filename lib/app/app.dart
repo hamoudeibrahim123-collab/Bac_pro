@@ -11,7 +11,11 @@ final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(
 
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() { _load(); return ThemeMode.system; }
+  ThemeMode build() {
+    _load();
+    return ThemeMode.system;
+  }
+
   static const _key = 'theme_mode';
 
   Future<void> _load() async {

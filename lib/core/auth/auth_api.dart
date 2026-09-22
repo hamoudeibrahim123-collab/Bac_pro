@@ -59,7 +59,10 @@ class AuthApi {
         .post(
           _uri(baseUrl, path),
           headers: const {'content-type': 'application/json'},
-          body: jsonEncode({'email': email.trim().toLowerCase(), 'password': password}),
+          body: jsonEncode({
+            'email': email.trim().toLowerCase(),
+            'password': password,
+          }),
         )
         .timeout(const Duration(seconds: 15));
     return _parseSession(response);
@@ -77,7 +80,11 @@ class AuthApi {
     return _parseSession(response);
   }
 
-  Future<void> logout(String baseUrl, String accessToken, String refreshToken) async {
+  Future<void> logout(
+    String baseUrl,
+    String accessToken,
+    String refreshToken,
+  ) async {
     _requireUrl(baseUrl);
     await _client
         .post(
@@ -127,18 +134,26 @@ class AuthApi {
         case 'INVALID_CREDENTIALS':
           return 'البريد أو كلمة المرور غير صالحة.';
         default:
-          return 'تعذر الاتصال بخادم الحساب (' + response.statusCode.toString() + ').';
+          return 'تعذر الاتصال بخادم الحساب (' +
+              response.statusCode.toString() +
+              ').';
       }
     } catch (_) {
-      return 'تعذر الاتصال بخادم الحساب (' + response.statusCode.toString() + ').';
+      return 'تعذر الاتصال بخادم الحساب (' +
+          response.statusCode.toString() +
+          ').';
     }
   }
 
   void _requireUrl(String baseUrl) {
     final value = baseUrl.trim();
     final uri = Uri.tryParse(value);
-    if (uri == null || !uri.hasScheme || (uri.scheme != 'https' && uri.scheme != 'http')) {
-      throw const AuthApiException('أدخل رابط خادم صالحاً. استخدم HTTPS في الخادم الحقيقي.');
+    if (uri == null ||
+        !uri.hasScheme ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      throw const AuthApiException(
+        'أدخل رابط خادم صالحاً. استخدم HTTPS في الخادم الحقيقي.',
+      );
     }
   }
 

@@ -46,14 +46,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
     await ref.read(authProvider.notifier).setApiUrl(server);
     final ok = _register
-        ? await ref.read(authProvider.notifier).register(_email.text, _password.text)
-        : await ref.read(authProvider.notifier).login(_email.text, _password.text);
+        ? await ref
+              .read(authProvider.notifier)
+              .register(_email.text, _password.text)
+        : await ref
+              .read(authProvider.notifier)
+              .login(_email.text, _password.text);
     if (!mounted) return;
     final error = ref.read(authProvider).error;
     if (ok) {
       Navigator.of(context).pop();
     } else if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
     }
   }
 

@@ -58,7 +58,10 @@ class SecureFileGuard {
     return file == directory || p.isWithin(directory, file);
   }
 
-  static Future<void> verifyExistingPdf(String path, String expectedSha256) async {
+  static Future<void> verifyExistingPdf(
+    String path,
+    String expectedSha256,
+  ) async {
     final file = File(path);
     if (!await file.exists()) {
       throw const FileSystemException('ملف المنهاج المحلي غير موجود.');
@@ -71,7 +74,9 @@ class SecureFileGuard {
     validatePdf(p.basename(path), bytes);
     final digest = sha256Bytes(bytes);
     if (digest != expectedSha256) {
-      throw const FormatException('توقيع الملف SHA-256 لا يطابق السجل المحفوظ.');
+      throw const FormatException(
+        'توقيع الملف SHA-256 لا يطابق السجل المحفوظ.',
+      );
     }
   }
 }

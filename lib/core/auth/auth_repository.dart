@@ -52,11 +52,9 @@ final authProvider = NotifierProvider<AuthController, AuthState>(
 );
 
 class AuthRepository {
-  AuthRepository({
-    AuthApi? api,
-    FlutterSecureStorage? secureStorage,
-  })  : _api = api ?? AuthApi(),
-        _secureStorage = secureStorage ?? const FlutterSecureStorage();
+  AuthRepository({AuthApi? api, FlutterSecureStorage? secureStorage})
+    : _api = api ?? AuthApi(),
+      _secureStorage = secureStorage ?? const FlutterSecureStorage();
 
   final AuthApi _api;
   final FlutterSecureStorage _secureStorage;
@@ -74,7 +72,10 @@ class AuthRepository {
 
   Future<void> setApiUrl(String value) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_apiUrlKey, value.trim().replaceFirst(RegExp(r'/+$'), ''));
+    await prefs.setString(
+      _apiUrlKey,
+      value.trim().replaceFirst(RegExp(r'/+$'), ''),
+    );
   }
 
   Future<AuthSession> login(String email, String password) async {

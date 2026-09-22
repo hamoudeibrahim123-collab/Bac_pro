@@ -60,85 +60,201 @@ class BackupService {
     return {
       'format': 'bac_pro_backup_v1',
       'createdAt': DateTime.now().toIso8601String(),
-      'subjects': (await db.select(db.subjects).get()).map((r) => {
-        'id': r.id, 'name': r.name, 'colorHex': r.colorHex, 'icon': r.icon,
-        'coefficient': r.coefficient, 'targetMastery': r.targetMastery,
-        'createdAt': dt(r.createdAt), 'updatedAt': dt(r.updatedAt),
-      }).toList(),
-      'lessons': (await db.select(db.lessons).get()).map((r) => {
-        'id': r.id, 'subjectId': r.subjectId, 'title': r.title,
-        'description': r.description, 'mastery': r.mastery,
-        'estimatedMinutes': r.estimatedMinutes, 'createdAt': dt(r.createdAt),
-        'updatedAt': dt(r.updatedAt),
-      }).toList(),
-      'tasks': (await db.select(db.tasks).get()).map((r) => {
-        'id': r.id, 'title': r.title, 'description': r.description,
-        'subjectId': r.subjectId, 'lessonId': r.lessonId,
-        'dueDate': dt(r.dueDate), 'priority': r.priority,
-        'estimatedMinutes': r.estimatedMinutes, 'completed': r.completed,
-        'completedAt': dt(r.completedAt), 'createdAt': dt(r.createdAt),
-        'updatedAt': dt(r.updatedAt),
-      }).toList(),
-      'flashcards': (await db.select(db.flashcards).get()).map((r) => {
-        'id': r.id, 'subjectId': r.subjectId, 'lessonId': r.lessonId,
-        'front': r.front, 'back': r.back, 'tags': r.tags,
-        'difficulty': r.difficulty, 'repetitions': r.repetitions,
-        'nextReviewAt': dt(r.nextReviewAt), 'lastReviewedAt': dt(r.lastReviewedAt),
-        'createdAt': dt(r.createdAt),
-      }).toList(),
-      'questions': (await db.select(db.questions).get()).map((r) => {
-        'id': r.id, 'subjectId': r.subjectId, 'lessonId': r.lessonId,
-        'question': r.question, 'answer': r.answer, 'optionsJson': r.optionsJson,
-        'explanation': r.explanation, 'source': r.source,
-        'difficulty': r.difficulty, 'createdAt': dt(r.createdAt),
-      }).toList(),
-      'mistakes': (await db.select(db.mistakes).get()).map((r) => {
-        'id': r.id, 'questionId': r.questionId, 'subjectId': r.subjectId,
-        'lessonId': r.lessonId, 'category': r.category, 'note': r.note,
-        'repetitions': r.repetitions, 'mastery': r.mastery,
-        'nextReviewAt': dt(r.nextReviewAt), 'createdAt': dt(r.createdAt),
-        'updatedAt': dt(r.updatedAt),
-      }).toList(),
-      'reviews': (await db.select(db.reviews).get()).map((r) => {
-        'id': r.id, 'flashcardId': r.flashcardId, 'mistakeId': r.mistakeId,
-        'scheduledAt': dt(r.scheduledAt), 'completedAt': dt(r.completedAt),
-        'quality': r.quality, 'intervalDays': r.intervalDays,
-        'createdAt': dt(r.createdAt),
-      }).toList(),
-      'studySessions': (await db.select(db.studySessions).get()).map((r) => {
-        'id': r.id, 'subjectId': r.subjectId, 'lessonId': r.lessonId,
-        'startedAt': dt(r.startedAt), 'endedAt': dt(r.endedAt),
-        'durationMinutes': r.durationMinutes, 'isFocusSession': r.isFocusSession,
-        'sessionType': r.sessionType, 'createdAt': dt(r.createdAt),
-      }).toList(),
-      'curriculumDocuments': (await db.select(db.curriculumDocuments).get()).map((r) => {
-        'id': r.id, 'subjectId': r.subjectId, 'lessonId': r.lessonId,
-        'title': r.title, 'fileName': r.fileName, 'localPath': r.localPath,
-        'sourceType': r.sourceType, 'sha256': r.sha256, 'pageCount': r.pageCount,
-        'status': r.status, 'errorMessage': r.errorMessage,
-        'createdAt': dt(r.createdAt), 'updatedAt': dt(r.updatedAt),
-      }).toList(),
-      'curriculumChunks': (await db.select(db.curriculumChunks).get()).map((r) => {
-        'id': r.id, 'documentId': r.documentId, 'subjectId': r.subjectId,
-        'lessonId': r.lessonId, 'pageNumber': r.pageNumber, 'chunkIndex': r.chunkIndex,
-        'content': r.content, 'normalizedText': r.normalizedText,
-        'tokenEstimate': r.tokenEstimate, 'createdAt': dt(r.createdAt),
-      }).toList(),
-      'examPapers': (await db.select(db.examPapers).get()).map((r) => {
-        'id': r.id, 'year': r.year, 'branch': r.branch, 'subjectId': r.subjectId,
-        'session': r.session, 'examType': r.examType, 'title': r.title,
-        'questionDocumentId': r.questionDocumentId,
-        'solutionDocumentId': r.solutionDocumentId,
-        'markingRubricDocumentId': r.markingRubricDocumentId,
-        'sourceUrl': r.sourceUrl, 'durationMinutes': r.durationMinutes,
-        'createdAt': dt(r.createdAt),
-      }).toList(),
-      'examQuestions': (await db.select(db.examQuestions).get()).map((r) => {
-        'id': r.id, 'paperId': r.paperId, 'questionNumber': r.questionNumber,
-        'content': r.content, 'answer': r.answer, 'rubric': r.rubric,
-        'mark': r.mark, 'lessonId': r.lessonId, 'difficulty': r.difficulty,
-        'createdAt': dt(r.createdAt),
-      }).toList(),
+      'subjects': (await db.select(db.subjects).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'name': r.name,
+              'colorHex': r.colorHex,
+              'icon': r.icon,
+              'coefficient': r.coefficient,
+              'targetMastery': r.targetMastery,
+              'createdAt': dt(r.createdAt),
+              'updatedAt': dt(r.updatedAt),
+            },
+          )
+          .toList(),
+      'lessons': (await db.select(db.lessons).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'subjectId': r.subjectId,
+              'title': r.title,
+              'description': r.description,
+              'mastery': r.mastery,
+              'estimatedMinutes': r.estimatedMinutes,
+              'createdAt': dt(r.createdAt),
+              'updatedAt': dt(r.updatedAt),
+            },
+          )
+          .toList(),
+      'tasks': (await db.select(db.tasks).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'title': r.title,
+              'description': r.description,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'dueDate': dt(r.dueDate),
+              'priority': r.priority,
+              'estimatedMinutes': r.estimatedMinutes,
+              'completed': r.completed,
+              'completedAt': dt(r.completedAt),
+              'createdAt': dt(r.createdAt),
+              'updatedAt': dt(r.updatedAt),
+            },
+          )
+          .toList(),
+      'flashcards': (await db.select(db.flashcards).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'front': r.front,
+              'back': r.back,
+              'tags': r.tags,
+              'difficulty': r.difficulty,
+              'repetitions': r.repetitions,
+              'nextReviewAt': dt(r.nextReviewAt),
+              'lastReviewedAt': dt(r.lastReviewedAt),
+              'createdAt': dt(r.createdAt),
+            },
+          )
+          .toList(),
+      'questions': (await db.select(db.questions).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'question': r.question,
+              'answer': r.answer,
+              'optionsJson': r.optionsJson,
+              'explanation': r.explanation,
+              'source': r.source,
+              'difficulty': r.difficulty,
+              'createdAt': dt(r.createdAt),
+            },
+          )
+          .toList(),
+      'mistakes': (await db.select(db.mistakes).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'questionId': r.questionId,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'category': r.category,
+              'note': r.note,
+              'repetitions': r.repetitions,
+              'mastery': r.mastery,
+              'nextReviewAt': dt(r.nextReviewAt),
+              'createdAt': dt(r.createdAt),
+              'updatedAt': dt(r.updatedAt),
+            },
+          )
+          .toList(),
+      'reviews': (await db.select(db.reviews).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'flashcardId': r.flashcardId,
+              'mistakeId': r.mistakeId,
+              'scheduledAt': dt(r.scheduledAt),
+              'completedAt': dt(r.completedAt),
+              'quality': r.quality,
+              'intervalDays': r.intervalDays,
+              'createdAt': dt(r.createdAt),
+            },
+          )
+          .toList(),
+      'studySessions': (await db.select(db.studySessions).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'startedAt': dt(r.startedAt),
+              'endedAt': dt(r.endedAt),
+              'durationMinutes': r.durationMinutes,
+              'isFocusSession': r.isFocusSession,
+              'sessionType': r.sessionType,
+              'createdAt': dt(r.createdAt),
+            },
+          )
+          .toList(),
+      'curriculumDocuments': (await db.select(db.curriculumDocuments).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'title': r.title,
+              'fileName': r.fileName,
+              'localPath': r.localPath,
+              'sourceType': r.sourceType,
+              'sha256': r.sha256,
+              'pageCount': r.pageCount,
+              'status': r.status,
+              'errorMessage': r.errorMessage,
+              'createdAt': dt(r.createdAt),
+              'updatedAt': dt(r.updatedAt),
+            },
+          )
+          .toList(),
+      'curriculumChunks': (await db.select(db.curriculumChunks).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'documentId': r.documentId,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'pageNumber': r.pageNumber,
+              'chunkIndex': r.chunkIndex,
+              'content': r.content,
+              'normalizedText': r.normalizedText,
+              'tokenEstimate': r.tokenEstimate,
+              'createdAt': dt(r.createdAt),
+            },
+          )
+          .toList(),
+      'examPapers': (await db.select(db.examPapers).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'year': r.year,
+              'branch': r.branch,
+              'subjectId': r.subjectId,
+              'session': r.session,
+              'examType': r.examType,
+              'title': r.title,
+              'questionDocumentId': r.questionDocumentId,
+              'solutionDocumentId': r.solutionDocumentId,
+              'markingRubricDocumentId': r.markingRubricDocumentId,
+              'sourceUrl': r.sourceUrl,
+              'durationMinutes': r.durationMinutes,
+              'createdAt': dt(r.createdAt),
+            },
+          )
+          .toList(),
+      'examQuestions': (await db.select(db.examQuestions).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'paperId': r.paperId,
+              'questionNumber': r.questionNumber,
+              'content': r.content,
+              'answer': r.answer,
+              'rubric': r.rubric,
+              'mark': r.mark,
+              'lessonId': r.lessonId,
+              'difficulty': r.difficulty,
+              'createdAt': dt(r.createdAt),
+            },
+          )
+          .toList(),
     };
   }
 
@@ -165,131 +281,236 @@ class BackupService {
 
       for (final x in asMap<List<dynamic>>(p['subjects'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.subjects).insert(SubjectsCompanion.insert(
-          id: Value(r['id'] as int), name: r['name'] as String,
-          colorHex: Value(r['colorHex'] as String), icon: Value(r['icon'] as String?),
-          coefficient: Value(r['coefficient'] as int),
-          targetMastery: Value(r['targetMastery'] as int),
-          createdAt: Value(req(r['createdAt'] as String)),
-          updatedAt: Value(req(r['updatedAt'] as String)),
-        ));
+        await db
+            .into(db.subjects)
+            .insert(
+              SubjectsCompanion.insert(
+                id: Value(r['id'] as int),
+                name: r['name'] as String,
+                colorHex: Value(r['colorHex'] as String),
+                icon: Value(r['icon'] as String?),
+                coefficient: Value(r['coefficient'] as int),
+                targetMastery: Value(r['targetMastery'] as int),
+                createdAt: Value(req(r['createdAt'] as String)),
+                updatedAt: Value(req(r['updatedAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['lessons'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.lessons).insert(LessonsCompanion.insert(
-          id: Value(r['id'] as int), subjectId: r['subjectId'] as int,
-          title: r['title'] as String, description: Value(r['description'] as String?),
-          mastery: Value(r['mastery'] as int), estimatedMinutes: Value(r['estimatedMinutes'] as int),
-          createdAt: Value(req(r['createdAt'] as String)), updatedAt: Value(req(r['updatedAt'] as String)),
-        ));
+        await db
+            .into(db.lessons)
+            .insert(
+              LessonsCompanion.insert(
+                id: Value(r['id'] as int),
+                subjectId: r['subjectId'] as int,
+                title: r['title'] as String,
+                description: Value(r['description'] as String?),
+                mastery: Value(r['mastery'] as int),
+                estimatedMinutes: Value(r['estimatedMinutes'] as int),
+                createdAt: Value(req(r['createdAt'] as String)),
+                updatedAt: Value(req(r['updatedAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['tasks'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.tasks).insert(TasksCompanion.insert(
-          id: Value(r['id'] as int), title: r['title'] as String,
-          description: Value(r['description'] as String?), subjectId: Value(r['subjectId'] as int?),
-          lessonId: Value(r['lessonId'] as int?), dueDate: Value(parse(r['dueDate'] as String?)),
-          priority: Value(r['priority'] as int), estimatedMinutes: Value(r['estimatedMinutes'] as int),
-          completed: Value(r['completed'] as bool), completedAt: Value(parse(r['completedAt'] as String?)),
-          createdAt: Value(req(r['createdAt'] as String)), updatedAt: Value(req(r['updatedAt'] as String)),
-        ));
+        await db
+            .into(db.tasks)
+            .insert(
+              TasksCompanion.insert(
+                id: Value(r['id'] as int),
+                title: r['title'] as String,
+                description: Value(r['description'] as String?),
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                dueDate: Value(parse(r['dueDate'] as String?)),
+                priority: Value(r['priority'] as int),
+                estimatedMinutes: Value(r['estimatedMinutes'] as int),
+                completed: Value(r['completed'] as bool),
+                completedAt: Value(parse(r['completedAt'] as String?)),
+                createdAt: Value(req(r['createdAt'] as String)),
+                updatedAt: Value(req(r['updatedAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['flashcards'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.flashcards).insert(FlashcardsCompanion.insert(
-          id: Value(r['id'] as int), subjectId: Value(r['subjectId'] as int?),
-          lessonId: Value(r['lessonId'] as int?), front: r['front'] as String,
-          back: r['back'] as String, tags: Value(r['tags'] as String),
-          difficulty: Value(r['difficulty'] as int), repetitions: Value(r['repetitions'] as int),
-          nextReviewAt: Value(parse(r['nextReviewAt'] as String?)),
-          lastReviewedAt: Value(parse(r['lastReviewedAt'] as String?)),
-          createdAt: Value(req(r['createdAt'] as String)),
-        ));
+        await db
+            .into(db.flashcards)
+            .insert(
+              FlashcardsCompanion.insert(
+                id: Value(r['id'] as int),
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                front: r['front'] as String,
+                back: r['back'] as String,
+                tags: Value(r['tags'] as String),
+                difficulty: Value(r['difficulty'] as int),
+                repetitions: Value(r['repetitions'] as int),
+                nextReviewAt: Value(parse(r['nextReviewAt'] as String?)),
+                lastReviewedAt: Value(parse(r['lastReviewedAt'] as String?)),
+                createdAt: Value(req(r['createdAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['questions'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.questions).insert(QuestionsCompanion.insert(
-          id: Value(r['id'] as int), subjectId: Value(r['subjectId'] as int?),
-          lessonId: Value(r['lessonId'] as int?), question: r['question'] as String,
-          answer: r['answer'] as String, optionsJson: Value(r['optionsJson'] as String?),
-          explanation: Value(r['explanation'] as String?), source: Value(r['source'] as String?),
-          difficulty: Value(r['difficulty'] as int), createdAt: Value(req(r['createdAt'] as String)),
-        ));
+        await db
+            .into(db.questions)
+            .insert(
+              QuestionsCompanion.insert(
+                id: Value(r['id'] as int),
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                question: r['question'] as String,
+                answer: r['answer'] as String,
+                optionsJson: Value(r['optionsJson'] as String?),
+                explanation: Value(r['explanation'] as String?),
+                source: Value(r['source'] as String?),
+                difficulty: Value(r['difficulty'] as int),
+                createdAt: Value(req(r['createdAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['mistakes'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.mistakes).insert(MistakesCompanion.insert(
-          id: Value(r['id'] as int), questionId: Value(r['questionId'] as int?),
-          subjectId: Value(r['subjectId'] as int?), lessonId: Value(r['lessonId'] as int?),
-          category: Value(r['category'] as String), note: Value(r['note'] as String?),
-          repetitions: Value(r['repetitions'] as int), mastery: Value(r['mastery'] as int),
-          nextReviewAt: Value(parse(r['nextReviewAt'] as String?)),
-          createdAt: Value(req(r['createdAt'] as String)), updatedAt: Value(req(r['updatedAt'] as String)),
-        ));
+        await db
+            .into(db.mistakes)
+            .insert(
+              MistakesCompanion.insert(
+                id: Value(r['id'] as int),
+                questionId: Value(r['questionId'] as int?),
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                category: Value(r['category'] as String),
+                note: Value(r['note'] as String?),
+                repetitions: Value(r['repetitions'] as int),
+                mastery: Value(r['mastery'] as int),
+                nextReviewAt: Value(parse(r['nextReviewAt'] as String?)),
+                createdAt: Value(req(r['createdAt'] as String)),
+                updatedAt: Value(req(r['updatedAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['reviews'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.reviews).insert(ReviewsCompanion.insert(
-          id: Value(r['id'] as int), flashcardId: Value(r['flashcardId'] as int?),
-          mistakeId: Value(r['mistakeId'] as int?), scheduledAt: req(r['scheduledAt'] as String),
-          completedAt: Value(parse(r['completedAt'] as String?)), quality: Value(r['quality'] as int?),
-          intervalDays: Value(r['intervalDays'] as int), createdAt: Value(req(r['createdAt'] as String)),
-        ));
+        await db
+            .into(db.reviews)
+            .insert(
+              ReviewsCompanion.insert(
+                id: Value(r['id'] as int),
+                flashcardId: Value(r['flashcardId'] as int?),
+                mistakeId: Value(r['mistakeId'] as int?),
+                scheduledAt: req(r['scheduledAt'] as String),
+                completedAt: Value(parse(r['completedAt'] as String?)),
+                quality: Value(r['quality'] as int?),
+                intervalDays: Value(r['intervalDays'] as int),
+                createdAt: Value(req(r['createdAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['studySessions'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.studySessions).insert(StudySessionsCompanion.insert(
-          id: Value(r['id'] as int), subjectId: Value(r['subjectId'] as int?),
-          lessonId: Value(r['lessonId'] as int?), startedAt: req(r['startedAt'] as String),
-          endedAt: Value(parse(r['endedAt'] as String?)), durationMinutes: r['durationMinutes'] as int,
-          isFocusSession: Value(r['isFocusSession'] as bool), sessionType: Value(r['sessionType'] as String),
-          createdAt: Value(req(r['createdAt'] as String)),
-        ));
+        await db
+            .into(db.studySessions)
+            .insert(
+              StudySessionsCompanion.insert(
+                id: Value(r['id'] as int),
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                startedAt: req(r['startedAt'] as String),
+                endedAt: Value(parse(r['endedAt'] as String?)),
+                durationMinutes: r['durationMinutes'] as int,
+                isFocusSession: Value(r['isFocusSession'] as bool),
+                sessionType: Value(r['sessionType'] as String),
+                createdAt: Value(req(r['createdAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['curriculumDocuments'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.curriculumDocuments).insert(CurriculumDocumentsCompanion.insert(
-          id: Value(r['id'] as int), subjectId: Value(r['subjectId'] as int?),
-          lessonId: Value(r['lessonId'] as int?), title: r['title'] as String,
-          fileName: r['fileName'] as String, localPath: r['localPath'] as String,
-          sourceType: Value(r['sourceType'] as String), sha256: r['sha256'] as String,
-          pageCount: Value(r['pageCount'] as int), status: Value(r['status'] as String),
-          errorMessage: Value(r['errorMessage'] as String?),
-          createdAt: Value(req(r['createdAt'] as String)), updatedAt: Value(req(r['updatedAt'] as String)),
-        ));
+        await db
+            .into(db.curriculumDocuments)
+            .insert(
+              CurriculumDocumentsCompanion.insert(
+                id: Value(r['id'] as int),
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                title: r['title'] as String,
+                fileName: r['fileName'] as String,
+                localPath: r['localPath'] as String,
+                sourceType: Value(r['sourceType'] as String),
+                sha256: r['sha256'] as String,
+                pageCount: Value(r['pageCount'] as int),
+                status: Value(r['status'] as String),
+                errorMessage: Value(r['errorMessage'] as String?),
+                createdAt: Value(req(r['createdAt'] as String)),
+                updatedAt: Value(req(r['updatedAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['curriculumChunks'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.curriculumChunks).insert(CurriculumChunksCompanion.insert(
-          id: Value(r['id'] as int), documentId: r['documentId'] as int,
-          subjectId: Value(r['subjectId'] as int?), lessonId: Value(r['lessonId'] as int?),
-          pageNumber: r['pageNumber'] as int, chunkIndex: r['chunkIndex'] as int,
-          content: r['content'] as String, normalizedText: r['normalizedText'] as String,
-          tokenEstimate: Value(r['tokenEstimate'] as int), createdAt: Value(req(r['createdAt'] as String)),
-        ));
+        await db
+            .into(db.curriculumChunks)
+            .insert(
+              CurriculumChunksCompanion.insert(
+                id: Value(r['id'] as int),
+                documentId: r['documentId'] as int,
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                pageNumber: r['pageNumber'] as int,
+                chunkIndex: r['chunkIndex'] as int,
+                content: r['content'] as String,
+                normalizedText: r['normalizedText'] as String,
+                tokenEstimate: Value(r['tokenEstimate'] as int),
+                createdAt: Value(req(r['createdAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['examPapers'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.examPapers).insert(ExamPapersCompanion.insert(
-          id: Value(r['id'] as int), year: r['year'] as int, branch: r['branch'] as String,
-          subjectId: Value(r['subjectId'] as int?), session: r['session'] as String,
-          examType: Value(r['examType'] as String), title: r['title'] as String,
-          questionDocumentId: Value(r['questionDocumentId'] as int?),
-          solutionDocumentId: Value(r['solutionDocumentId'] as int?),
-          markingRubricDocumentId: Value(r['markingRubricDocumentId'] as int?),
-          sourceUrl: Value(r['sourceUrl'] as String?), durationMinutes: Value(r['durationMinutes'] as int?),
-          createdAt: Value(req(r['createdAt'] as String)),
-        ));
+        await db
+            .into(db.examPapers)
+            .insert(
+              ExamPapersCompanion.insert(
+                id: Value(r['id'] as int),
+                year: r['year'] as int,
+                branch: r['branch'] as String,
+                subjectId: Value(r['subjectId'] as int?),
+                session: r['session'] as String,
+                examType: Value(r['examType'] as String),
+                title: r['title'] as String,
+                questionDocumentId: Value(r['questionDocumentId'] as int?),
+                solutionDocumentId: Value(r['solutionDocumentId'] as int?),
+                markingRubricDocumentId: Value(
+                  r['markingRubricDocumentId'] as int?,
+                ),
+                sourceUrl: Value(r['sourceUrl'] as String?),
+                durationMinutes: Value(r['durationMinutes'] as int?),
+                createdAt: Value(req(r['createdAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['examQuestions'])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.examQuestions).insert(ExamQuestionsCompanion.insert(
-          id: Value(r['id'] as int), paperId: r['paperId'] as int,
-          questionNumber: r['questionNumber'] as int, content: r['content'] as String,
-          answer: Value(r['answer'] as String?), rubric: Value(r['rubric'] as String?),
-          mark: Value(r['mark'] as int?), lessonId: Value(r['lessonId'] as int?),
-          difficulty: Value(r['difficulty'] as int), createdAt: Value(req(r['createdAt'] as String)),
-        ));
+        await db
+            .into(db.examQuestions)
+            .insert(
+              ExamQuestionsCompanion.insert(
+                id: Value(r['id'] as int),
+                paperId: r['paperId'] as int,
+                questionNumber: r['questionNumber'] as int,
+                content: r['content'] as String,
+                answer: Value(r['answer'] as String?),
+                rubric: Value(r['rubric'] as String?),
+                mark: Value(r['mark'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                difficulty: Value(r['difficulty'] as int),
+                createdAt: Value(req(r['createdAt'] as String)),
+              ),
+            );
       }
     });
   }

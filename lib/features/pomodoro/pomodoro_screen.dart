@@ -24,7 +24,10 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
   Timer? _timer;
 
   @override
-  void dispose() { _timer?.cancel(); super.dispose(); }
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   void _reset() {
     _timer?.cancel();
@@ -55,25 +58,40 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
         _seconds = (_focusMode ? _focusMinutes : _breakMinutes) * 60;
       });
       if (wasFocus && started != null) {
-        await ref.read(pomodoroUseCaseProvider).completeFocusSession(
-          subjectId: _subjectId,
-          startedAt: started,
-          endedAt: DateTime.now(),
-          durationMinutes: _focusMinutes,
-        );
+        await ref
+            .read(pomodoroUseCaseProvider)
+            .completeFocusSession(
+              subjectId: _subjectId,
+              startedAt: started,
+              endedAt: DateTime.now(),
+              durationMinutes: _focusMinutes,
+            );
       }
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(wasFocus ? 'انتهت جلسة التركيز وسُجلت في الإحصائيات.' : 'انتهت الاستراحة.')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              wasFocus
+                  ? 'انتهت جلسة التركيز وسُجلت في الإحصائيات.'
+                  : 'انتهت الاستراحة.',
+            ),
+          ),
+        );
     });
   }
 
-  void _pause() { _timer?.cancel(); setState(() => _running = false); }
-
+  void _pause() {
+    _timer?.cancel();
+    setState(() => _running = false);
+  }
 
   void _applyDurations(int focus, int rest) {
     if (_running) return;
-    setState(() { _focusMinutes = focus; _breakMinutes = rest; _seconds = (_focusMode ? focus : rest) * 60; });
+    setState(() {
+      _focusMinutes = focus;
+      _breakMinutes = rest;
+      _seconds = (_focusMode ? focus : rest) * 60;
+    });
   }
 
   String get _time {
@@ -93,44 +111,118 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
           DropdownButtonFormField<int?>(
             initialValue: _subjectId,
             decoration: const InputDecoration(labelText: 'المادة (اختياري)'),
-            items: [const DropdownMenuItem<int?>(value: null, child: Text('بدون مادة')), ...subjects.map((s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name)))],
+            items: [
+              const DropdownMenuItem<int?>(
+                value: null,
+                child: Text('بدون مادة'),
+              ),
+              ...subjects.map(
+                (s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name)),
+              ),
+            ],
             onChanged: _running ? null : (v) => setState(() => _subjectId = v),
           ),
           const SizedBox(height: 24),
-          Center(child: Icon(_focusMode ? Icons.psychology : Icons.coffee, size: 54, color: Theme.of(context).colorScheme.primary)),
-          const SizedBox(height: 12),
-          Center(child: Text(_focusMode ? 'وقت التركيز' : 'وقت الاستراحة', style: Theme.of(context).textTheme.headlineSmall)),
-          const SizedBox(height: 16),
-          Center(child: Text(_time, style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w300))),
-          const SizedBox(height: 24),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            FilledButton.icon(onPressed: _running ? _pause : _start, icon: Icon(_running ? Icons.pause : Icons.play_arrow), label: Text(_running ? 'إيقاف مؤقت' : 'ابدأ')),
-            const SizedBox(width: 12),
-            OutlinedButton.icon(onPressed: _reset, icon: const Icon(Icons.restart_alt), label: const Text('إعادة')),
-          ]),
-          const SizedBox(height: 20),
-          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('المدة', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, children: [
-              ChoiceChip(label: const Text('25 / 5'), selected: _focusMinutes == 25 && _breakMinutes == 5, onSelected: (_) => _applyDurations(25, 5)),
-              ChoiceChip(label: const Text('50 / 10'), selected: _focusMinutes == 50 && _breakMinutes == 10, onSelected: (_) => _applyDurations(50, 10)),
-              ChoiceChip(label: const Text('90 / 15'), selected: _focusMinutes == 90 && _breakMinutes == 15, onSelected: (_) => _applyDurations(90, 15)),
-            ]),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _running ? null : () async {
-                final focus = await _askMinutes('مدة التركيز', _focusMinutes);
-                if (focus == null) return;
-                final rest = await _askMinutes('مدة الاستراحة', _breakMinutes);
-                if (rest != null) _applyDurations(focus, rest);
-              },
-              icon: const Icon(Icons.tune),
-              label: const Text('مدة مخصصة'),
+          Center(
+            child: Icon(
+              _focusMode ? Icons.psychology : Icons.coffee,
+              size: 54,
+              color: Theme.of(context).colorScheme.primary,
             ),
-          ]))),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              _focusMode ? 'وقت التركيز' : 'وقت الاستراحة',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
           const SizedBox(height: 16),
-          Center(child: Text('الاستراحة لا تُحتسب ضمن وقت الدراسة. لا تُسجل جلسة التركيز إلا عند اكتمالها.', style: Theme.of(context).textTheme.bodySmall)),
+          Center(
+            child: Text(
+              _time,
+              style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w300),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FilledButton.icon(
+                onPressed: _running ? _pause : _start,
+                icon: Icon(_running ? Icons.pause : Icons.play_arrow),
+                label: Text(_running ? 'إيقاف مؤقت' : 'ابدأ'),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: _reset,
+                icon: const Icon(Icons.restart_alt),
+                label: const Text('إعادة'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'المدة',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('25 / 5'),
+                        selected: _focusMinutes == 25 && _breakMinutes == 5,
+                        onSelected: (_) => _applyDurations(25, 5),
+                      ),
+                      ChoiceChip(
+                        label: const Text('50 / 10'),
+                        selected: _focusMinutes == 50 && _breakMinutes == 10,
+                        onSelected: (_) => _applyDurations(50, 10),
+                      ),
+                      ChoiceChip(
+                        label: const Text('90 / 15'),
+                        selected: _focusMinutes == 90 && _breakMinutes == 15,
+                        onSelected: (_) => _applyDurations(90, 15),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: _running
+                        ? null
+                        : () async {
+                            final focus = await _askMinutes(
+                              'مدة التركيز',
+                              _focusMinutes,
+                            );
+                            if (focus == null) return;
+                            final rest = await _askMinutes(
+                              'مدة الاستراحة',
+                              _breakMinutes,
+                            );
+                            if (rest != null) _applyDurations(focus, rest);
+                          },
+                    icon: const Icon(Icons.tune),
+                    label: const Text('مدة مخصصة'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: Text(
+              'الاستراحة لا تُحتسب ضمن وقت الدراسة. لا تُسجل جلسة التركيز إلا عند اكتمالها.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         ],
       ),
     );
@@ -138,14 +230,30 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
 
   Future<int?> _askMinutes(String title, int initial) async {
     final c = TextEditingController(text: initial.toString());
-    final value = await showDialog<int>(context: context, builder: (context) => AlertDialog(
-      title: Text(title),
-      content: TextField(controller: c, keyboardType: TextInputType.number, decoration: const InputDecoration(suffixText: 'دقيقة')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        FilledButton(onPressed: () { final n = int.tryParse(c.text); if (n != null && n > 0 && n <= 180) Navigator.pop(context, n); }, child: const Text('حفظ')),
-      ],
-    ));
+    final value = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: c,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(suffixText: 'دقيقة'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final n = int.tryParse(c.text);
+              if (n != null && n > 0 && n <= 180) Navigator.pop(context, n);
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
     c.dispose();
     return value;
   }

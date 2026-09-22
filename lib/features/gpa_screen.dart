@@ -17,8 +17,14 @@ class _GPAScreenState extends State<GPAScreen> {
       final scoreText = projected ? row.expected.text : row.score.text;
       final score = double.tryParse(scoreText.replaceAll(',', '.'));
       final max = double.tryParse(row.max.text.replaceAll(',', '.'));
-      final coefficient = double.tryParse(row.coefficient.text.replaceAll(',', '.'));
-      if (score == null || max == null || max <= 0 || coefficient == null || coefficient <= 0) {
+      final coefficient = double.tryParse(
+        row.coefficient.text.replaceAll(',', '.'),
+      );
+      if (score == null ||
+          max == null ||
+          max <= 0 ||
+          coefficient == null ||
+          coefficient <= 0) {
         continue;
       }
       weighted += (score / max * 100) * coefficient;
@@ -47,42 +53,110 @@ class _GPAScreenState extends State<GPAScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('المعدل الحالي يعتمد على العلامات المدخلة. المعدل المتوقع يستخدم خانة التوقعات، والخانات الفارغة لا تدخل بالحساب.'),
+          const Text(
+            'المعدل الحالي يعتمد على العلامات المدخلة. المعدل المتوقع يستخدم خانة التوقعات، والخانات الفارغة لا تدخل بالحساب.',
+          ),
           const SizedBox(height: 12),
-          ...rows.map((row) => Card(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                children: [
-                  TextField(controller: row.name, decoration: const InputDecoration(labelText: 'المادة')),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(child: TextField(controller: row.score, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'علامتي'), onChanged: (_) => setState(() {}))),
-                      const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: row.expected, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المتوقعة'), onChanged: (_) => setState(() {}))),
-                      const SizedBox(width: 8),
-                      SizedBox(width: 72, child: TextField(controller: row.max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'العظمى'), onChanged: (_) => setState(() {}))),
-                      const SizedBox(width: 8),
-                      SizedBox(width: 72, child: TextField(controller: row.coefficient, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المعامل'), onChanged: (_) => setState(() {}))),
-                    ],
-                  ),
-                ],
+          ...rows.map(
+            (row) => Card(
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: row.name,
+                      decoration: const InputDecoration(labelText: 'المادة'),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: row.score,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'علامتي',
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: row.expected,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'المتوقعة',
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 72,
+                          child: TextField(
+                            controller: row.max,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'العظمى',
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 72,
+                          child: TextField(
+                            controller: row.coefficient,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'المعامل',
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          )),
+          ),
           Row(
             children: [
-              OutlinedButton.icon(onPressed: () => setState(() => rows.add(_RowData())), icon: const Icon(Icons.add), label: const Text('مادة')),
+              OutlinedButton.icon(
+                onPressed: () => setState(() => rows.add(_RowData())),
+                icon: const Icon(Icons.add),
+                label: const Text('مادة'),
+              ),
               const SizedBox(width: 8),
-              FilledButton(onPressed: () => setState(() {}), child: const Text('احسب')),
+              FilledButton(
+                onPressed: () => setState(() {}),
+                child: const Text('احسب'),
+              ),
             ],
           ),
           const SizedBox(height: 20),
           if (currentValue != null)
-            Card(child: ListTile(title: const Text('المعدل الحالي الموزون'), subtitle: const Text('يستبعد المواد التي لا تحتوي علامة حالية.'), trailing: Text(currentValue.toStringAsFixed(2) + '%'))),
+            Card(
+              child: ListTile(
+                title: const Text('المعدل الحالي الموزون'),
+                subtitle: const Text(
+                  'يستبعد المواد التي لا تحتوي علامة حالية.',
+                ),
+                trailing: Text(currentValue.toStringAsFixed(2) + '%'),
+              ),
+            ),
           if (projectedValue != null)
-            Card(child: ListTile(title: const Text('المعدل المتوقع الموزون'), subtitle: const Text('محاكاة باستخدام العلامات المتوقعة المدخلة.'), trailing: Text(projectedValue.toStringAsFixed(2) + '%'))),
+            Card(
+              child: ListTile(
+                title: const Text('المعدل المتوقع الموزون'),
+                subtitle: const Text(
+                  'محاكاة باستخدام العلامات المتوقعة المدخلة.',
+                ),
+                trailing: Text(projectedValue.toStringAsFixed(2) + '%'),
+              ),
+            ),
         ],
       ),
     );

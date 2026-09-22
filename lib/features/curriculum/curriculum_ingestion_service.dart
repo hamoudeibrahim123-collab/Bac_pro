@@ -114,8 +114,12 @@ class CurriculumIngestionService {
           chunks.add(
             CurriculumChunksCompanion.insert(
               documentId: documentId,
-              subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
-              lessonId: lessonId == null ? const Value.absent() : Value(lessonId),
+              subjectId: subjectId == null
+                  ? const Value.absent()
+                  : Value(subjectId),
+              lessonId: lessonId == null
+                  ? const Value.absent()
+                  : Value(lessonId),
               pageNumber: pageIndex + 1,
               chunkIndex: index,
               content: chunkText,
