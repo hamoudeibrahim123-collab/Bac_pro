@@ -13,7 +13,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen>{
     final items=[...all]..shuffle(Random());
     final target=items.where((q)=>q.difficulty>=2).toList();
     final pool=(target+items).toSet().toList()..shuffle(Random());
-    setState(()=>{selected=pool.take(count.clamp(1,pool.length)).toList(),current=0,correct=0,answered.clear(),started=true});
+    setState(() { selected = pool.take(count.clamp(1, pool.length)).toList(); current = 0; correct = 0; answered.clear(); started = true; });
   }
   void answer(bool ok){
     final q=selected[current];
