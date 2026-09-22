@@ -41,11 +41,13 @@ class CurriculumRetrievalService {
 
     final scored = <CurriculumSearchResult>[];
     for (final chunk in rows) {
-      final text = _normalize(chunk.text);
-      var score = text.contains(normalizedQuery) ? 20 : 0;
+      final text = _normalize(chunk.content);
+      var score = text.contains(normalizedQuery) ? 30 : 0;
+      if (text.startsWith(normalizedQuery)) score += 8;
 
       for (final term in terms) {
         if (text.contains(term)) score += 2;
+        if (text.startsWith(term)) score += 1;
       }
 
       if (score > 0) {
