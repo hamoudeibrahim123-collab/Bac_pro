@@ -13,6 +13,7 @@ import '../../features/settings/settings_screen.dart';
 import '../../features/exams/exam_papers_screen.dart';
 import '../../features/statistics_screen.dart';
 import '../../features/gpa_screen.dart';
+import '../../features/goals_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../widgets/app_shell.dart';
@@ -32,6 +33,7 @@ class AppRoutes {
   static const exams = '/exams';
   static const statistics = '/statistics';
   static const gpa = '/gpa';
+  static const goals = '/goals';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -131,6 +133,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: AppRoutes.statistics, builder: (context, state) => const StatisticsScreen()),
       GoRoute(path: AppRoutes.gpa, builder: (context, state) => const GPAScreen()),
+      GoRoute(path: AppRoutes.goals, builder: (context, state) => const GoalsScreen()),
     ],
   );
 });
