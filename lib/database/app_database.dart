@@ -112,8 +112,7 @@ class CurriculumDocuments extends Table {
 
 class CurriculumChunks extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get documentId =>
-      integer().references(CurriculumDocuments, #id)();
+  IntColumn get documentId => integer().references(CurriculumDocuments, #id)();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
   IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
   IntColumn get pageNumber => integer()();
