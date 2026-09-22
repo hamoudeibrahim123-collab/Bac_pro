@@ -203,6 +203,8 @@ class StudySessions extends Table {
     CurriculumChunks,
     ExamPapers,
     ExamQuestions,
+    ExamAttempts,
+    ExamAttemptAnswers,
   ],
 )
 class AppDatabase extends _$AppDatabase {
