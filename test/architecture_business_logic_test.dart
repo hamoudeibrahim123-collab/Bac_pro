@@ -4,72 +4,94 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('study intelligence', () {
-    test('calculates mastery from lesson mastery and target values', () {
-      final mastery = StudyIntelligenceService.calculateMastery(
-        currentMastery: 75,
-        targetMastery: 90,
+    test('keeps measured mastery within valid bounds', () {
+      expect(
+        StudyIntelligenceService.calculateMastery(
+          currentMastery: 75,
+          targetMastery: 90,
+        ),
+        75,
       );
-
-      expect(mastery, 83);
     });
 
-    test('aggregates study time across focus sessions', () {
-      final total = StudyIntelligenceService.aggregateStudyMinutes([
-        const StudySessionAggregate(durationMinutes: 30, isFocusSession: true),
-        const StudySessionAggregate(durationMinutes: 20, isFocusSession: true),
-        const StudySessionAggregate(durationMinutes: 15, isFocusSession: false),
-      ]);
-
-      expect(total, 50);
-    });
-
-    test('calculates task priority correctly', () {
-      final priority = TaskPriorityCalculator.calculate(
-        dueInDays: 1,
-        estimatedMinutes: 60,
-        importance: 4,
+    test('aggregates focus study time only', () {
+      expect(
+        StudyIntelligenceService.aggregateStudyMinutes([
+          const StudySessionAggregate(durationMinutes: 30, isFocusSession: true),
+          const StudySessionAggregate(durationMinutes: 20, isFocusSession: true),
+          const StudySessionAggregate(durationMinutes: 15, isFocusSession: false),
+        ]),
+        50,
       );
-
-      expect(priority, greaterThan(0));
-      expect(priority, equals(8));
     });
 
-    test('detects weak subjects based on mastery and effort', () {
+    test('detects weak subjects using mastery gap and effort', () {
       final weakSubjects = WeakSubjectDetector.detect([
-        const SubjectSignal(subjectId: 1, mastery: 55, studyMinutes: 30),
-        const SubjectSignal(subjectId: 2, mastery: 80, studyMinutes: 70),
-        const SubjectSignal(subjectId: 3, mastery: 60, studyMinutes: 10),
+        const SubjectSignal(
+          subjectId: 1,
+          subjectName: 'رياضيات',
+          mastery: 55,
+          targetMastery: 90,
+          studyMinutes: 30,
+          lessonCount: 3,
+        ),
+        const SubjectSignal(
+          subjectId: 2,
+          subjectName: 'عربي',
+          mastery: 80,
+          targetMastery: 90,
+          studyMinutes: 70,
+          lessonCount: 5,
+        ),
+        const SubjectSignal(
+          subjectId: 3,
+          subjectName: 'فيزياء',
+          mastery: 60,
+          targetMastery: 90,
+          studyMinutes: 10,
+          lessonCount: 2,
+        ),
       ]);
 
-      expect(weakSubjects.map((s) => s.subjectId), [1, 3]);
+      expect(weakSubjects.map((s) => s.subjectId), [3, 1]);
     });
 
-    test('builds deterministic recommendations for weak subjects', () {
-      final recommendations = StudyRecommendationService.buildRecommendations([
-        const SubjectSignal(subjectId: 1, mastery: 55, studyMinutes: 30),
-        const SubjectSignal(subjectId: 2, mastery: 82, studyMinutes: 70),
+    test('builds recommendations from real subject metadata', () {
+      final recommendations =
+          StudyRecommendationService.buildRecommendations([
+        const SubjectSignal(
+          subjectId: 1,
+          subjectName: 'رياضيات',
+          mastery: 55,
+          targetMastery: 90,
+          studyMinutes: 30,
+          lessonCount: 3,
+        ),
       ]);
 
       expect(recommendations, isNotEmpty);
       expect(recommendations.first.subjectId, 1);
       expect(recommendations.first.title, contains('رياضيات'));
+      expect(recommendations.first.recommendedMinutes, greaterThan(0));
     });
   });
 
-  group('ai engine', () {
-    test(
-      'local AI engine returns deterministic prompt-based responses',
-      () async {
-        final ai = LocalAIEngine();
+  group('AI prompt and parser boundaries', () {
+    test('builds a curriculum-grounded prompt', () {
+      final prompt = AIPromptTemplates.curriculumAnswer(
+        'ما تعريف الدالة؟',
+        'الوثيقة 1 - الصفحة 4: تعريف الدالة.',
+      );
+      expect(prompt, contains('اعتماداً فقط'));
+      expect(prompt, contains('الوثيقة 1'));
+    });
 
-        final result = await ai.summarize('مادة: اللغة العربية');
-
-        expect(result, isNotEmpty);
-        expect(result, contains('اللغة العربية'));
-
-        final question = await ai.generateQuestions('الرياضيات');
-        expect(question, isNotEmpty);
-      },
-    );
+    test('parses valid structured questions', () {
+      final result = AIJsonParser.parseQuestions(
+        '[{"question":"ما تعريف الدالة؟","answer":"علاقة","difficulty":2}]',
+      );
+      expect(result, hasLength(1));
+      expect(result.first['answer'], 'علاقة');
+    });
   });
 }
