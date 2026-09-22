@@ -4,6 +4,8 @@ import hmac
 import asyncio
 import os
 import secrets
+import ipaddress
+import socket
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
@@ -43,6 +45,18 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 WEB_TRUSTED_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_TRUSTED_DOMAINS", "moed.gov.sy,gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
 WEB_OFFICIAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_OFFICIAL_DOMAINS", "moed.gov.sy,gov.sy").split(",") if x.strip())
 WEB_EDUCATIONAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_EDUCATIONAL_DOMAINS", "unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
+
+def is_safe_web_host(host: str) -> bool:
+    try:
+        addresses = {item[4][0] for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
+    except OSError:
+        return False
+    for address in addresses:
+        ip = ipaddress.ip_address(address)
+        if not ip.is_global:
+            return False
+    return True
+
 SEARXNG_URL = os.getenv("SEARXNG_URL", "").strip().rstrip("/")
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
@@ -270,6 +284,8 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                 continue
             if not any(host == domain or host.endswith("." + domain) for domain in WEB_TRUSTED_DOMAINS):
                 continue
+            if not is_safe_web_host(host):
+                continue
             path = (parsed.path or "").lower()
             blocked_markers = ("/ads/", "/advert", "/sponsored", "/forum", "/forums", "/comments", "/login", "/register")
             if any(marker in path for marker in blocked_markers):
@@ -283,7 +299,8 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                 page = httpx.get(
                     url,
                     timeout=8,
-                    follow_redirects=True,
+                    follow_redirects=False,
+                    trust_env=False,
                     headers={"User-Agent": "BacPro/1.0 (+educational-research)"},
                 )
                 page.raise_for_status()
