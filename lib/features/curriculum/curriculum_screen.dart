@@ -43,7 +43,8 @@ class CurriculumScreen extends ConsumerWidget {
                 child: ListTile(
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => CurriculumDocumentScreen(document: document),
+                      builder: (_) =>
+                          CurriculumDocumentScreen(document: document),
                     ),
                   ),
                   leading: const Icon(Icons.picture_as_pdf_rounded),
@@ -133,8 +134,8 @@ class CurriculumScreen extends ConsumerWidget {
         SnackBar(
           content: Text(
             result.chunks == 0
-              ? 'هذا الملف موجود مسبقاً في قاعدة المعرفة.'
-              : 'تمت إضافة المصدر: ${result.pages} صفحة، ${result.chunks} مقطع',
+                ? 'هذا الملف موجود مسبقاً في قاعدة المعرفة.'
+                : 'تمت إضافة المصدر: ${result.pages} صفحة، ${result.chunks} مقطع',
           ),
         ),
       );

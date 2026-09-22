@@ -14,9 +14,9 @@ class CurriculumRepository {
       db.into(db.curriculumDocuments).insert(data);
 
   Future<CurriculumDocument?> findBySha256(String digest) async {
-    return (db.select(db.curriculumDocuments)
-          ..where((t) => t.sha256.equals(digest)))
-        .getSingleOrNull();
+    return (db.select(
+      db.curriculumDocuments,
+    )..where((t) => t.sha256.equals(digest))).getSingleOrNull();
   }
 
   Future<void> updateDocument(int id, CurriculumDocumentsCompanion data) async {
