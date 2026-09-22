@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/database_repositories.dart';
+import '../../database/app_database.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../exams/exam_attempt_repository.dart';
 import '../exams/exam_paper_repository.dart';
