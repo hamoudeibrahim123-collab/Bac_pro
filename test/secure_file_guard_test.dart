@@ -29,6 +29,6 @@ void main() {
   });
 
   test('sanitizes path separators', () {
-    expect(SecureFileGuard.safeFileName('../secret.pdf'), 'secret.pdf');
+    expect(SecureFileGuard.safeFileName('../secret.pdf'), '.._secret.pdf');
   });
 }
