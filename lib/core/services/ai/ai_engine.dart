@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'local_llm_service.dart';
 
 abstract class AIEngine {
@@ -7,6 +9,8 @@ abstract class AIEngine {
   Future<String> explainMistake(String mistake);
   Future<String> adaptDifficulty(String performanceSummary);
   Future<String> answerFromCurriculum(String question, String context);
+  Future<List<Map<String, dynamic>>> generateQuestionsStructured(String content);
+  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(String content);
 }
 
 class AIPromptTemplates {
@@ -52,6 +56,25 @@ $question
 $context
 
 أعط جواباً تعليمياً واضحاً، ثم اذكر المصادر بين قوسين بصيغة رقم الوثيقة ورقم الصفحة.''';
+
+  static String structuredQuestions(String content) =>
+      '''أنت مولّد أسئلة للباكالوريا السورية.
+اعتمد حصراً على المحتوى المعطى. لا تضف معلومة غير موجودة فيه.
+أخرج JSON صالحاً فقط، بلا Markdown ولا شرح خارج JSON.
+الصيغة مصفوفة من 5 عناصر، كل عنصر يحوي question وanswer وexplanation وoptions وdifficulty.
+difficulty رقم من 1 إلى 3، وoptions مصفوفة فارغة إذا لم يكن السؤال اختيارياً.
+إذا كان المحتوى غير كافٍ لا تخمّن.
+المحتوى:
+$content''';
+
+  static String structuredFlashcards(String content) =>
+      '''أنت مولّد بطاقات مراجعة للباكالوريا السورية.
+اعتمد حصراً على المحتوى المعطى. لا تضف معلومة غير موجودة فيه.
+أخرج JSON صالحاً فقط، بلا Markdown ولا شرح خارج JSON.
+الصيغة مصفوفة من 5 عناصر، كل عنصر يحوي front وback وtags وdifficulty.
+difficulty رقم من 1 إلى 3. لا تخمّن إذا كانت المعلومة غير موجودة.
+المحتوى:
+$content''';
 }
 
 class LocalAIEngine implements AIEngine {
@@ -83,6 +106,68 @@ class LocalAIEngine implements AIEngine {
       _run(AIPromptTemplates.curriculumAnswer(question, context));
 
   @override
+  Future<List<Map<String, dynamic>>> generateQuestionsStructured(String content) async {
+    final raw = await _run(AIPromptTemplates.structuredQuestions(content));
+    return AIJsonParser.parseQuestions(raw);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(String content) async {
+    final raw = await _run(AIPromptTemplates.structuredFlashcards(content));
+    return AIJsonParser.parseFlashcards(raw);
+  }
+
+  @override
   Future<String> adaptDifficulty(String performanceSummary) =>
       _run(AIPromptTemplates.adaptDifficulty(performanceSummary));
+}
+
+class AIJsonParser {
+  static dynamic _decode(String raw) {
+    var value = raw.trim();
+    if (value.startsWith('```')) {
+      value = value.replaceFirst(RegExp(r'^```(?:json)?\\s*'), '');
+      value = value.replaceFirst(RegExp(r'\\s*```$'), '');
+    }
+    final start = value.indexOf('[');
+    final end = value.lastIndexOf(']');
+    if (start < 0 || end <= start) throw const FormatException('النموذج لم يُرجع JSON صالحاً.');
+    return jsonDecode(value.substring(start, end + 1));
+  }
+
+  static List<Map<String, dynamic>> parseQuestions(String raw) {
+    final decoded = _decode(raw);
+    if (decoded is! List) throw const FormatException('صيغة الأسئلة غير صحيحة.');
+    final result = <Map<String, dynamic>>[];
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      final q = item['question']?.toString().trim() ?? '';
+      final a = item['answer']?.toString().trim() ?? '';
+      if (q.isEmpty || a.isEmpty) continue;
+      final options = item['options'] is List ? (item['options'] as List).map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList() : <String>[];
+      result.add({'question': q, 'answer': a, 'explanation': item['explanation']?.toString().trim(), 'options': options, 'difficulty': _difficulty(item['difficulty'])});
+    }
+    if (result.isEmpty) throw const FormatException('لم يتم العثور على أسئلة صالحة للحفظ.');
+    return result;
+  }
+
+  static List<Map<String, dynamic>> parseFlashcards(String raw) {
+    final decoded = _decode(raw);
+    if (decoded is! List) throw const FormatException('صيغة البطاقات غير صحيحة.');
+    final result = <Map<String, dynamic>>[];
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      final front = item['front']?.toString().trim() ?? '';
+      final back = item['back']?.toString().trim() ?? '';
+      if (front.isEmpty || back.isEmpty) continue;
+      result.add({'front': front, 'back': back, 'tags': item['tags']?.toString().trim() ?? '', 'difficulty': _difficulty(item['difficulty'])});
+    }
+    if (result.isEmpty) throw const FormatException('لم يتم العثور على بطاقات صالحة للحفظ.');
+    return result;
+  }
+
+  static int _difficulty(dynamic value) {
+    final n = int.tryParse(value?.toString() ?? '') ?? 2;
+    return n.clamp(1, 3);
+  }
 }
