@@ -7,7 +7,6 @@ import secrets
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-import httpx
 from ddgs import DDGS
 import jwt
 from argon2 import PasswordHasher
