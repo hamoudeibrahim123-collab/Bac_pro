@@ -14,7 +14,7 @@ import '../../features/exams/exam_papers_screen.dart';
 import '../../features/statistics_screen.dart';
 import '../../features/gpa_screen.dart';
 import '../../features/goals_screen.dart';
-import '../../features/calendar_screen.dart';
+import '../../features/calendar_screen.dart';\nimport '../../features/study/smart_study_screen.dart';\nimport '../../features/ai/smart_tutor_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../../features/auth/auth_screen.dart';
@@ -37,7 +37,7 @@ class AppRoutes {
   static const gpa = '/gpa';
   static const goals = '/goals';
   static const calendar = '/calendar';
-  static const auth = '/auth';
+  static const auth = '/auth';\n  static const smartStudy = '/smart-study';\n  static const smartTutor = '/smart-tutor';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
