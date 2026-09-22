@@ -41,7 +41,7 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final examScore = finished.isEmpty ? null : finished.map((x) => x.correctQuestions / x.answeredQuestions * 100).reduce((a, b) => a + b) / finished.length;
     final readinessValues = <double>[mastery.toDouble()];
     if (accuracy != null) readinessValues.add(accuracy);
-    readinessValues.add(mistakeScore);
+    if (mistakeScore != null) readinessValues.add(mistakeScore);
     if (reviewScore != null) readinessValues.add(reviewScore);
     if (examScore != null) readinessValues.add(examScore);
     final readiness = readinessValues.length < 3 ? null : (readinessValues.reduce((a, b) => a + b) / readinessValues.length).round().clamp(0, 100);
