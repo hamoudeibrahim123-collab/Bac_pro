@@ -16,7 +16,8 @@ class ExamPapersScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('الدورات والنماذج')),
       body: papers.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('تعذر تحميل الامتحانات\\n$e')),
+        error: (e, _) => Center(child: Text('تعذر تحميل الامتحانات\
+$e')),
         data: (items) => items.isEmpty
             ? const Center(child: Text('لا توجد أوراق امتحانية مستوردة بعد.'))
             : ListView.separated(
@@ -79,14 +80,19 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
       final questions = await repo.db.select(repo.db.examQuestions).get();
       final count = questions.where((q) => q.paperId == widget.paper.id).length;
       final id = await repo.start(paperId: widget.paper.id, title: widget.paper.title, totalQuestions: count);
-      if (mounted) setState(() => _attemptId = id);\n    } catch (_) {}\n  }\n
+      if (mounted) setState(() => _attemptId = id);
+    } catch (_) {}
+  }
+
   void _startTimer() {
     if (_remaining <= 0) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_remaining <= 1) {
         _timer?.cancel();
         if (mounted) {
-          setState(() => _remaining = 0);\n          _finishCurrent();\n        }
+          setState(() => _remaining = 0);
+          _finishCurrent();
+        }
         return;
       }
       if (mounted) setState(() => _remaining--);
@@ -219,15 +225,23 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
   }
 
   Future<void> _saveAnswer(int questionId, bool correct) async {
-    if (_attemptId == null || _savedAnswers.contains(questionId)) return;\n    _savedAnswers.add(questionId);\n    await ref.read(examAttemptRepositoryProvider).addAnswer(attemptId: _attemptId!, questionId: questionId, correct: correct);\n  }\n
+    if (_attemptId == null || _savedAnswers.contains(questionId)) return;
+    _savedAnswers.add(questionId);
+    await ref.read(examAttemptRepositoryProvider).addAnswer(attemptId: _attemptId!, questionId: questionId, correct: correct);
+  }
+
   Future<void> _finishCurrent() async {
     final items = await ref.read(examPaperRepositoryProvider).watchQuestions(widget.paper.id).first;
-    if (items.isNotEmpty) await _finish(items);\n  }\n
+    if (items.isNotEmpty) await _finish(items);
+  }
+
   Future<void> _finish(List<ExamQuestion> items) async {
     final answered = _results.length;
     final correct = _results.values.where((v) => v).length;
     if (_attemptId != null) {
-      final elapsed = DateTime.now().difference(_startedAt ?? DateTime.now()).inSeconds;\n      await ref.read(examAttemptRepositoryProvider).finish(_attemptId!, answered: answered, correct: correct, durationSeconds: elapsed);\n    }
+      final elapsed = DateTime.now().difference(_startedAt ?? DateTime.now()).inSeconds;
+      await ref.read(examAttemptRepositoryProvider).finish(_attemptId!, answered: answered, correct: correct, durationSeconds: elapsed);
+    }
     showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
