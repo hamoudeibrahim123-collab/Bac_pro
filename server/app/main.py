@@ -8,6 +8,7 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 
 from ddgs import DDGS
+import httpx
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, VerifyMismatchError
@@ -41,6 +42,7 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 WEB_TRUSTED_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_TRUSTED_DOMAINS", "moed.gov.sy,gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
 WEB_OFFICIAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_OFFICIAL_DOMAINS", "moed.gov.sy,gov.sy").split(",") if x.strip())
 WEB_EDUCATIONAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_EDUCATIONAL_DOMAINS", "unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
+SEARXNG_URL = os.getenv("SEARXNG_URL", "").strip().rstrip("/")
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
@@ -231,16 +233,31 @@ async def web_search(request: Request, q: str = "", count: int = 5):
         return (99, len(host))
 
     def search_and_extract() -> list[WebSearchResult]:
-        try:
-            rows = DDGS(timeout=8).text(
-                query,
-                region="xa-ar",
-                safesearch="moderate",
-                max_results=12,
-                backend="auto",
-            )
-        except Exception as exc:
-            raise RuntimeError("search_failed") from exc
+        rows = []
+        if SEARXNG_URL:
+            try:
+                response = httpx.get(
+                    f"{SEARXNG_URL}/search",
+                    params={"q": query, "format": "json", "language": "ar", "safesearch": 1},
+                    timeout=8,
+                    follow_redirects=True,
+                )
+                response.raise_for_status()
+                rows = response.json().get("results", [])
+            except Exception:
+                rows = []
+
+        if not rows:
+            try:
+                rows = DDGS(timeout=8).text(
+                    query,
+                    region="xa-ar",
+                    safesearch="moderate",
+                    max_results=12,
+                    backend="auto",
+                )
+            except Exception as exc:
+                raise RuntimeError("search_failed") from exc
 
         results: list[WebSearchResult] = []
         seen: set[str] = set()
