@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/database_repositories.dart';
+import '../../core/router/app_router.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -25,6 +26,11 @@ class DashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('باك — نظام الدراسة الذكي'),
         actions: [
+          IconButton(
+            onPressed: () => context.push(AppRoutes.ai),
+            icon: const Icon(Icons.psychology_outlined),
+            tooltip: 'الذكاء الاصطناعي',
+          ),
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.notifications_none),
