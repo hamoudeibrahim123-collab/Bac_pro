@@ -148,7 +148,6 @@ class AuthApi {
           return 'تعذر التحقق من حساب Google.';
         case 'EMAIL_LINK_CONFLICT':
           return 'هذا البريد مرتبط بحساب Google آخر.';
-          return 'محاولات كثيرة. حاول لاحقاً.';
         case 'INVALID_CREDENTIALS':
           return 'البريد أو كلمة المرور غير صالحة.';
         default:
