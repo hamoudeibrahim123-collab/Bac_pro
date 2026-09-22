@@ -91,7 +91,8 @@ class CurriculumIngestionService {
 
       for (final page in pdf.pages) {
         final pageText = await page.loadText();
-        pageTexts.add(pageText.fullText);
+        final fullText = pageText?.fullText ?? '';
+        pageTexts.add(fullText);
       }
       pdf.dispose();
 
