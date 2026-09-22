@@ -9,6 +9,8 @@ import '../../core/services/backup/backup_service.dart';
 import '../ai/ai_screen.dart';
 import '../auth/auth_screen.dart';
 import '../curriculum/curriculum_screen.dart';
+import '../auth/auth_screen.dart';
+import '../../core/services/auth/auth_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -91,6 +93,40 @@ class SettingsScreen extends ConsumerWidget {
               leading: const Icon(Icons.security_outlined),
               title: const Text('حماية الملفات'),
               subtitle: Text('فحص توقيع PDF وSHA-256 وحدود حجم واسم آمن. الحد الأقصى للـPDF: ' + (SecureFileGuard.maxPdfBytes ~/ (1024 * 1024)).toString() + 'MB.'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ref.watch(authUserProvider).when(
+              loading: () => const ListTile(leading: Icon(Icons.person_outline), title: Text('الحساب'), subtitle: Text('جارٍ التحقق...')),
+              error: (_, __) => ListTile(
+                leading: const Icon(Icons.login_outlined),
+                title: const Text('تسجيل الدخول'),
+                subtitle: const Text('الحساب اختياري — المزامنة والخدمات الشبكية تحتاج حساباً.'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuthScreen())),
+              ),
+              data: (user) => user == null
+                  ? ListTile(
+                      leading: const Icon(Icons.login_outlined),
+                      title: const Text('تسجيل الدخول'),
+                      subtitle: const Text('الحساب اختياري — التطبيق يعمل بدونه.'),
+                      trailing: const Icon(Icons.chevron_left),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AuthScreen())),
+                    )
+                  : ListTile(
+                      leading: const Icon(Icons.verified_user_outlined),
+                      title: Text(user.email),
+                      subtitle: const Text('الحساب متصل بالخادم'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.logout),
+                        tooltip: 'تسجيل الخروج',
+                        onPressed: () async {
+                          await ref.read(authServiceProvider).logout();
+                          ref.invalidate(authUserProvider);
+                        },
+                      ),
+                    ),
             ),
           ),
           const SizedBox(height: 12),
