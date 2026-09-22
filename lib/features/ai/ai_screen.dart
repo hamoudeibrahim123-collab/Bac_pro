@@ -28,7 +28,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            loaded ? 'تمت استعادة النموذج المحلي.' : 'لا يوجد نموذج محفوظ على الجهاز.',
+            loaded
+                ? 'تمت استعادة النموذج المحلي.'
+                : 'لا يوجد نموذج محفوظ على الجهاز.',
           ),
         ),
       );

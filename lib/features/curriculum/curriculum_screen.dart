@@ -125,26 +125,26 @@ class CurriculumScreen extends ConsumerWidget {
 
     if (sourceType == null || !context.mounted) return;
 
-    final subjects = ref.read(db_repos.subjectsProvider).value ?? const <Subject>[];
-    final lessons = ref.read(db_repos.lessonsProvider).value ?? const <Lesson>[];
+    final subjects =
+        ref.read(db_repos.subjectsProvider).value ?? const <Subject>[];
+    final lessons =
+        ref.read(db_repos.lessonsProvider).value ?? const <Lesson>[];
 
     final selection = await showDialog<_CurriculumLinkSelection>(
       context: context,
-      builder: (context) => _CurriculumLinkDialog(
-        subjects: subjects,
-        lessons: lessons,
-      ),
+      builder: (context) =>
+          _CurriculumLinkDialog(subjects: subjects, lessons: lessons),
     );
     if (selection == null || !context.mounted) return;
 
     try {
-      final result = await CurriculumIngestionService(
-        ref.read(databaseProvider),
-      ).pickAndImport(
-        sourceType: sourceType,
-        subjectId: selection.subjectId,
-        lessonId: selection.lessonId,
-      );
+      final result =
+          await CurriculumIngestionService(ref.read(databaseProvider))
+              .pickAndImport(
+                sourceType: sourceType,
+                subjectId: selection.subjectId,
+                lessonId: selection.lessonId,
+              );
 
       if (!context.mounted || result == null) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -163,7 +163,6 @@ class CurriculumScreen extends ConsumerWidget {
     }
   }
 }
-
 
 class _CurriculumLinkSelection {
   const _CurriculumLinkSelection({this.subjectId, this.lessonId});
