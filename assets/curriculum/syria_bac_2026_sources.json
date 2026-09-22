@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-09-22",
+  "title": "مصادر منهاج البكالوريا السوري 2026",
+  "note": "الفهارس هنا تحفظ روابط المصادر ولا تعيد توزيع ملفات PDF المحمية. عند الاستيراد داخل التطبيق يُحفظ الملف محلياً بعد أن يختاره المستخدم أو يحصل عليه من المصدر.",
+  "sources": [
+    {
+      "branch": "literary",
+      "type": "books",
+      "title": "جميع كتب مواد بكالوريا أدبي منهاج سوريا 2026",
+      "provider": "منصة أفدني - سورية",
+      "url": "https://sy.afedne.com/library/blog/127/تحميل_كتب_البكالوريا_الأدبي_الفصل_الأول_والثاني_في_سوريا",
+      "verified": "2026-09-22",
+      "subjects": [
+        "اللغة العربية",
+        "الفلسفة",
+        "التاريخ",
+        "الجغرافية",
+        "التربية الوطنية",
+        "التربية الإسلامية",
+        "التربية المسيحية",
+        "اللغة الإنكليزية",
+        "اللغة الفرنسية",
+        "اللغة الروسية"
+      ]
+    },
+    {
+      "branch": "literary",
+      "type": "teacher_guides",
+      "title": "أدلة المعلم للبكالوريا الأدبي",
+      "provider": "منصة أفدني - سورية",
+      "url": "https://sy.afedne.com/library?division_id=13&level_id=3&subject_id=316&term_id=1",
+      "verified": "2026-09-22"
+    },
+    {
+      "branch": "literary",
+      "type": "exam_models_and_solutions",
+      "title": "نماذج امتحانية وحلول وسلالم تصحيح للبكالوريا الأدبي",
+      "provider": "منصة أفدني - سورية",
+      "url": "https://sy.afedne.com/library?division_id=13&level_id=3&subject_id=239&term_id=1",
+      "verified": "2026-09-22"
+    },
+    {
+      "branch": "scientific",
+      "type": "books",
+      "title": "جميع كتب مواد البكالوريا العلمي منهاج سوريا 2026",
+      "provider": "منصة أفدني - سورية",
+      "url": "https://sy.afedne.com/library?division_id=12&level_id=3&page=1&subject_id=226&term_id=2",
+      "verified": "2026-09-22",
+      "note": "الفهرس المستخدم يتضمن رابط تجميعي لكتب العلمي، إضافة إلى مواد التربية الإسلامية."
+    },
+    {
+      "branch": "both",
+      "type": "islamic_education",
+      "title": "دليل المعلم في التربية الإسلامية للصف الثاني عشر العلمي والأدبي",
+      "provider": "منصة أفدني - سورية",
+      "url": "https://sy.afedne.com/library/file/136/دليل_المعلم_في_التربية_الاسلامية_للصف_الثاني_عشر_العلمي_والادبي_٢٠٢٥م",
+      "verified": "2026-09-22"
+    },
+    {
+      "branch": "both",
+      "type": "official",
+      "title": "وزارة التربية والتعليم السورية",
+      "provider": "وزارة التربية والتعليم السورية",
+      "url": "https://moed.gov.sy/",
+      "verified": "2026-09-22"
+    }
+  ]
+}
