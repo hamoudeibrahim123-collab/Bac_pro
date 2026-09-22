@@ -68,6 +68,16 @@ class AuthApi {
     return _parseSession(response);
   }
 
+  Future<AuthSession> googleLogin(String baseUrl, String idToken) async {
+    _requireUrl(baseUrl);
+    final response = await _client.post(
+      _uri(baseUrl, '/v1/auth/google'),
+      headers: const {'content-type': 'application/json'},
+      body: jsonEncode({'idToken': idToken}),
+    ).timeout(const Duration(seconds: 20));
+    return _parseSession(response);
+  }
+
   Future<AuthSession> refresh(String baseUrl, String refreshToken) async {
     _requireUrl(baseUrl);
     final response = await _client
@@ -130,6 +140,14 @@ class AuthApi {
         case 'INVALID_LOGIN':
           return 'البريد أو كلمة المرور غير صحيحة.';
         case 'TOO_MANY_ATTEMPTS':
+          return 'محاولات كثيرة. حاول لاحقاً.';
+        case 'GOOGLE_SIGN_IN_NOT_CONFIGURED':
+          return 'تسجيل Google غير مهيأ على الخادم.';
+        case 'INVALID_GOOGLE_TOKEN':
+        case 'INVALID_GOOGLE_IDENTITY':
+          return 'تعذر التحقق من حساب Google.';
+        case 'EMAIL_LINK_CONFLICT':
+          return 'هذا البريد مرتبط بحساب Google آخر.';
           return 'محاولات كثيرة. حاول لاحقاً.';
         case 'INVALID_CREDENTIALS':
           return 'البريد أو كلمة المرور غير صالحة.';
