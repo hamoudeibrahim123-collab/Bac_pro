@@ -9,7 +9,6 @@ import '../../core/services/backup/backup_service.dart';
 import '../ai/ai_screen.dart';
 import '../auth/auth_screen.dart';
 import '../curriculum/curriculum_screen.dart';
-import '../auth/auth_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -160,7 +159,6 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
           const SizedBox(height: 12),
           Card(
             child: Column(
