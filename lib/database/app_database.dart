@@ -146,7 +146,7 @@ class ExamQuestions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get paperId => integer().references(ExamPapers, #id)();
   IntColumn get questionNumber => integer()();
-  TextColumn get text => text()();
+  TextColumn get content => text().named('text')();
   TextColumn get answer => text().nullable()();
   TextColumn get rubric => text().nullable()();
   IntColumn get mark => integer().nullable()();
