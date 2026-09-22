@@ -123,6 +123,35 @@ class CurriculumChunks extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+class ExamPapers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get year => integer()();
+  TextColumn get branch => text()();
+  IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
+  TextColumn get session => text()();
+  TextColumn get examType => text().withDefault(const Constant('official'))();
+  TextColumn get title => text()();
+  IntColumn get questionDocumentId => integer().nullable().references(CurriculumDocuments, #id)();
+  IntColumn get solutionDocumentId => integer().nullable().references(CurriculumDocuments, #id)();
+  IntColumn get markingRubricDocumentId => integer().nullable().references(CurriculumDocuments, #id)();
+  TextColumn get sourceUrl => text().nullable()();
+  IntColumn get durationMinutes => integer().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class ExamQuestions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get paperId => integer().references(ExamPapers, #id)();
+  IntColumn get questionNumber => integer()();
+  TextColumn get text => text()();
+  TextColumn get answer => text().nullable()();
+  TextColumn get rubric => text().nullable()();
+  IntColumn get mark => integer().nullable()();
+  IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
+  IntColumn get difficulty => integer().withDefault(const Constant(2))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 class StudySessions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
@@ -148,13 +177,15 @@ class StudySessions extends Table {
     StudySessions,
     CurriculumDocuments,
     CurriculumChunks,
+    ExamPapers,
+    ExamQuestions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -174,6 +205,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await migrator.createTable(curriculumDocuments);
         await migrator.createTable(curriculumChunks);
+      }
+      if (from < 5) {
+        await migrator.createTable(examPapers);
+        await migrator.createTable(examQuestions);
       }
     },
     beforeOpen: (details) async {
