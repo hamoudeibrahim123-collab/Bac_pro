@@ -3,22 +3,24 @@ import 'dart:math' as math;
 class StudySessionAggregate {
   final int durationMinutes;
   final bool isFocusSession;
-
-  const StudySessionAggregate({
-    required this.durationMinutes,
-    required this.isFocusSession,
-  });
+  const StudySessionAggregate({required this.durationMinutes, required this.isFocusSession});
 }
 
 class SubjectSignal {
   final int subjectId;
+  final String subjectName;
   final int mastery;
+  final int targetMastery;
   final int studyMinutes;
+  final int lessonCount;
 
   const SubjectSignal({
     required this.subjectId,
+    required this.subjectName,
     required this.mastery,
+    required this.targetMastery,
     required this.studyMinutes,
+    required this.lessonCount,
   });
 }
 
@@ -41,37 +43,22 @@ class StudyRecommendation {
 class StudyIntelligenceService {
   const StudyIntelligenceService();
 
-  static int calculateMastery({
-    required int currentMastery,
-    required int targetMastery,
-  }) {
-    if (targetMastery <= 0) {
-      return currentMastery.clamp(0, 100);
-    }
-
-    return ((currentMastery / targetMastery) * 100).round();
+  static int calculateMastery({required int currentMastery, required int targetMastery}) {
+    return currentMastery.clamp(0, 100);
   }
 
   static int aggregateStudyMinutes(List<StudySessionAggregate> sessions) {
-    return sessions
-        .where((session) => session.isFocusSession)
-        .fold<int>(0, (total, session) => total + session.durationMinutes);
+    return sessions.where((s) => s.isFocusSession).fold<int>(0, (t, s) => t + s.durationMinutes);
   }
 }
 
 class TaskPriorityCalculator {
   const TaskPriorityCalculator();
 
-  static int calculate({
-    required int dueInDays,
-    required int estimatedMinutes,
-    required int importance,
-  }) {
+  static int calculate({required int dueInDays, required int estimatedMinutes, required int importance}) {
     final urgency = (5 - dueInDays).clamp(1, 5);
-    final score =
-        ((importance * urgency) + (estimatedMinutes ~/ 30) - (dueInDays * 2));
-    final normalized = (score / 2).round();
-    return normalized.clamp(1, 10);
+    final score = (importance * urgency) + (estimatedMinutes ~/ 30) - (dueInDays * 2);
+    return ((score / 2).round()).clamp(1, 10);
   }
 }
 
@@ -79,13 +66,8 @@ class WeakSubjectDetector {
   const WeakSubjectDetector();
 
   static List<SubjectSignal> detect(List<SubjectSignal> subjects) {
-    final weak = subjects.where((subject) {
-      final belowMastery = subject.mastery < 70;
-      final lowStudyTime = subject.studyMinutes < 30;
-      return belowMastery || lowStudyTime;
-    }).toList();
-
-    weak.sort((a, b) => a.subjectId.compareTo(b.subjectId));
+    final weak = subjects.where((s) => s.mastery < s.targetMastery || s.studyMinutes == 0).toList();
+    weak.sort((a, b) => (b.targetMastery - b.mastery).compareTo(a.targetMastery - a.mastery));
     return weak;
   }
 }
@@ -93,40 +75,20 @@ class WeakSubjectDetector {
 class StudyRecommendationService {
   const StudyRecommendationService();
 
-  static List<StudyRecommendation> buildRecommendations(
-    List<SubjectSignal> signals,
-  ) {
-    final weakSubjects = WeakSubjectDetector.detect(signals);
-
-    return weakSubjects.map((signal) {
-      final subjectName = _subjectName(signal.subjectId);
-      final masteryGap = (70 - signal.mastery).clamp(0, 100);
-      final minutes = math.max(20, 45 - signal.studyMinutes ~/ 2);
-      final priorityScore = (signal.mastery < 60 ? 5 : 3);
-
+  static List<StudyRecommendation> buildRecommendations(List<SubjectSignal> signals) {
+    return WeakSubjectDetector.detect(signals).map((signal) {
+      final gap = (signal.targetMastery - signal.mastery).clamp(0, 100);
+      final minutes = math.max(20, math.min(90, 25 + gap ~/ 2));
+      final priority = gap >= 30 ? 5 : gap >= 15 ? 4 : 3;
       return StudyRecommendation(
         subjectId: signal.subjectId,
-        title: 'تدريب $subjectName: ترسيخ الأساسيات',
-        reason:
-            'مستوى الإتقان الحالي ${signal.mastery}% مع فجوة قدرها $masteryGap نقطة. يوصى بتخصيص جلسة تدريبية مركزة.',
+        title: 'مراجعة ${signal.subjectName}',
+        reason: signal.lessonCount == 0
+            ? 'المادة جديدة ولم تتم إضافة دروس أو بيانات إتقان بعد.'
+            : 'الإتقان ${signal.mastery}% والهدف ${signal.targetMastery}%. الفجوة $gap نقطة.',
         recommendedMinutes: minutes,
-        priority: priorityScore,
+        priority: priority,
       );
     }).toList();
-  }
-
-  static String _subjectName(int subjectId) {
-    const names = {
-      1: 'الرياضيات',
-      2: 'العلوم',
-      3: 'اللغة العربية',
-      4: 'الفيزياء',
-      5: 'الكيمياء',
-      6: 'الأحياء',
-      7: 'التاريخ',
-      8: 'الجغرافيا',
-    };
-
-    return names[subjectId] ?? 'المادة $subjectId';
   }
 }
