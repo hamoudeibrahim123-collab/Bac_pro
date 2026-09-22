@@ -39,15 +39,13 @@ class CurriculumIngestionService {
     int? subjectId,
     int? lessonId,
   }) async {
-    final files = await FilePicker.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
-      withData: true,
     );
-    if (files.isEmpty) return null;
+    if (file == null) return null;
 
-    final file = files.first;
-    final bytes = file.bytes ?? await File(file.path!).readAsBytes();
+    final bytes = await file.readAsBytes();
     final originalName = file.name;
     SecureFileGuard.validatePdf(originalName, bytes);
 
