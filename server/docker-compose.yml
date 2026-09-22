@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://bacpro:${POSTGRES_PASSWORD:-CHANGE_ME}@db:5432/bacpro
+      DATABASE_URL: postgresql+psycopg://bacpro:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/bacpro
     depends_on:
       db:
         condition: service_healthy
