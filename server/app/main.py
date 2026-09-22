@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from ddgs import DDGS
 import httpx
+from trafilatura import extract as extract_web_text
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, VerifyMismatchError
@@ -279,10 +280,32 @@ async def web_search(request: Request, q: str = "", count: int = 5):
             title = str(item.get("title", "")).strip()[:300]
             snippet = str(item.get("body", "")).strip()[:1000]
             try:
-                extracted = DDGS(timeout=8).extract(url, fmt="text_plain").get("content", "")
-                extracted = " ".join(str(extracted).split())
-                if extracted:
-                    snippet = extracted[:2500]
+                page = httpx.get(
+                    url,
+                    timeout=8,
+                    follow_redirects=True,
+                    headers={"User-Agent": "BacPro/1.0 (+educational-research)"},
+                )
+                page.raise_for_status()
+                content_type = page.headers.get("content-type", "").lower()
+                if "text/html" not in content_type:
+                    continue
+                if len(page.content) > 2_500_000:
+                    continue
+                extracted = extract_web_text(
+                    page.text,
+                    url=url,
+                    output_format="txt",
+                    favor_precision=True,
+                    include_comments=False,
+                    include_tables=True,
+                    target_language="ar",
+                )
+                extracted = " ".join(str(extracted or "").split())
+                if len(extracted) >= 200:
+                    snippet = extracted[:5000]
+                else:
+                    continue
             except Exception:
                 pass
             if title and snippet:
