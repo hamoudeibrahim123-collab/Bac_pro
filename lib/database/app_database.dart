@@ -155,7 +155,7 @@ class ExamQuestions extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-class StudySessions extends Table {
+class ExamAttempts extends Table {\n  IntColumn get id => integer().autoIncrement()();\n  IntColumn get paperId => integer().nullable().references(ExamPapers, #id)();\n  TextColumn get title => text()();\n  IntColumn get totalQuestions => integer()();\n  IntColumn get answeredQuestions => integer().withDefault(const Constant(0))();\n  IntColumn get correctQuestions => integer().withDefault(const Constant(0))();\n  IntColumn get durationSeconds => integer().withDefault(const Constant(0))();\n  DateTimeColumn get startedAt => dateTime()();\n  DateTimeColumn get finishedAt => dateTime().nullable()();\n}\n\nclass ExamAttemptAnswers extends Table {\n  IntColumn get id => integer().autoIncrement()();\n  IntColumn get attemptId => integer().references(ExamAttempts, #id)();\n  IntColumn get questionId => integer().references(ExamQuestions, #id)();\n  BoolColumn get correct => boolean()();\n  DateTimeColumn get answeredAt => dateTime().withDefault(currentDateAndTime)();\n}\n\nclass StudySessions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
   IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
@@ -188,7 +188,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
