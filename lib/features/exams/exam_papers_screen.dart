@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,61 +17,116 @@ class ExamPapersScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('تعذر تحميل الامتحانات\\n$e')),
         data: (items) => items.isEmpty
-            ? const Center(
-                child: Text('ستظهر هنا أسئلة الدورات والنماذج بعد إضافتها.'),
-              )
+            ? const Center(child: Text('لا توجد أوراق امتحانية مستوردة بعد.'))
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final paper = items[index];
-                  return Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.assignment_rounded),
-                      ),
-                      title: Text(paper.title),
-                      subtitle: Text(
-                        '${paper.year} • ${paper.branch} • ${paper.session}',
-                      ),
-                      trailing: const Icon(Icons.chevron_left_rounded),
-                      onTap: () => _showPaper(context, paper),
-                    ),
-                  );
+                  return Card(child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.assignment_rounded)),
+                    title: Text(paper.title),
+                    subtitle: Text('${paper.year} • ${paper.branch} • ${paper.session}'),
+                    trailing: const Icon(Icons.play_circle_outline),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ExamSessionScreen(paper: paper))),
+                  ));
                 },
               ),
       ),
     );
   }
+}
 
-  void _showPaper(BuildContext context, ExamPaper paper) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(paper.title, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Text('${paper.year} • ${paper.branch} • ${paper.session}'),
-              const SizedBox(height: 16),
-              const Text(
-                'الأسئلة والحل وسلم التصحيح سيظهرون هنا عند ربط ملفاتهم.',
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('إغلاق'),
-              ),
-            ],
-          ),
-        ),
+class _ExamSessionScreen extends ConsumerStatefulWidget {
+  final ExamPaper paper;
+  const _ExamSessionScreen({required this.paper});
+  @override
+  ConsumerState<_ExamSessionScreen> createState() => _ExamSessionScreenState();
+}
+
+class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
+  Timer? _timer;
+  int _remaining = 0;
+  int _current = 0;
+  final Map<int, bool> _results = {};
+  final Set<int> _revealed = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _remaining = widget.paper.durationMinutes * 60;
+    _startTimer();
+  }
+
+  void _startTimer() {
+    if (_remaining <= 0) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_remaining <= 1) {
+        _timer?.cancel();
+        if (mounted) setState(() => _remaining = 0);
+        return;
+      }
+      if (mounted) setState(() => _remaining--);
+    });
+  }
+
+  @override
+  void dispose() { _timer?.cancel(); super.dispose(); }
+
+  String _clock() {
+    final m = _remaining ~/ 60;
+    final s = _remaining % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final questions = ref.read(examPaperRepositoryProvider).watchQuestions(widget.paper.id);
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.paper.title), actions: [Padding(padding: const EdgeInsets.all(16), child: Center(child: Text(_clock()))) ]),
+      body: StreamBuilder<List<ExamQuestion>>(
+        stream: questions,
+        builder: (context, snapshot) {
+          final items = snapshot.data ?? const <ExamQuestion>[];
+          if (snapshot.hasError) return Center(child: Text('تعذر تحميل الأسئلة: ${snapshot.error}'));
+          if (items.isEmpty) return const Center(child: Text('هذه الورقة لا تحتوي أسئلة مستوردة بعد.'));
+          final q = items[_current.clamp(0, items.length - 1)];
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            Text('السؤال ${_current + 1} من ${items.length}'),
+            const SizedBox(height: 10),
+            Card(child: Padding(padding: const EdgeInsets.all(18), child: Text(q.content, style: Theme.of(context).textTheme.titleMedium))),
+            const SizedBox(height: 12),
+            if (_revealed.contains(q.id)) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('الحل', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text(q.answer ?? 'لا يوجد حل مستورد لهذا السؤال.'),
+              if (q.rubric != null) ...[const SizedBox(height: 8), Text('سلم التصحيح: ${q.rubric!}')],
+            ]))),
+            FilledButton(onPressed: () => setState(() => _revealed.add(q.id)), child: Text(_revealed.contains(q.id) ? 'الحل ظاهر' : 'كشف الحل')),
+            if (_revealed.contains(q.id)) Wrap(spacing: 8, children: [
+              OutlinedButton(onPressed: () => setState(() => _results[q.id] = false), child: const Text('إجابتي خاطئة')),
+              FilledButton(onPressed: () => setState(() => _results[q.id] = true), child: const Text('إجابتي صحيحة')),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: _current > 0 ? () => setState(() => _current--) : null, child: const Text('السابق'))),
+              const SizedBox(width: 8),
+              Expanded(child: FilledButton(onPressed: _current < items.length - 1 ? () => setState(() => _current++) : () => _finish(items), child: Text(_current < items.length - 1 ? 'التالي' : 'إنهاء'))),
+            ]),
+          ]);
+        },
       ),
     );
+  }
+
+  void _finish(List<ExamQuestion> items) {
+    final answered = _results.length;
+    final correct = _results.values.where((v) => v).length;
+    showDialog<void>(context: context, builder: (_) => AlertDialog(
+      title: const Text('نتيجة المحاكاة'),
+      content: Text('قيّمت $answered من ${items.length} أسئلة. الصحيح: $correct.'),
+      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('تم'))],
+    ));
   }
 }
