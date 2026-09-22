@@ -30,6 +30,11 @@ final tasksProvider = StreamProvider<List<Task>>((ref) {
       .watch();
 });
 
+final examAttemptsProvider = StreamProvider<List<ExamAttempt>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.examAttempts)..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
+});
+
 final reviewsProvider = StreamProvider<List<Review>>((ref) {
   final db = ref.watch(databaseProvider);
   return (db.select(db.reviews)..orderBy([(t) => OrderingTerm.desc(t.scheduledAt)])).watch();
