@@ -85,13 +85,22 @@ class CurriculumRetrievalService {
   }
 
   String buildContext(List<CurriculumHit> hits) {
-    return hits.asMap().entries.map((entry) {
-      final index = entry.key + 1;
-      final hit = entry.value;
-      return '[المصدر $index: ' + hit.title + '، الوثيقة ' +
-          hit.documentId.toString() + '، الصفحة ' + hit.pageNumber.toString() +
-          ']\n' + hit.content;
-    }).join('\n\n');
+    return hits
+        .asMap()
+        .entries
+        .map((entry) {
+          final index = entry.key + 1;
+          final hit = entry.value;
+          return '[المصدر $index: ' +
+              hit.title +
+              '، الوثيقة ' +
+              hit.documentId.toString() +
+              '، الصفحة ' +
+              hit.pageNumber.toString() +
+              ']\n' +
+              hit.content;
+        })
+        .join('\n\n');
   }
 
   String _normalize(String input) => input

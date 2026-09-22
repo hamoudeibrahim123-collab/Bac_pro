@@ -74,9 +74,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       _sources = const [];
     });
     try {
-      final hits = await CurriculumRetrievalService(
-        ref.read(databaseProvider),
-      ).search(question, subjectId: _subjectId);
+      final hits = await CurriculumRetrievalService(ref.read(databaseProvider))
+          .search(question, subjectId: _subjectId);
       if (hits.isEmpty) {
         if (!mounted) return;
         setState(() {
@@ -84,13 +83,11 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         });
         return;
       }
-      final context = CurriculumRetrievalService(
-        ref.read(databaseProvider),
-      ).buildContext(hits);
-      final answer = await ref.read(localAIEngineProvider).answerFromCurriculum(
-        question,
-        context,
-      );
+      final context = CurriculumRetrievalService(ref.read(databaseProvider))
+          .buildContext(hits);
+      final answer = await ref
+          .read(localAIEngineProvider)
+          .answerFromCurriculum(question, context);
       if (!mounted) return;
       setState(() {
         _output = answer;
@@ -176,12 +173,21 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           DropdownButtonFormField<int?>(
             initialValue: _subjectId,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'تقييد سؤال المنهاج بالمادة (اختياري)'),
+            decoration: const InputDecoration(
+              labelText: 'تقييد سؤال المنهاج بالمادة (اختياري)',
+            ),
             items: [
-              const DropdownMenuItem<int?>(value: null, child: Text('كل المصادر')),
-              ...subjects.map((s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name))),
+              const DropdownMenuItem<int?>(
+                value: null,
+                child: Text('كل المصادر'),
+              ),
+              ...subjects.map(
+                (s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name)),
+              ),
             ],
-            onChanged: _busy ? null : (value) => setState(() => _subjectId = value),
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _subjectId = value),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -262,9 +268,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('المصادر المستخدمة', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      'المصادر المستخدمة',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     const SizedBox(height: 8),
-                    ..._sources.map((s) => Text('• ${s.title} — الصفحة ${s.pageNumber}')),
+                    ..._sources.map(
+                      (s) => Text('• ${s.title} — الصفحة ${s.pageNumber}'),
+                    ),
                   ],
                 ),
               ),

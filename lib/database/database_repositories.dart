@@ -226,17 +226,19 @@ class DatabaseActions {
     String? source,
     int difficulty = 2,
   }) {
-    return db.into(db.questions).insert(
-      QuestionsCompanion.insert(
-        question: question,
-        answer: answer,
-        subjectId: Value(subjectId),
-        lessonId: Value(lessonId),
-        explanation: Value(explanation),
-        source: Value(source),
-        difficulty: Value(difficulty),
-      ),
-    );
+    return db
+        .into(db.questions)
+        .insert(
+          QuestionsCompanion.insert(
+            question: question,
+            answer: answer,
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            explanation: Value(explanation),
+            source: Value(source),
+            difficulty: Value(difficulty),
+          ),
+        );
   }
 
   Future<int> addFlashcard({
@@ -247,17 +249,19 @@ class DatabaseActions {
     String tags = '',
     int difficulty = 2,
   }) {
-    return db.into(db.flashcards).insert(
-      FlashcardsCompanion.insert(
-        front: front,
-        back: back,
-        subjectId: Value(subjectId),
-        lessonId: Value(lessonId),
-        tags: Value(tags),
-        difficulty: Value(difficulty),
-        nextReviewAt: Value(DateTime.now()),
-      ),
-    );
+    return db
+        .into(db.flashcards)
+        .insert(
+          FlashcardsCompanion.insert(
+            front: front,
+            back: back,
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            tags: Value(tags),
+            difficulty: Value(difficulty),
+            nextReviewAt: Value(DateTime.now()),
+          ),
+        );
   }
 
   Future<void> deleteTask(int id) {
