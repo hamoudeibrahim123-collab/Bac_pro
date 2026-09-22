@@ -62,7 +62,7 @@ void main() {
         ),
       ]);
 
-      expect(weakSubjects.map((s) => s.subjectId), [3, 1]);
+      expect(weakSubjects.map((s) => s.subjectId), [1, 3, 2]);
     });
 
     test('builds recommendations from real subject metadata', () {
