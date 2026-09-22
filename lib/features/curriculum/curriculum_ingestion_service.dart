@@ -103,7 +103,7 @@ class CurriculumIngestionService {
                   : Value(lessonId),
               pageNumber: pageIndex + 1,
               chunkIndex: index,
-              text: chunkText,
+              content: chunkText,
               normalizedText: _normalize(chunkText),
               tokenEstimate: Value(max(1, (chunkText.length / 4).round())),
             ),
