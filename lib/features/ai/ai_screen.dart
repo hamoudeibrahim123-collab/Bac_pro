@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/services/ai/ai_engine_provider.dart';
+import '../../database/app_database.dart';
+import '../../database/database_provider.dart';
+import '../../database/database_repositories.dart';
+import '../curriculum/curriculum_retrieval_service.dart';
 
 class AIScreen extends ConsumerStatefulWidget {
   const AIScreen({super.key});
@@ -14,6 +18,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   final _input = TextEditingController();
   String _output = '';
   bool _busy = false;
+  int? _subjectId;
+  List<CurriculumHit> _sources = const [];
 
   @override
   void dispose() {
@@ -59,6 +65,45 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     }
   }
 
+  Future<void> _askCurriculum() async {
+    final question = _input.text.trim();
+    if (question.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _output = '';
+      _sources = const [];
+    });
+    try {
+      final hits = await CurriculumRetrievalService(
+        ref.read(databaseProvider),
+      ).search(question, subjectId: _subjectId);
+      if (hits.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _output = 'لم أجد مقتطفات مطابقة في المصادر المستوردة. أضف المنهاج أولاً أو جرّب صياغة السؤال بكلمات موجودة في الدرس.';
+        });
+        return;
+      }
+      final context = CurriculumRetrievalService(
+        ref.read(databaseProvider),
+      ).buildContext(hits);
+      final answer = await ref.read(localAIEngineProvider).answerFromCurriculum(
+        question,
+        context,
+      );
+      if (!mounted) return;
+      setState(() {
+        _output = answer;
+        _sources = hits;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _output = 'تعذر الإجابة من المنهاج: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _run(Future<String> Function(String) action) async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
@@ -82,6 +127,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   Widget build(BuildContext context) {
     final llm = ref.watch(localLLMServiceProvider);
     final engine = ref.watch(localAIEngineProvider);
+    final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -127,6 +173,17 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          DropdownButtonFormField<int?>(
+            initialValue: _subjectId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'تقييد سؤال المنهاج بالمادة (اختياري)'),
+            items: [
+              const DropdownMenuItem<int?>(value: null, child: Text('كل المصادر')),
+              ...subjects.map((s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name))),
+            ],
+            onChanged: _busy ? null : (value) => setState(() => _subjectId = value),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _input,
             minLines: 6,
@@ -139,6 +196,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _busy || !llm.isLoaded ? null : _askCurriculum,
+            icon: const Icon(Icons.menu_book_rounded),
+            label: const Text('اسأل المنهاج'),
+          ),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -187,6 +250,22 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 child: SelectableText(
                   _output,
                   textDirection: TextDirection.rtl,
+                ),
+              ),
+            ),
+          ],
+          if (_sources.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('المصادر المستخدمة', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    ..._sources.map((s) => Text('• ${s.title} — الصفحة ${s.pageNumber}')),
+                  ],
                 ),
               ),
             ),
