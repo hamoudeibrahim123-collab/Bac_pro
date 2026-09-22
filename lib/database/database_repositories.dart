@@ -217,6 +217,49 @@ class DatabaseActions {
     );
   }
 
+  Future<int> addQuestion({
+    required String question,
+    required String answer,
+    int? subjectId,
+    int? lessonId,
+    String? explanation,
+    String? source,
+    int difficulty = 2,
+  }) {
+    return db.into(db.questions).insert(
+      QuestionsCompanion.insert(
+        question: question,
+        answer: answer,
+        subjectId: Value(subjectId),
+        lessonId: Value(lessonId),
+        explanation: Value(explanation),
+        source: Value(source),
+        difficulty: Value(difficulty),
+      ),
+    );
+  }
+
+  Future<int> addFlashcard({
+    required String front,
+    required String back,
+    int? subjectId,
+    int? lessonId,
+    String tags = '',
+    int difficulty = 2,
+  }) {
+    return db.into(db.flashcards).insert(
+      FlashcardsCompanion.insert(
+        front: front,
+        back: back,
+        subjectId: Value(subjectId),
+        lessonId: Value(lessonId),
+        tags: Value(tags),
+        difficulty: Value(difficulty),
+        nextReviewAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   Future<void> deleteTask(int id) {
     return (db.delete(db.tasks)..where((t) => t.id.equals(id))).go();
   }
