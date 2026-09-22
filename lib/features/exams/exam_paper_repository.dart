@@ -1,0 +1,38 @@
+import 'package:drift/drift.dart';
+
+import 'app_database.dart';
+
+class ExamPaperRepository {
+  ExamPaperRepository(this.db);
+  final AppDatabase db;
+
+  Stream<List<ExamPaper>> watchAll() =>
+      (db.select(db.examPapers)..orderBy([(t) => OrderingTerm.desc(t.year), (t) => OrderingTerm.asc(t.session)]))
+          .watch();
+
+  Stream<List<ExamPaper>> watchFiltered({
+    int? year,
+    String? branch,
+    int? subjectId,
+    String? session,
+  }) {
+    final query = db.select(db.examPapers);
+    if (year != null) query.where((t) => t.year.equals(year));
+    if (branch != null && branch.isNotEmpty) query.where((t) => t.branch.equals(branch));
+    if (subjectId != null) query.where((t) => t.subjectId.equals(subjectId));
+    if (session != null && session.isNotEmpty) query.where((t) => t.session.equals(session));
+    query.orderBy([(t) => OrderingTerm.desc(t.year), (t) => OrderingTerm.asc(t.session)]);
+    return query.watch();
+  }
+
+  Future<int> add(ExamPapersCompanion paper) => db.into(db.examPapers).insert(paper);
+
+  Future<int> addQuestion(ExamQuestionsCompanion question) =>
+      db.into(db.examQuestions).insert(question);
+
+  Stream<List<ExamQuestion>> watchQuestions(int paperId) =>
+      (db.select(db.examQuestions)
+            ..where((t) => t.paperId.equals(paperId))
+            ..orderBy([(t) => OrderingTerm.asc(t.questionNumber)]))
+          .watch();
+}
