@@ -201,6 +201,18 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  Future<bool> googleLogin() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final session = await _repository.googleLogin();
+      state = AuthState(userId: session.userId, email: session.email, emailVerified: session.emailVerified);
+      return true;
+    } catch (e) {
+      state = AuthState(error: e.toString());
+      return false;
+    }
+  }
+
   Future<bool> register(String email, String password) async {
     state = state.copyWith(loading: true, clearError: true);
     try {
