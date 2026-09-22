@@ -224,6 +224,7 @@ class DatabaseActions {
     int? lessonId,
     String? explanation,
     String? source,
+    String? optionsJson,
     int difficulty = 2,
   }) {
     return db
