@@ -255,7 +255,8 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                     f"{SEARXNG_URL}/search",
                     params={"q": query, "format": "json", "language": "ar", "safesearch": 1},
                     timeout=8,
-                    follow_redirects=True,
+                    follow_redirects=False,
+                    trust_env=False,
                 )
                 response.raise_for_status()
                 rows = response.json().get("results", [])
@@ -294,7 +295,7 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                 continue
             seen.add(url)
             title = str(item.get("title", "")).strip()[:300]
-            snippet = str(item.get("body", "")).strip()[:1000]
+            snippet = str(item.get("body") or item.get("content") or "").strip()[:1000]
             try:
                 page = httpx.get(
                     url,
@@ -327,7 +328,7 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                 pass
             if title and snippet:
                 results.append(WebSearchResult(title=title, url=url, snippet=snippet, source=host))
-        results.sort(key=lambda item: domain_rank(item.source))
+        results.sort(key=lambda item: (domain_rank(item.source), -len(item.snippet)))
         return results[:limit]
 
     try:
