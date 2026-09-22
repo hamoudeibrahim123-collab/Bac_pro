@@ -4,43 +4,38 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:path_provider/path_provider.dart';
-
-import '../../database/app_database.dart';
+import '../../../database/app_database.dart';
 import '../../security/secure_file_guard.dart';
-import '../security/secure_file_guard.dart';
 
 class BackupService {
   final AppDatabase db;
 
   BackupService(this.db);
 
-  Future<File> exportToFile() async {
+  Future<void> exportToFile() async {
     final payload = await _buildPayload();
     final json = const JsonEncoder.withIndent('  ').convert(payload);
     final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
-    final path = await FilePicker.platform.saveFile(
+    final uri = await FilePicker.saveFile(
       dialogTitle: 'حفظ النسخة الاحتياطية',
       fileName: 'bac_pro_backup_$stamp.json',
       type: FileType.custom,
       allowedExtensions: ['json'],
+      mimeType: 'application/json',
       bytes: Uint8List.fromList(utf8.encode(json)),
     );
-    if (path == null) {
+    if (uri == null) {
       throw const FileSystemException('تم إلغاء حفظ النسخة الاحتياطية.');
     }
-    return File(path);
   }
 
   Future<bool> importFromPicker() async {
-    final result = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['json'],
-      withData: true,
     );
-    if (result == null || result.files.isEmpty) return false;
-    final picked = result.files.single;
-    final bytes = picked.bytes ?? await File(picked.path!).readAsBytes();
+    if (picked == null) return false;
+    final bytes = await picked.readAsBytes();
     if (bytes.length > SecureFileGuard.maxBackupBytes) {
       throw const FormatException('حجم النسخة الاحتياطية يتجاوز الحد الآمن.');
     }
