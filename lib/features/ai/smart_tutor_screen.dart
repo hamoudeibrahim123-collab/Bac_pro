@@ -36,7 +36,19 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
         return;
       }
 
-      final web = await webSearch.search(text);
+      WebSearchResponse web;
+      try {
+        web = await webSearch.search(text);
+      } catch (_) {
+        if (mounted) {
+          setState(() {
+            answer = 'لم أجد الإجابة في ملفات المنهاج، والبحث الويب غير متاح حالياً. يمكنك الاستمرار باستخدام المنهاج المحلي دون إنترنت.';
+            hits = const [];
+            webSources = const [];
+          });
+        }
+        return;
+      }
       if (web.results.isEmpty) {
         if (mounted) {
           setState(() {
