@@ -10,6 +10,7 @@ import '../../features/questions/questions_screen.dart';
 import '../../features/mistakes/mistakes_screen.dart';
 import '../../features/curriculum/curriculum_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/exams/exam_papers_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../widgets/app_shell.dart';
@@ -26,6 +27,7 @@ class AppRoutes {
   static const mistakes = '/mistakes';
   static const curriculum = '/curriculum';
   static const ai = '/ai';
+  static const exams = '/exams';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -118,6 +120,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.ai,
         builder: (context, state) => const AIScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.exams,
+        builder: (context, state) => const ExamPapersScreen(),
       ),
     ],
   );
