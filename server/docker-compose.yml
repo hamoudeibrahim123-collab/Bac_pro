@@ -21,7 +21,9 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://bacpro:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/bacpro
+      # Managed Supabase/PostgreSQL takes precedence when DATABASE_URL is set.
+      # Otherwise the local PostgreSQL service is the zero-cost fallback.
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://bacpro:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/bacpro}
     depends_on:
       db:
         condition: service_healthy
