@@ -24,6 +24,8 @@ jobs:
         run: pip install -r server/requirements.txt
       - name: Compile Python
         run: python -m compileall -q server/app
+      - name: Run server tests
+        run: pytest -q server/tests
       - name: Validate compose
         run: |
           cp server/.env.example server/.env
