@@ -2,6 +2,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../questions/questions_repository.dart';
+import 'exam_paper_repository.dart';
+import '../../database/app_database.dart';
 
 class SmartExamScreen extends ConsumerStatefulWidget {
   const SmartExamScreen({super.key});
@@ -9,11 +11,39 @@ class SmartExamScreen extends ConsumerStatefulWidget {
 }
 class _SmartExamScreenState extends ConsumerState<SmartExamScreen>{
   int count=10; List<Question> selected=[]; int current=0; int correct=0; bool started=false; final Set<int> answered={};
-  void generate(List<Question> all){
+  Future<void> generate(List<Question> all) async {
     final items=[...all]..shuffle(Random());
     final target=items.where((q)=>q.difficulty>=2).toList();
     final pool=(target+items).toSet().toList()..shuffle(Random());
-    setState(() { selected = pool.take(count.clamp(1, pool.length)).toList(); current = 0; correct = 0; answered.clear(); started = true; });
+    final chosen = pool.take(count.clamp(1, pool.length)).toList();
+    final repo = ref.read(examPaperRepositoryProvider);
+    final paperId = await repo.add(
+      ExamPapersCompanion.insert(
+        year: DateTime.now().year,
+        branch: 'smart',
+        subjectId: const Value(null),
+        session: 'adaptive',
+        examType: const Value('smart'),
+        title: 'امتحان ذكي',
+        durationMinutes: const Value(30),
+      ),
+    );
+    for (var i = 0; i < chosen.length; i++) {
+      final q = chosen[i];
+      await repo.addQuestion(
+        ExamQuestionsCompanion.insert(
+          paperId: paperId,
+          questionNumber: i + 1,
+          content: q.question,
+          answer: Value(q.answer),
+          rubric: Value(q.explanation),
+          lessonId: Value(q.lessonId),
+          difficulty: Value(q.difficulty),
+        ),
+      );
+    }
+    if (!mounted) return;
+    setState(() { selected = chosen; current = 0; correct = 0; answered.clear(); started = true; });
   }
   void answer(bool ok){
     final q=selected[current];
@@ -21,7 +51,8 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen>{
     answered.add(q.id); if(ok)correct++;
     if(current<selected.length-1)setState(()=>current++);else _finish();
   }
-  void _finish(){showDialog<void>(context:context,builder:(_)=>AlertDialog(title:const Text('نتيجة النموذج الذكي'),content:Text('النتيجة: '+correct.toString()+' / '+selected.length+'\nالأسئلة بُنيت من بنك الأسئلة المحلي الفعلي.'),actions:[FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('تم'))]));}
+  void _finish(){showDialog<void>(context:context,builder:(_)=>AlertDialog(title:const Text('نتيجة النموذج الذكي'),content:Text('النتيجة: '+correct.toString()+' / '+selected.length+'
+الأسئلة بُنيت من بنك الأسئلة المحلي الفعلي.'),actions:[FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('تم'))]));}
   @override Widget build(BuildContext context){
     final all=ref.watch(questionsProvider).value??const [];
     return Scaffold(appBar:AppBar(title:const Text('مولّد الامتحان الذكي')),body:ListView(padding:const EdgeInsets.all(16),children:[
