@@ -155,3 +155,26 @@ Before calling the deployment production-ready:
 - Release APK is signed by the intended release certificate.
 - The release APK contains the production API URL.
 - No production secret appears in Git history or CI logs.
+
+
+## Managed PostgreSQL (Supabase)
+
+For a no-server-management deployment, use a managed PostgreSQL provider such as Supabase. Keep FastAPI as the only public application layer; never expose PostgreSQL directly to the Android app.
+
+Set the API's `DATABASE_URL` to the provider's PostgreSQL connection string. Do not commit it to Git.
+
+Before the first production start, apply the SQL migrations in `server/migrations/` in filename order. Migration files are intentionally idempotent so they can be re-applied safely during deployment.
+
+The identity layer now supports:
+- users with active/suspended state;
+- access + rotating refresh sessions;
+- explicit logout;
+- login success/failure audit events;
+- administrator-visible recent login audits;
+- last-seen timestamps (updated at most once per five minutes per authenticated user);
+- administrator session revocation;
+- administrator account suspension/resume, which also revokes the user's refresh sessions.
+
+The server does not claim that force-closing the Android app is an exact logout event. `last_seen_at` is an activity signal, while an explicit logout is recorded as a logout event.
+
+For zero-cost operation, keep the Android app's local SQLite/Drift path independent of this service. If the API is unavailable, offline study features continue to work.
