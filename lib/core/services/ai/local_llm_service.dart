@@ -29,18 +29,16 @@ class LocalLLMService {
   }
 
   Future<String?> pickModel() async {
-    final result = await FilePicker.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['gguf'],
     );
-    if (result.isEmpty) return null;
+    if (picked == null) return null;
 
-    final source = File(result.files.single.path!);
+    final sourceBytes = await picked.readAsBytes();
     final directory = await getApplicationDocumentsDirectory();
     final target = File('${directory.path}/ai_model.gguf');
-    if (source.path != target.path) {
-      await source.copy(target.path);
-    }
+    await target.writeAsBytes(sourceBytes, flush: true);
 
     await loadModel(target.path);
     return target.path;
