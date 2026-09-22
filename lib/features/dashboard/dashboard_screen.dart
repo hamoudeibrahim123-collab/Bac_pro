@@ -202,7 +202,7 @@ class DashboardScreen extends ConsumerWidget {
             _SectionCard(
               icon: Icons.auto_awesome,
               title: 'الذكاء الاصطناعي المحلي',
-              text: 'سيتم دمج نموذج محلي لتلخيص الدروس وتوليد الأسئلة والبطاقات وشرح الأخطاء بدون الاعتماد على الإنترنت.',
+              text: 'النموذج المحلي يدعم التلخيص وتوليد الأسئلة والبطاقات وشرح الأخطاء بدون الاعتماد على الإنترنت بعد تحميل ملف GGUF.',
             ),
             const SizedBox(height: 12),
             tasks.when(
