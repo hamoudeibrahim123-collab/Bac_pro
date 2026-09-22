@@ -21,6 +21,13 @@ class AuthService {
   final FlutterSecureStorage _storage=const FlutterSecureStorage();
   String get baseUrl=>apiBaseUrl.replaceAll(RegExp(r'/$'),'');
 
+  void _requireSecureUrl(){
+    if(baseUrl.isEmpty) throw StateError('عنوان خادم الحسابات غير مضبوط.');
+    final uri=Uri.tryParse(baseUrl);
+    final local=uri!=null && (uri.host=='10.0.2.2' || uri.host=='127.0.0.1' || uri.host=='localhost');
+    if(uri==null || (uri.scheme!='https' && !local)) throw StateError('الاتصال بالحسابات يجب أن يستخدم HTTPS.');
+  }
+
   Future<String?> token()=>_storage.read(key:_tokenKey);
   Future<void> logout()=>_storage.delete(key:_tokenKey);
 
@@ -60,7 +67,7 @@ class AuthService {
   }
 
   Future<AuthUser> register({required String email,required String password}) async {
-    if(baseUrl.isEmpty) throw StateError('عنوان الخادم غير مضبوط.');
+    _requireSecureUrl();
     final response=await http.post(
       Uri.parse('$baseUrl/auth/register'),
       headers:{'Content-Type':'application/json','Accept':'application/json'},
