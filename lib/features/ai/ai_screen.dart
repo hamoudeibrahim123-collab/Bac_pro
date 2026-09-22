@@ -21,6 +21,25 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     super.dispose();
   }
 
+  Future<void> _restoreModel() async {
+    try {
+      final loaded = await ref.read(localLLMServiceProvider).loadStoredModel();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            loaded ? 'تمت استعادة النموذج المحلي.' : 'لا يوجد نموذج محفوظ على الجهاز.',
+          ),
+        ),
+      );
+      setState(() {});
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('فشل استعادة النموذج: $error')));
+    }
+  }
+
   Future<void> _pickModel() async {
     try {
       final path = await ref.read(localLLMServiceProvider).pickModel();
@@ -90,9 +109,18 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               subtitle: const Text(
                 'اختر ملف GGUF من هاتفك. لا يحتاج التشغيل إلى إنترنت.',
               ),
-              trailing: FilledButton(
-                onPressed: _busy ? null : _pickModel,
-                child: const Text('تحميل'),
+              trailing: Wrap(
+                spacing: 6,
+                children: [
+                  OutlinedButton(
+                    onPressed: _busy ? null : _restoreModel,
+                    child: const Text('استعادة'),
+                  ),
+                  FilledButton(
+                    onPressed: _busy ? null : _pickModel,
+                    child: const Text('اختيار'),
+                  ),
+                ],
               ),
             ),
           ),
