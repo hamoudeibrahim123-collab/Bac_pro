@@ -232,6 +232,11 @@ class DashboardScreen extends ConsumerWidget {
                       icon: const Icon(Icons.calculate_outlined),
                       label: const Text('حاسبة المعدل'),
                     ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.push(AppRoutes.goals),
+                      icon: const Icon(Icons.flag_outlined),
+                      label: const Text('الأهداف'),
+                    ),
                   ],
                 ),
               ),
