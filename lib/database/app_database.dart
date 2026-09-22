@@ -155,7 +155,27 @@ class ExamQuestions extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-class ExamAttempts extends Table {\n  IntColumn get id => integer().autoIncrement()();\n  IntColumn get paperId => integer().nullable().references(ExamPapers, #id)();\n  TextColumn get title => text()();\n  IntColumn get totalQuestions => integer()();\n  IntColumn get answeredQuestions => integer().withDefault(const Constant(0))();\n  IntColumn get correctQuestions => integer().withDefault(const Constant(0))();\n  IntColumn get durationSeconds => integer().withDefault(const Constant(0))();\n  DateTimeColumn get startedAt => dateTime()();\n  DateTimeColumn get finishedAt => dateTime().nullable()();\n}\n\nclass ExamAttemptAnswers extends Table {\n  IntColumn get id => integer().autoIncrement()();\n  IntColumn get attemptId => integer().references(ExamAttempts, #id)();\n  IntColumn get questionId => integer().references(ExamQuestions, #id)();\n  BoolColumn get correct => boolean()();\n  DateTimeColumn get answeredAt => dateTime().withDefault(currentDateAndTime)();\n}\n\nclass StudySessions extends Table {
+class ExamAttempts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get paperId => integer().nullable().references(ExamPapers, #id)();
+  TextColumn get title => text()();
+  IntColumn get totalQuestions => integer()();
+  IntColumn get answeredQuestions => integer().withDefault(const Constant(0))();
+  IntColumn get correctQuestions => integer().withDefault(const Constant(0))();
+  IntColumn get durationSeconds => integer().withDefault(const Constant(0))();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get finishedAt => dateTime().nullable()();
+}
+
+class ExamAttemptAnswers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get attemptId => integer().references(ExamAttempts, #id)();
+  IntColumn get questionId => integer().references(ExamQuestions, #id)();
+  BoolColumn get correct => boolean()();
+  DateTimeColumn get answeredAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class StudySessions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
   IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
@@ -188,7 +208,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -212,6 +232,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         await migrator.createTable(examPapers);
         await migrator.createTable(examQuestions);
+      }
+      if (from < 7) {
+        await migrator.createTable(examAttempts);
+        await migrator.createTable(examAttemptAnswers);
       }
     },
     beforeOpen: (details) async {
