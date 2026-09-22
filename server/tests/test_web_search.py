@@ -1,0 +1,77 @@
+import os
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///./bac_pro_test.db")
+os.environ.setdefault("JWT_SECRET", "test-secret-for-bac-pro-server-32-bytes")
+os.environ.setdefault("ENFORCE_HTTPS", "false")
+os.environ.setdefault("ALLOWED_HOSTS", "")
+os.environ.setdefault("CORS_ORIGINS", "")
+
+from fastapi.testclient import TestClient
+import server.app.main as main
+
+
+class FakeDDGS:
+    def __init__(self, timeout=8):
+        pass
+
+    def text(self, *args, **kwargs):
+        return [
+            {"title": "Forum result", "href": "https://example.org/forum/topic", "body": "forum"},
+            {"title": "Official result", "href": "https://moed.gov.sy/lesson", "body": "snippet"},
+            {"title": "HTTP result", "href": "http://moed.gov.sy/lesson2", "body": "http"},
+            {"title": "Trusted result", "href": "https://khanacademy.org/lesson", "body": "snippet"},
+        ]
+
+
+class FakeResponse:
+    content = b"<html><body>content</body></html>"
+    text = "<html><body><main><h1>درس الرياضيات</h1><p>هذه فقرة تعليمية موثوقة تحتوي على معلومات كافية للاختبار.</p></main></body></html>"
+    headers = {"content-type": "text/html; charset=utf-8"}
+
+    def raise_for_status(self):
+        return None
+
+
+def fake_get(*args, **kwargs):
+    return FakeResponse()
+
+
+def test_web_search_rejects_missing_query():
+    client = TestClient(main.app)
+    response = client.get("/v1/web/search")
+    assert response.status_code == 400
+    assert response.json()["detail"] == "QUERY_REQUIRED"
+
+
+def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
+    monkeypatch.setattr(main, "DDGS", FakeDDGS)
+    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get)}))
+    monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
+
+    client = TestClient(main.app)
+    response = client.get("/v1/web/search", params={"q": "المعادلات", "count": 5})
+    assert response.status_code == 200
+    results = response.json()["results"]
+    assert results
+    assert results[0]["source"] == "moed.gov.sy"
+    assert all("forum" not in item["url"] for item in results)
+    assert all(not item["url"].startswith("http://") for item in results)
+
+
+def test_web_search_requires_public_resolved_host(monkeypatch):
+    monkeypatch.setattr(main, "DDGS", FakeDDGS)
+    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get)}))
+    monkeypatch.setattr(main, "is_safe_web_host", lambda host: host == "moed.gov.sy")
+
+    client = TestClient(main.app)
+    response = client.get("/v1/web/search", params={"q": "المنهاج", "count": 5})
+    assert response.status_code == 200
+    results = response.json()["results"]
+    assert all(item["source"] == "moed.gov.sy" for item in results)
+
+
+def test_web_search_rejects_long_query():
+    client = TestClient(main.app)
+    response = client.get("/v1/web/search", params={"q": "x" * 501})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "QUERY_TOO_LONG"
