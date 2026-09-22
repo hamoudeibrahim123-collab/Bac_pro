@@ -1,10 +1,17 @@
 import '../../../features/curriculum/curriculum_retrieval.dart';
 import 'ai_engine.dart';
+import 'web_search_service.dart';
 
 class CurriculumAIService {
-  CurriculumAIService({required this.engine, required this.retrieval});
+  CurriculumAIService({
+    required this.engine,
+    required this.retrieval,
+    WebSearchService? webSearch,
+  }) : webSearch = webSearch ?? WebSearchService();
+
   final AIEngine engine;
   final CurriculumRetrievalService retrieval;
+  final WebSearchService webSearch;
 
   Future<String> answerFromCurriculum(
     String question, {
@@ -17,19 +24,40 @@ class CurriculumAIService {
       lessonId: lessonId,
     );
 
-    if (results.isEmpty) {
-      return 'لم أجد محتوى مطابقاً في المصادر المضافة. '
-          'أضف ملف المنهاج أو جرّب سؤالاً مرتبطاً بمحتوى موجود.';
+    if (results.isNotEmpty) {
+      final context = results
+          .map(
+            (result) =>
+                '[${result.chunk.documentId}، صفحة ${result.chunk.pageNumber}] '
+                '${result.chunk.content}',
+          )
+          .join('\n\n');
+      return engine.answerFromCurriculum(question, context);
     }
 
-    final context = results
+    final web = await webSearch.search(question);
+    if (web.results.isEmpty) {
+      if (!web.configured) {
+        return 'لم أجد الإجابة في ملفات المنهاج، والبحث الويب الموثوق غير مهيأ. '
+            'لن أخمّن الإجابة.';
+      }
+      return 'لم أجد مصدراً موثوقاً كافياً على الويب للإجابة. لن أخمّن الإجابة.';
+    }
+
+    final context = web.results
         .map(
-          (result) =>
-              '[${result.chunk.documentId}، صفحة ${result.chunk.pageNumber}] '
-              '${result.chunk.content}',
+          (source) =>
+              '[مصدر موثوق: ${source.title} | ${source.url}] '
+              '${source.snippet}',
         )
         .join('\n\n');
-
-    return engine.answerFromCurriculum(question, context);
+    return engine.answerFromCurriculum(
+      question,
+      'هذه مقتطفات من نتائج ويب موثوقة ومفلترة حسب قائمة المصادر المسموح بها. '
+      'اعتمد عليها فقط، ولا تخترع معلومات. إذا لم تكفِ، قل إن المعلومات غير كافية.\n\n'
+      '$context',
+    );
   }
+
+  void dispose() => webSearch.dispose();
 }
