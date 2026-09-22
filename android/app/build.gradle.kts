@@ -42,7 +42,7 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("bacProRelease")
             } else {
-                signingConfig = signingConfigs.getByName("debug")
+                throw GradleException("Release signing is required. Configure ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD.")
             }
         }
     }
