@@ -29,6 +29,7 @@ ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))
 REFRESH_TOKEN_DAYS = int(os.getenv("REFRESH_TOKEN_DAYS", "30"))
 AUDIT_RETENTION_DAYS = int(os.getenv("AUDIT_RETENTION_DAYS", "90"))
 AUDIT_IP_SECRET = os.getenv("AUDIT_IP_SECRET", JWT_SECRET)
+AUDIT_COLLECT_IP = os.getenv("AUDIT_COLLECT_IP", "false").lower() == "true"
 ADMIN_EMAILS = {x.strip().lower() for x in os.getenv("ADMIN_EMAILS", "").split(",") if x.strip()}
 ENFORCE_HTTPS = os.getenv("ENFORCE_HTTPS", "true").lower() == "true"
 ALLOWED_HOSTS = [x.strip().lower() for x in os.getenv("ALLOWED_HOSTS", "").split(",") if x.strip()]
@@ -125,6 +126,8 @@ def normalize_email(value: str) -> str:
     return value.strip().lower()
 
 def audit_ip(request: Request) -> str | None:
+    if not AUDIT_COLLECT_IP:
+        return None
     ip = request.client.host if request.client else None
     if not ip:
         return None
@@ -181,6 +184,7 @@ def startup():
     with engine.begin() as connection:
         connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(255)")
         connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE")
+        connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_sub_unique ON users (google_sub) WHERE google_sub IS NOT NULL")
     with SessionLocal() as session:
         cutoff = now_utc() - timedelta(days=AUDIT_RETENTION_DAYS)
         for row in session.scalars(select(LoginAudit).where(LoginAudit.occurred_at < cutoff).limit(1000)).all():
