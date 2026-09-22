@@ -55,14 +55,16 @@ $context
 }
 
 class LocalAIEngine implements AIEngine {
-  LocalAIEngine([LocalLLMService? service]) : llm = service ?? LocalLLMService();
+  LocalAIEngine([LocalLLMService? service])
+    : llm = service ?? LocalLLMService();
 
   final LocalLLMService llm;
 
   Future<String> _run(String prompt) => llm.generate(prompt: prompt);
 
   @override
-  Future<String> summarize(String input) => _run(AIPromptTemplates.summarize(input));
+  Future<String> summarize(String input) =>
+      _run(AIPromptTemplates.summarize(input));
 
   @override
   Future<String> generateQuestions(String subject) =>

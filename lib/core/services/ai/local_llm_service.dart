@@ -59,30 +59,34 @@ class LocalLLMService {
     double temperature = 0.2,
   }) async {
     if (!_loaded) {
-      throw StateError('حمّل نموذج GGUF محلي أولاً من إعدادات الذكاء الاصطناعي.');
+      throw StateError(
+        'حمّل نموذج GGUF محلي أولاً من إعدادات الذكاء الاصطناعي.',
+      );
     }
 
     final buffer = StringBuffer();
     final completer = Completer<void>();
     StreamSubscription<String>? subscription;
 
-    subscription = _controller.generate(
-      prompt: prompt,
-      maxTokens: maxTokens,
-      temperature: temperature,
-      topP: 0.9,
-      topK: 40,
-      minP: 0.05,
-      repeatPenalty: 1.1,
-    ).listen(
-      buffer.write,
-      onError: (Object error, StackTrace stack) {
-        if (!completer.isCompleted) completer.completeError(error, stack);
-      },
-      onDone: () {
-        if (!completer.isCompleted) completer.complete();
-      },
-    );
+    subscription = _controller
+        .generate(
+          prompt: prompt,
+          maxTokens: maxTokens,
+          temperature: temperature,
+          topP: 0.9,
+          topK: 40,
+          minP: 0.05,
+          repeatPenalty: 1.1,
+        )
+        .listen(
+          buffer.write,
+          onError: (Object error, StackTrace stack) {
+            if (!completer.isCompleted) completer.completeError(error, stack);
+          },
+          onDone: () {
+            if (!completer.isCompleted) completer.complete();
+          },
+        );
 
     try {
       await completer.future;

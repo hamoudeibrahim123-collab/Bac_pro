@@ -26,14 +26,15 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       final path = await ref.read(localLLMServiceProvider).pickModel();
       if (!mounted || path == null) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تحميل نموذج الذكاء الاصطناعي محلياً.')),
+        const SnackBar(
+          content: Text('تم تحميل نموذج الذكاء الاصطناعي محلياً.'),
+        ),
       );
       setState(() {});
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('فشل تحميل النموذج: $error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('فشل تحميل النموذج: $error')));
     }
   }
 
@@ -65,7 +66,10 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       appBar: AppBar(
         title: const Text('الذكاء الاصطناعي المحلي'),
         actions: [
-          IconButton(onPressed: _pickModel, icon: const Icon(Icons.upload_file)),
+          IconButton(
+            onPressed: _pickModel,
+            icon: const Icon(Icons.upload_file),
+          ),
         ],
       ),
       body: ListView(
@@ -74,10 +78,18 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           Card(
             child: ListTile(
               leading: CircleAvatar(
-                child: Icon(llm.isLoaded ? Icons.check : Icons.psychology_outlined),
+                child: Icon(
+                  llm.isLoaded ? Icons.check : Icons.psychology_outlined,
+                ),
               ),
-              title: Text(llm.isLoaded ? 'النموذج محمّل ويعمل محلياً' : 'لا يوجد نموذج محمّل'),
-              subtitle: const Text('اختر ملف GGUF من هاتفك. لا يحتاج التشغيل إلى إنترنت.'),
+              title: Text(
+                llm.isLoaded
+                    ? 'النموذج محمّل ويعمل محلياً'
+                    : 'لا يوجد نموذج محمّل',
+              ),
+              subtitle: const Text(
+                'اختر ملف GGUF من هاتفك. لا يحتاج التشغيل إلى إنترنت.',
+              ),
               trailing: FilledButton(
                 onPressed: _busy ? null : _pickModel,
                 child: const Text('تحميل'),
@@ -102,22 +114,30 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             runSpacing: 8,
             children: [
               FilledButton.icon(
-                onPressed: _busy || !llm.isLoaded ? null : () => _run(engine.summarize),
+                onPressed: _busy || !llm.isLoaded
+                    ? null
+                    : () => _run(engine.summarize),
                 icon: const Icon(Icons.summarize),
                 label: const Text('تلخيص'),
               ),
               OutlinedButton.icon(
-                onPressed: _busy || !llm.isLoaded ? null : () => _run(engine.generateQuestions),
+                onPressed: _busy || !llm.isLoaded
+                    ? null
+                    : () => _run(engine.generateQuestions),
                 icon: const Icon(Icons.quiz_outlined),
                 label: const Text('أسئلة'),
               ),
               OutlinedButton.icon(
-                onPressed: _busy || !llm.isLoaded ? null : () => _run(engine.generateFlashcards),
+                onPressed: _busy || !llm.isLoaded
+                    ? null
+                    : () => _run(engine.generateFlashcards),
                 icon: const Icon(Icons.style_outlined),
                 label: const Text('بطاقات'),
               ),
               OutlinedButton.icon(
-                onPressed: _busy || !llm.isLoaded ? null : () => _run(engine.explainMistake),
+                onPressed: _busy || !llm.isLoaded
+                    ? null
+                    : () => _run(engine.explainMistake),
                 icon: const Icon(Icons.error_outline),
                 label: const Text('شرح خطأ'),
               ),

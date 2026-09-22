@@ -33,7 +33,10 @@ class SubjectsScreen extends ConsumerWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
             onPressed: () {
               final value = controller.text.trim();
@@ -50,9 +53,14 @@ class SubjectsScreen extends ConsumerWidget {
   }
 
   int _masteryFor(Subject subject, List<Lesson> lessons) {
-    final subjectLessons = lessons.where((l) => l.subjectId == subject.id).toList();
+    final subjectLessons = lessons
+        .where((l) => l.subjectId == subject.id)
+        .toList();
     if (subjectLessons.isEmpty) return 0;
-    final total = subjectLessons.fold<int>(0, (sum, lesson) => sum + lesson.mastery);
+    final total = subjectLessons.fold<int>(
+      0,
+      (sum, lesson) => sum + lesson.mastery,
+    );
     return (total / subjectLessons.length).round().clamp(0, 100);
   }
 
@@ -88,10 +96,19 @@ class SubjectsScreen extends ConsumerWidget {
               return Card(
                 child: ListTile(
                   leading: CircleAvatar(
-                    child: Text(subject.name.isEmpty ? '?' : subject.name.characters.first),
+                    child: Text(
+                      subject.name.isEmpty
+                          ? '?'
+                          : subject.name.characters.first,
+                    ),
                   ),
-                  title: Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}'),
+                  title: Text(
+                    subject.name,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    'الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}',
+                  ),
                   trailing: const Icon(Icons.chevron_left),
                 ),
               );
