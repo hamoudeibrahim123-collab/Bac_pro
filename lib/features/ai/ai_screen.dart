@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -120,6 +122,60 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     }
   }
 
+  Future<void> _generateAndSaveQuestions() async {
+    final input = _input.text.trim();
+    if (input.isEmpty) return;
+    setState(() { _busy = true; _output = ''; });
+    try {
+      final items = await ref.read(localAIEngineProvider).generateQuestionsStructured(input);
+      var saved = 0;
+      final actions = ref.read(databaseActionsProvider);
+      for (final item in items) {
+        await actions.addQuestion(
+          question: item['question'] as String,
+          answer: item['answer'] as String,
+          subjectId: _subjectId,
+          explanation: item['explanation'] as String?,
+          source: 'AI محلي',
+          optionsJson: jsonEncode(item['options']),
+          difficulty: item['difficulty'] as int,
+        );
+        saved++;
+      }
+      if (mounted) setState(() => _output = 'تم توليد وحفظ $saved أسئلة حقيقية في بنك الأسئلة.');
+    } catch (error) {
+      if (mounted) setState(() => _output = 'لم يتم حفظ أي سؤال: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _generateAndSaveFlashcards() async {
+    final input = _input.text.trim();
+    if (input.isEmpty) return;
+    setState(() { _busy = true; _output = ''; });
+    try {
+      final items = await ref.read(localAIEngineProvider).generateFlashcardsStructured(input);
+      var saved = 0;
+      final actions = ref.read(databaseActionsProvider);
+      for (final item in items) {
+        await actions.addFlashcard(
+          front: item['front'] as String,
+          back: item['back'] as String,
+          subjectId: _subjectId,
+          tags: item['tags'] as String,
+          difficulty: item['difficulty'] as int,
+        );
+        saved++;
+      }
+      if (mounted) setState(() => _output = 'تم توليد وحفظ $saved بطاقات مراجعة حقيقية.');
+    } catch (error) {
+      if (mounted) setState(() => _output = 'لم يتم حفظ أي بطاقة: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final llm = ref.watch(localLLMServiceProvider);
@@ -222,14 +278,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               OutlinedButton.icon(
                 onPressed: _busy || !llm.isLoaded
                     ? null
-                    : () => _run(engine.generateQuestions),
+                    : _generateAndSaveQuestions,
                 icon: const Icon(Icons.quiz_outlined),
                 label: const Text('أسئلة'),
               ),
               OutlinedButton.icon(
                 onPressed: _busy || !llm.isLoaded
                     ? null
-                    : () => _run(engine.generateFlashcards),
+                    : _generateAndSaveFlashcards,
                 icon: const Icon(Icons.style_outlined),
                 label: const Text('بطاقات'),
               ),
