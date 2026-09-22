@@ -82,6 +82,9 @@ class User(Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
     email_verified: Mapped[bool] = mapped_column(default=False)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    suspended_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"
@@ -130,6 +133,30 @@ class TokenResponse(BaseModel):
 
 class MeResponse(UserPayload):
     pass
+
+class AdminUserResponse(BaseModel):
+    id: int
+    email: EmailStr
+    disabled: bool
+    emailVerified: bool
+    createdAt: datetime
+    lastLoginAt: datetime | None
+    lastSeenAt: datetime | None
+    suspendedAt: datetime | None
+    suspendedReason: str | None
+
+class AdminSessionResponse(BaseModel):
+    id: int
+    userId: int
+    email: EmailStr
+    createdAt: datetime
+    expiresAt: datetime
+    lastUsedAt: datetime | None
+    revokedAt: datetime | None
+    active: bool
+
+class SuspendRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
 
 class AuditResponse(BaseModel):
     occurred_at: datetime
@@ -195,6 +222,10 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
     user = session.get(User, user_id)
     if not user or user.disabled:
         raise HTTPException(status_code=401, detail="Account unavailable")
+    now = now_utc()
+    if user.last_seen_at is None or user.last_seen_at < now - timedelta(minutes=5):
+        user.last_seen_at = now
+        session.commit()
     return user
 
 @app.middleware("http")
@@ -218,6 +249,9 @@ def startup():
     with engine.begin() as connection:
         connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(255)")
         connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE")
+        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ")
+        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ")
+        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_reason VARCHAR(500)")
         connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_sub_unique ON users (google_sub) WHERE google_sub IS NOT NULL")
     with SessionLocal() as session:
         cutoff = now_utc() - timedelta(days=AUDIT_RETENTION_DAYS)
@@ -377,6 +411,7 @@ def login(request: Request, body: LoginRequest, session: Session = Depends(db)):
     if password_hasher.check_needs_rehash(user.password_hash):
         user.password_hash = password_hasher.hash(body.password)
     user.last_login_at = now_utc()
+    user.last_seen_at = user.last_login_at
     audit_event(session, request, event="login_success", user_id=user.id, email=user.email, app_version=body.app_version)
     session.commit()
     return create_session(session, user)
@@ -412,6 +447,7 @@ def google_login(request: Request, body: GoogleLoginRequest, session: Session = 
             raise HTTPException(status_code=401, detail="GOOGLE_IDENTITY_MISMATCH")
         user.email_verified = True
     user.last_login_at = now_utc()
+    user.last_seen_at = user.last_login_at
     audit_event(session, request, event="google_login_success", user_id=user.id, email=user.email)
     session.commit()
     return create_session(session, user)
@@ -453,8 +489,80 @@ def my_audit(request: Request, user: User = Depends(current_user), session: Sess
 
 @app.get("/v1/admin/login-audits", response_model=list[AuditResponse])
 @limiter.limit("30/minute")
-def login_audits(request: Request, user: User = Depends(current_user), session: Session = Depends(db)):
-    if user.email.lower() not in ADMIN_EMAILS:
-        raise HTTPException(status_code=403, detail="ADMIN_ONLY")
+def login_audits(request: Request, user: User = Depends(require_admin), session: Session = Depends(db)):
     rows = session.scalars(select(LoginAudit).order_by(LoginAudit.occurred_at.desc()).limit(200)).all()
     return [AuditResponse(occurred_at=row.occurred_at, email=row.email, result=row.result, app_version=row.app_version, ip_hash=row.ip_hash) for row in rows]
+
+
+def require_admin(user: User = Depends(current_user)) -> User:
+    if user.email.lower() not in ADMIN_EMAILS:
+        raise HTTPException(status_code=403, detail="ADMIN_ONLY")
+    return user
+
+
+@app.get("/v1/admin/users", response_model=list[AdminUserResponse])
+@limiter.limit("30/minute")
+def admin_users(request: Request, admin: User = Depends(require_admin), session: Session = Depends(db)):
+    rows = session.scalars(select(User).order_by(User.created_at.desc()).limit(500)).all()
+    return [AdminUserResponse(
+        id=row.id, email=row.email, disabled=row.disabled, emailVerified=row.email_verified,
+        createdAt=row.created_at, lastLoginAt=row.last_login_at, lastSeenAt=row.last_seen_at,
+        suspendedAt=row.suspended_at, suspendedReason=row.suspended_reason,
+    ) for row in rows]
+
+
+@app.get("/v1/admin/sessions", response_model=list[AdminSessionResponse])
+@limiter.limit("30/minute")
+def admin_sessions(request: Request, admin: User = Depends(require_admin), session: Session = Depends(db)):
+    rows = session.scalars(select(RefreshToken).order_by(RefreshToken.created_at.desc()).limit(500)).all()
+    users = {row.id: row for row in session.scalars(select(User).where(User.id.in_([r.user_id for r in rows]))).all()}
+    return [AdminSessionResponse(
+        id=row.id, userId=row.user_id, email=users[row.user_id].email, createdAt=row.created_at,
+        expiresAt=row.expires_at, lastUsedAt=row.last_used_at, revokedAt=row.revoked_at,
+        active=row.revoked_at is None and row.expires_at > now_utc() and not users[row.user_id].disabled,
+    ) for row in rows if row.user_id in users]
+
+
+@app.post("/v1/admin/users/{user_id}/suspend", response_model=AdminUserResponse)
+@limiter.limit("20/minute")
+def suspend_user(request: Request, user_id: int, body: SuspendRequest, admin: User = Depends(require_admin), session: Session = Depends(db)):
+    user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="USER_NOT_FOUND")
+    if user.id == admin.id:
+        raise HTTPException(status_code=400, detail="CANNOT_SUSPEND_SELF")
+    user.disabled = True
+    user.suspended_at = now_utc()
+    user.suspended_reason = (body.reason or "Suspended by administrator").strip()
+    session.query(RefreshToken).filter(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None)).update({RefreshToken.revoked_at: now_utc()})
+    audit_event(session, request, event="admin_suspend", user_id=user.id, email=user.email)
+    session.commit()
+    return AdminUserResponse(id=user.id, email=user.email, disabled=user.disabled, emailVerified=user.email_verified, createdAt=user.created_at, lastLoginAt=user.last_login_at, lastSeenAt=user.last_seen_at, suspendedAt=user.suspended_at, suspendedReason=user.suspended_reason)
+
+
+@app.post("/v1/admin/users/{user_id}/resume", response_model=AdminUserResponse)
+@limiter.limit("20/minute")
+def resume_user(request: Request, user_id: int, admin: User = Depends(require_admin), session: Session = Depends(db)):
+    user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="USER_NOT_FOUND")
+    user.disabled = False
+    user.suspended_at = None
+    user.suspended_reason = None
+    audit_event(session, request, event="admin_resume", user_id=user.id, email=user.email)
+    session.commit()
+    return AdminUserResponse(id=user.id, email=user.email, disabled=user.disabled, emailVerified=user.email_verified, createdAt=user.created_at, lastLoginAt=user.last_login_at, lastSeenAt=user.last_seen_at, suspendedAt=user.suspended_at, suspendedReason=user.suspended_reason)
+
+
+@app.post("/v1/admin/sessions/{session_id}/revoke", status_code=204)
+@limiter.limit("30/minute")
+def revoke_session(request: Request, session_id: int, admin: User = Depends(require_admin), session: Session = Depends(db)):
+    token = session.get(RefreshToken, session_id)
+    if not token:
+        raise HTTPException(status_code=404, detail="SESSION_NOT_FOUND")
+    token.revoked_at = now_utc()
+    owner = session.get(User, token.user_id)
+    if owner:
+        audit_event(session, request, event="admin_revoke_session", user_id=owner.id, email=owner.email)
+    session.commit()
+    return None
