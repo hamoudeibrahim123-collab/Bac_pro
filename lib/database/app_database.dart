@@ -112,12 +112,13 @@ class CurriculumDocuments extends Table {
 
 class CurriculumChunks extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get documentId => integer().references(CurriculumDocuments, #id)();
+  IntColumn get documentId =>
+      integer().references(CurriculumDocuments, #id)();
   IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
   IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
   IntColumn get pageNumber => integer()();
   IntColumn get chunkIndex => integer()();
-  TextColumn get text => text()();
+  TextColumn get content => text().named('text')();
   TextColumn get normalizedText => text()();
   IntColumn get tokenEstimate => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
