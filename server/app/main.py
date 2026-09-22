@@ -134,7 +134,7 @@ def audit_ip(request: Request) -> str | None:
     return hmac.new(AUDIT_IP_SECRET.encode(), ip.encode(), hashlib.sha256).hexdigest()
 
 def audit_event(session: Session, request: Request, *, event: str, user_id: int | None, email: str, app_version: str | None = None) -> None:
-    session.add(LoginAudit(user_id=user_id, email=email, result=event, user_agent=request.headers.get("user-agent", "")[:512], app_version=app_version, ip_hash=audit_ip(request)))
+    session.add(LoginAudit(user_id=user_id, email=email, result=event, user_agent=None, app_version=app_version, ip_hash=audit_ip(request)))
 
 def issue_access_token(user: User) -> str:
     now = now_utc()
