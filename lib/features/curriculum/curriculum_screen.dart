@@ -41,6 +41,11 @@ class CurriculumScreen extends ConsumerWidget {
             ...items.map(
               (document) => Card(
                 child: ListTile(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => CurriculumDocumentScreen(document: document),
+                    ),
+                  ),
                   leading: const Icon(Icons.picture_as_pdf_rounded),
                   title: Text(document.title),
                   subtitle: Text(
@@ -50,9 +55,7 @@ class CurriculumScreen extends ConsumerWidget {
                   ),
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () => ref
-                        .read(curriculumRepositoryProvider)
-                        .deleteDocument(document.id),
+                    onPressed: () => _confirmDelete(context, ref, document),
                   ),
                 ),
               ),
@@ -63,6 +66,33 @@ class CurriculumScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
       ),
     );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    CurriculumDocument document,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف المصدر؟'),
+        content: Text('سيتم حذف «${document.title}» وفهرسه المحلي.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(curriculumRepositoryProvider).deleteDocument(document.id);
+    }
   }
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
@@ -102,7 +132,9 @@ class CurriculumScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'تمت إضافة المصدر: ${result.pages} صفحة، ${result.chunks} مقطع',
+            result.chunks == 0
+              ? 'هذا الملف موجود مسبقاً في قاعدة المعرفة.'
+              : 'تمت إضافة المصدر: ${result.pages} صفحة، ${result.chunks} مقطع',
           ),
         ),
       );
