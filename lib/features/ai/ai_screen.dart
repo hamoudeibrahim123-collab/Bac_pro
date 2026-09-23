@@ -46,7 +46,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         return llm.isLoaded;
       }
 
-      await llm.downloadDefaultModel(
+      await llm.downloadRecommendedModel(
         onProgress: (progress) {
           if (!mounted) return;
           setState(() {
