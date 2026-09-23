@@ -212,7 +212,7 @@ class LocalLLMService {
         await temp.writeAsBytes(const <int>[], flush: true);
       }
 
-      final contentLength = response.contentLength;
+      final contentLength = response.contentLength ?? 0;
       final total = contentLength > 0 ? existing + contentLength : 0;
       var received = existing;
       final sink = temp.openWrite(
