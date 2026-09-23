@@ -39,7 +39,7 @@ class LocalLLMService {
     url:
         'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true',
     sha256:
-        'ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328',
+        '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5',
     sizeLabel: '2.5 GB',
     description: 'الخيار الأقوى للتفسير والاستدلال، ويحتاج مساحة وذاكرة أكبر.',
   );
@@ -155,6 +155,17 @@ class LocalLLMService {
     void Function(double progress)? onProgress,
   }) {
     return downloadModel(strongModel, onProgress: onProgress);
+  }
+
+  Future<String> downloadRecommendedModel({
+    void Function(double progress)? onProgress,
+  }) async {
+    final gpu = await _controller.detectGpu();
+    final compact = gpu.freeRamBytes < 5 * 1024 * 1024 * 1024;
+    return downloadModel(
+      compact ? compactModel : strongModel,
+      onProgress: onProgress,
+    );
   }
 
   Future<String> downloadCompactModel({
