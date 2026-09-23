@@ -9,111 +9,134 @@ abstract class AIEngine {
   Future<String> explainMistake(String mistake);
   Future<String> adaptDifficulty(String performanceSummary);
   Future<String> answerFromCurriculum(String question, String context);
-  Future<List<Map<String, dynamic>>> generateQuestionsStructured(
-    String content,
-  );
-  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(
-    String content,
-  );
+  Future<List<Map<String, dynamic>>> generateQuestionsStructured(String content);
+  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(String content);
+  Future<void> stop();
 }
 
 class AIPromptTemplates {
-  static String summarize(String input) =>
-      '''أنت مساعد دراسة للباكالوريا السورية.
-لخّص النص العربي التالي بدقة، دون اختراع معلومات.
-أخرج: الفكرة العامة، أهم النقاط، المصطلحات، وما يجب حفظه.
-النص:
+  static const system = '''أنت «معلّم باك» داخل تطبيق Bac Pro للباكالوريا السورية.
+دورك مدرس دقيق وهادئ، تشرح بالعربية الفصحى المبسطة مع الحفاظ على الرموز والقوانين.
+لا تخترع معلومة ولا تكمل نقصاً من عندك.
+عند وجود مصدر/سياق، اعتبره المرجع الوحيد للحقائق.
+ابدأ بالجواب المباشر، ثم الشرح خطوة بخطوة، ثم مثال أو طريقة للحفظ عند الحاجة.
+إذا كان السؤال غير واضح اطلب التوضيح بدل التخمين.
+لا تكرر السؤال ولا تضع مقدمة طويلة.''';
+
+  static String summarize(String input) => '''لخّص المحتوى التالي للطالب مع الحفاظ على المعلومات المهمة.
+أخرج: الفكرة العامة، أهم النقاط، المصطلحات، القوانين/العلاقات، وما يجب حفظه.
+المحتوى:
 $input''';
 
-  static String generateQuestions(String subject) =>
-      '''أنت مدرس باكالوريا سورية.
-أنشئ 5 أسئلة تدريبية عن الموضوع التالي، مع إجابة صحيحة وشرح مختصر.
-لا تخترع معلومات خارج الموضوع.
-الموضوع:
-$subject''';
-
-  static String generateFlashcards(String subject) =>
-      '''أنشئ بطاقات مراجعة عربية دقيقة من المحتوى التالي.
-كل بطاقة: سؤال | جواب.
-ركز على التعاريف والقوانين والحقائق المهمة.
+  static String generateQuestions(String subject) => '''أنشئ 5 أسئلة تدريبية من المحتوى التالي حصراً.
+لكل سؤال: الإجابة الصحيحة + شرح مختصر.
+وزّع الصعوبة بين 1 و2 و3.
+لا تضف معلومة خارج المحتوى.
 المحتوى:
 $subject''';
 
-  static String explainMistake(String mistake) =>
-      '''اشرح الخطأ التالي لطالب باكالوريا سورية بطريقة تعليمية.
-حدد سبب الخطأ، التصحيح، وكيف يتجنب تكراره.
+  static String generateFlashcards(String subject) => '''أنشئ بطاقات مراجعة عربية من المحتوى التالي حصراً.
+ركز على التعاريف والقوانين والعلاقات والأفكار التي يكثر نسيانها.
+المحتوى:
+$subject''';
+
+  static String explainMistake(String mistake) => '''حلّل الخطأ التالي تعليمياً.
+اذكر: سبب الخطأ المحتمل، التصحيح، القاعدة التي يجب تذكرها، وسؤالاً قصيراً للتأكد من الفهم.
+لا تخترع تفاصيل غير موجودة.
 الخطأ:
 $mistake''';
 
-  static String adaptDifficulty(String performanceSummary) =>
-      '''حلّل أداء الطالب التالي وحدد مستوى الأسئلة المناسب: سهل أو متوسط أو صعب، مع سبب مختصر.
+  static String adaptDifficulty(String performanceSummary) => '''حلّل أداء الطالب وحدد المستوى المناسب للسؤال التالي: 1 سهل، 2 متوسط، 3 صعب.
+أعط سبباً مختصراً ومهارة يجب تدريبها.
 $performanceSummary''';
 
-  static String curriculumAnswer(String question, String context) =>
-      '''أجب عن السؤال اعتماداً فقط على مقتطفات المنهاج المرفقة.
-إذا لم تكفِ المعلومات، قل بوضوح إن المعلومات غير كافية.
-لا تخترع إجابة.
+  static String curriculumAnswer(String question, String context) => '''أجب عن سؤال الطالب اعتماداً فقط على المقتطفات المرفقة.
+المطلوب:
+1) جواب مباشر واضح.
+2) شرح خطوة بخطوة يناسب طالب بكالوريا.
+3) إن وُجد قانون/تعريف اكتبه منفصلاً.
+4) في النهاية اذكر المصادر بصيغة [وثيقة، صفحة].
+إذا لم تكف المقتطفات، قل «المعلومات المتاحة غير كافية للإجابة بدقة» ولا تخمّن.
 السؤال:
 $question
 
-مقتطفات المنهاج:
-$context
+المقتطفات:
+$context''';
 
-أعط جواباً تعليمياً واضحاً، ثم اذكر المصادر بين قوسين بصيغة رقم الوثيقة ورقم الصفحة.''';
-
-  static String structuredQuestions(String content) =>
-      '''أنت مولّد أسئلة للباكالوريا السورية.
-اعتمد حصراً على المحتوى المعطى. لا تضف معلومة غير موجودة فيه.
-أخرج JSON صالحاً فقط، بلا Markdown ولا شرح خارج JSON.
-الصيغة مصفوفة من 5 عناصر، كل عنصر يحوي question وanswer وexplanation وoptions وdifficulty.
-difficulty رقم من 1 إلى 3، وoptions مصفوفة فارغة إذا لم يكن السؤال اختيارياً.
-إذا كان المحتوى غير كافٍ لا تخمّن.
+  static String structuredQuestions(String content) => '''حوّل المحتوى التالي إلى 5 أسئلة تدريبية.
+اعتمد حصراً على المحتوى. أخرج JSON صالحاً فقط، بلا Markdown.
+الصيغة:
+[{"question":"...","answer":"...","explanation":"...","options":[],"difficulty":2}]
+difficulty رقم من 1 إلى 3.
+إذا لم توجد معلومات كافية، أخرج [].
 المحتوى:
 $content''';
 
-  static String structuredFlashcards(String content) =>
-      '''أنت مولّد بطاقات مراجعة للباكالوريا السورية.
-اعتمد حصراً على المحتوى المعطى. لا تضف معلومة غير موجودة فيه.
-أخرج JSON صالحاً فقط، بلا Markdown ولا شرح خارج JSON.
-الصيغة مصفوفة من 5 عناصر، كل عنصر يحوي front وback وtags وdifficulty.
-difficulty رقم من 1 إلى 3. لا تخمّن إذا كانت المعلومة غير موجودة.
+  static String structuredFlashcards(String content) => '''حوّل المحتوى التالي إلى 5 بطاقات مراجعة.
+اعتمد حصراً على المحتوى. أخرج JSON صالحاً فقط، بلا Markdown.
+الصيغة:
+[{"front":"...","back":"...","tags":"...","difficulty":2}]
+difficulty رقم من 1 إلى 3.
+إذا لم توجد معلومات كافية، أخرج [].
 المحتوى:
 $content''';
 }
 
 class LocalAIEngine implements AIEngine {
-  LocalAIEngine([LocalLLMService? service])
-    : llm = service ?? LocalLLMService();
+  LocalAIEngine([LocalLLMService? service]) : llm = service ?? LocalLLMService();
 
   final LocalLLMService llm;
 
-  Future<String> _run(String prompt) => llm.generate(prompt: prompt);
+  Future<String> _chat(
+    String user, {
+    String system = AIPromptTemplates.system,
+    int maxTokens = 700,
+    double temperature = 0.2,
+  }) {
+    return llm.generateChat(
+      system: system,
+      user: user,
+      maxTokens: maxTokens,
+      temperature: temperature,
+    );
+  }
 
   @override
-  Future<String> summarize(String input) =>
-      _run(AIPromptTemplates.summarize(input));
+  Future<String> summarize(String input) => _chat(AIPromptTemplates.summarize(input));
 
   @override
   Future<String> generateQuestions(String subject) =>
-      _run(AIPromptTemplates.generateQuestions(subject));
+      _chat(AIPromptTemplates.generateQuestions(subject), maxTokens: 900);
 
   @override
   Future<String> generateFlashcards(String subject) =>
-      _run(AIPromptTemplates.generateFlashcards(subject));
+      _chat(AIPromptTemplates.generateFlashcards(subject), maxTokens: 900);
 
   @override
   Future<String> explainMistake(String mistake) =>
-      _run(AIPromptTemplates.explainMistake(mistake));
+      _chat(AIPromptTemplates.explainMistake(mistake));
+
+  @override
+  Future<String> adaptDifficulty(String performanceSummary) =>
+      _chat(AIPromptTemplates.adaptDifficulty(performanceSummary));
 
   @override
   Future<String> answerFromCurriculum(String question, String context) =>
-      _run(AIPromptTemplates.curriculumAnswer(question, context));
+      _chat(
+        AIPromptTemplates.curriculumAnswer(question, context),
+        maxTokens: 900,
+        temperature: 0.12,
+      );
 
   @override
   Future<List<Map<String, dynamic>>> generateQuestionsStructured(
     String content,
   ) async {
-    final raw = await _run(AIPromptTemplates.structuredQuestions(content));
+    final raw = await _chat(
+      AIPromptTemplates.structuredQuestions(content),
+      maxTokens: 1100,
+      temperature: 0.05,
+    );
     return AIJsonParser.parseQuestions(raw);
   }
 
@@ -121,13 +144,16 @@ class LocalAIEngine implements AIEngine {
   Future<List<Map<String, dynamic>>> generateFlashcardsStructured(
     String content,
   ) async {
-    final raw = await _run(AIPromptTemplates.structuredFlashcards(content));
+    final raw = await _chat(
+      AIPromptTemplates.structuredFlashcards(content),
+      maxTokens: 900,
+      temperature: 0.05,
+    );
     return AIJsonParser.parseFlashcards(raw);
   }
 
   @override
-  Future<String> adaptDifficulty(String performanceSummary) =>
-      _run(AIPromptTemplates.adaptDifficulty(performanceSummary));
+  Future<void> stop() => llm.stop();
 }
 
 class AIJsonParser {
@@ -137,20 +163,27 @@ class AIJsonParser {
     if (value.startsWith(fence + fence + fence)) {
       final firstNewline = value.indexOf('\n');
       if (firstNewline >= 0) value = value.substring(firstNewline + 1);
-      if (value.endsWith(fence + fence + fence))
+      if (value.endsWith(fence + fence + fence)) {
         value = value.substring(0, value.length - 3);
+      }
     }
     final start = value.indexOf('[');
     final end = value.lastIndexOf(']');
-    if (start < 0 || end <= start)
+    if (start < 0 || end <= start) {
       throw const FormatException('النموذج لم يُرجع JSON صالحاً.');
-    return jsonDecode(value.substring(start, end + 1));
+    }
+    try {
+      return jsonDecode(value.substring(start, end + 1));
+    } on FormatException {
+      throw const FormatException('النموذج أعاد JSON غير صالح.');
+    }
   }
 
   static List<Map<String, dynamic>> parseQuestions(String raw) {
     final decoded = _decode(raw);
-    if (decoded is! List)
+    if (decoded is! List) {
       throw const FormatException('صيغة الأسئلة غير صحيحة.');
+    }
     final result = <Map<String, dynamic>>[];
     for (final item in decoded) {
       if (item is! Map) continue;
@@ -159,9 +192,9 @@ class AIJsonParser {
       if (q.isEmpty || a.isEmpty) continue;
       final options = item['options'] is List
           ? (item['options'] as List)
-                .map((e) => e.toString().trim())
-                .where((e) => e.isNotEmpty)
-                .toList()
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList()
           : <String>[];
       result.add({
         'question': q,
@@ -171,15 +204,17 @@ class AIJsonParser {
         'difficulty': _difficulty(item['difficulty']),
       });
     }
-    if (result.isEmpty)
+    if (result.isEmpty) {
       throw const FormatException('لم يتم العثور على أسئلة صالحة للحفظ.');
+    }
     return result;
   }
 
   static List<Map<String, dynamic>> parseFlashcards(String raw) {
     final decoded = _decode(raw);
-    if (decoded is! List)
+    if (decoded is! List) {
       throw const FormatException('صيغة البطاقات غير صحيحة.');
+    }
     final result = <Map<String, dynamic>>[];
     for (final item in decoded) {
       if (item is! Map) continue;
@@ -193,8 +228,9 @@ class AIJsonParser {
         'difficulty': _difficulty(item['difficulty']),
       });
     }
-    if (result.isEmpty)
+    if (result.isEmpty) {
       throw const FormatException('لم يتم العثور على بطاقات صالحة للحفظ.');
+    }
     return result;
   }
 
