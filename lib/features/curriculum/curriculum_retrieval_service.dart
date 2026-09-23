@@ -20,20 +20,46 @@ class CurriculumHit {
 
 class CurriculumRetrievalService {
   CurriculumRetrievalService(this.db);
+
   final AppDatabase db;
+
+  static const _stopWords = <String>{
+    'من',
+    'في',
+    'على',
+    'الى',
+    'إلى',
+    'عن',
+    'ما',
+    'ماذا',
+    'كيف',
+    'هل',
+    'هو',
+    'هي',
+    'هذا',
+    'هذه',
+    'ذلك',
+    'تلك',
+    'مع',
+    'ثم',
+    'او',
+    'أو',
+    'و',
+    'يا',
+  };
 
   Future<List<CurriculumHit>> search(
     String query, {
     int? subjectId,
     int? lessonId,
-    int limit = 6,
+    int limit = 8,
   }) async {
     final normalizedQuery = _normalize(query);
     if (normalizedQuery.isEmpty) return const [];
 
     final terms = normalizedQuery
         .split(' ')
-        .where((term) => term.length >= 2)
+        .where((term) => term.length >= 2 && !_stopWords.contains(term))
         .toSet()
         .toList();
 
@@ -61,12 +87,37 @@ class CurriculumRetrievalService {
       }
 
       final text = chunk.normalizedText;
+      final title = _normalize(document.title);
+      final tokenCount = terms.length;
+      var matched = 0;
       var score = 0;
-      if (text.contains(normalizedQuery)) score += 30;
+
+      if (text.contains(normalizedQuery)) score += 50;
+      if (title.contains(normalizedQuery)) score += 20;
+
       for (final term in terms) {
-        if (text.contains(term)) score += 3;
-        if (text.startsWith(term)) score += 1;
+        if (text.contains(term)) {
+          matched++;
+          score += 5;
+        }
+        if (title.contains(term)) score += 4;
+        if (text.startsWith(term)) score += 2;
       }
+
+      if (tokenCount > 0 && matched == tokenCount) {
+        score += 15;
+      }
+
+      if (subjectId != null &&
+          (chunk.subjectId == subjectId || document.subjectId == subjectId)) {
+        score += 12;
+      }
+
+      if (lessonId != null &&
+          (chunk.lessonId == lessonId || document.lessonId == lessonId)) {
+        score += 15;
+      }
+
       if (score == 0) continue;
 
       hits.add(
@@ -80,23 +131,32 @@ class CurriculumRetrievalService {
       );
     }
 
-    hits.sort((a, b) => b.score.compareTo(a.score));
+    hits.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      if (byScore != 0) return byScore;
+      return a.pageNumber.compareTo(b.pageNumber);
+    });
     return hits.take(limit).toList();
   }
 
   String buildContext(List<CurriculumHit> hits) {
-    return hits
+    final limited = hits.take(8).toList();
+    return limited
         .asMap()
         .entries
         .map((entry) {
           final index = entry.key + 1;
           final hit = entry.value;
-          return '[المصدر $index: ' +
+          return '[المصدر ' +
+              index.toString() +
+              ': ' +
               hit.title +
               '، الوثيقة ' +
               hit.documentId.toString() +
               '، الصفحة ' +
               hit.pageNumber.toString() +
+              ', درجة المطابقة ' +
+              hit.score.toString() +
               ']\n' +
               hit.content;
         })
