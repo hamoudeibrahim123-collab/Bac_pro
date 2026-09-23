@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,68 +8,197 @@ import 'questions_repository.dart';
 
 class QuestionsScreen extends ConsumerStatefulWidget {
   const QuestionsScreen({super.key});
+
   @override
   ConsumerState<QuestionsScreen> createState() => _QuestionsScreenState();
 }
 
 class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
   int _index = 0;
+  int? _selectedOption;
   bool _showAnswer = false;
+  bool _graded = false;
+  bool _mistakeSaved = false;
+
   void _next(int length) {
     if (length == 0) return;
     setState(() {
       _index = (_index + 1) % length;
+      _selectedOption = null;
       _showAnswer = false;
+      _graded = false;
+      _mistakeSaved = false;
     });
+  }
+
+  List<String> _options(dynamic raw) {
+    if (raw is! String || raw.trim().isEmpty) return const [];
+    try {
+      final value = jsonDecode(raw);
+      if (value is! List) return const [];
+      return value
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _saveMistake(Question q) async {
+    if (_mistakeSaved) return;
+    _mistakeSaved = true;
+    await ref.read(mistakesActionsProvider).add(
+          questionId: q.id,
+          subjectId: q.subjectId,
+          lessonId: q.lessonId,
+          category: 'question',
+          note: 'إجابة خاطئة: ' + q.question,
+        );
   }
 
   @override
   Widget build(BuildContext context) {
     final questions = ref.watch(questionsProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('بنك الأسئلة')),
       body: questions.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('تعذر تحميل الأسئلة: $e')),
+        error: (e, _) => Center(child: Text('تعذر تحميل الأسئلة: ' + e.toString())),
         data: (items) {
-          if (items.isEmpty)
+          if (items.isEmpty) {
             return const Center(
-              child: Text('البنك فارغ — ولّد أسئلة من الذكاء المحلي.'),
+              child: Text('البنك فارغ — ولّد أسئلة من المختبر الذكي.'),
             );
+          }
+
           final q = items[_index % items.length];
+          final options = _options(q.optionsJson);
+          final correctIndex = options.indexWhere(
+            (option) => option.trim() == q.answer.trim(),
+          );
+          final isCorrect =
+              _graded && _selectedOption != null && _selectedOption == correctIndex;
+
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
-              Text('سؤال ${(_index % items.length) + 1} من ${items.length}'),
-              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'سؤال ' +
+                          (_index % items.length + 1).toString() +
+                          ' من ' +
+                          items.length.toString(),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  Chip(label: Text('الصعوبة ' + q.difficulty.toString() + '/3')),
+                ],
+              ),
+              const SizedBox(height: 10),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(20),
                   child: Text(
                     q.question,
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.5,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text('الصعوبة: ${q.difficulty}/3'),
-              const SizedBox(height: 16),
-              if (_showAnswer)
+              const SizedBox(height: 12),
+              if (options.isNotEmpty) ...[
+                ...List.generate(
+                  options.length,
+                  (i) => Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: RadioListTile<int>(
+                      value: i,
+                      groupValue: _selectedOption,
+                      onChanged: _graded
+                          ? null
+                          : (value) {
+                              setState(() => _selectedOption = value);
+                            },
+                      title: Text(options[i]),
+                      secondary: _graded
+                          ? Icon(
+                              i == correctIndex
+                                  ? Icons.check_circle
+                                  : i == _selectedOption
+                                      ? Icons.cancel
+                                      : Icons.radio_button_unchecked,
+                              color: i == correctIndex
+                                  ? Colors.green
+                                  : i == _selectedOption
+                                      ? Theme.of(context).colorScheme.error
+                                      : null,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: _selectedOption == null || _graded
+                      ? null
+                      : () async {
+                          final correct = isCorrect;
+                          setState(() {
+                            _graded = true;
+                            _showAnswer = true;
+                          });
+                          if (!correct) await _saveMistake(q);
+                        },
+                  child: const Text('تحقق من الإجابة'),
+                ),
+              ] else ...[
+                FilledButton(
+                  onPressed: () => setState(() => _showAnswer = true),
+                  child: Text(
+                    _showAnswer ? 'الإجابة ظاهرة' : 'إظهار الإجابة',
+                  ),
+                ),
+                if (_showAnswer)
+                  _SelfAssessment(
+                    onCorrect: () => _next(items.length),
+                    onWrong: () async {
+                      await _saveMistake(q);
+                      if (!mounted) return;
+                      _next(items.length);
+                    },
+                  ),
+              ],
+              if (_showAnswer) ...[
+                const SizedBox(height: 12),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'الإجابة الصحيحة',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                        Text(
+                          _graded
+                              ? (isCorrect ? 'إجابة صحيحة ✅' : 'إجابة خاطئة')
+                              : 'الإجابة الصحيحة',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: _graded
+                                ? (isCorrect
+                                    ? Colors.green
+                                    : Theme.of(context).colorScheme.error)
+                                : null,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(q.answer),
                         if (q.explanation != null &&
                             q.explanation!.trim().isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           const Text(
                             'الشرح',
                             style: TextStyle(fontWeight: FontWeight.bold),
@@ -79,52 +210,54 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                     ),
                   ),
                 ),
-              FilledButton(
-                onPressed: () => setState(() => _showAnswer = true),
-                child: Text(_showAnswer ? 'الإجابة ظاهرة' : 'إظهار الإجابة'),
-              ),
-              if (_showAnswer)
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.close),
-                      label: const Text('أخطأت'),
-                      onPressed: () async {
-                        await ref
-                            .read(mistakesActionsProvider)
-                            .add(
-                              questionId: q.id,
-                              subjectId: q.subjectId,
-                              lessonId: q.lessonId,
-                              category: 'understanding',
-                              note: 'خطأ أثناء حل السؤال: ${q.question}',
-                            );
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('تم تسجيل الخطأ للمراجعة.'),
-                            ),
-                          );
-                          _next(items.length);
-                        }
-                      },
-                    ),
-                    FilledButton.icon(
-                      icon: const Icon(Icons.check),
-                      label: const Text('عرفتها'),
-                      onPressed: () => _next(items.length),
-                    ),
-                  ],
+                if (options.isNotEmpty)
+                  FilledButton.tonal(
+                    onPressed: () => _next(items.length),
+                    child: const Text('السؤال التالي'),
+                  ),
+              ] else if (options.isEmpty)
+                const SizedBox(height: 4),
+              if (options.isEmpty)
+                OutlinedButton(
+                  onPressed: () => _next(items.length),
+                  child: const Text('تخطي السؤال'),
                 ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => _next(items.length),
-                child: const Text('السؤال التالي'),
-              ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _SelfAssessment extends StatelessWidget {
+  const _SelfAssessment({
+    required this.onCorrect,
+    required this.onWrong,
+  });
+
+  final VoidCallback onCorrect;
+  final Future<void> Function() onWrong;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            icon: const Icon(Icons.close),
+            label: const Text('أخطأت'),
+            onPressed: onWrong,
+          ),
+          FilledButton.icon(
+            icon: const Icon(Icons.check),
+            label: const Text('عرفتها'),
+            onPressed: onCorrect,
+          ),
+        ],
       ),
     );
   }
