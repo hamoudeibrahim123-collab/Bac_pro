@@ -233,8 +233,11 @@ class LocalLLMService {
           repeatLastN: 128,
           penalizeNewline: false,
         )
-        .listen(
-          buffer.write,
+.listen(
+          (token) {
+            buffer.write(token);
+            onToken?.call(token);
+          },
           onError: (Object error, StackTrace stack) {
             if (!completer.isCompleted) {
               completer.completeError(error, stack);
