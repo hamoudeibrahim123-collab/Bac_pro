@@ -102,7 +102,8 @@ class LocalAIEngine implements AIEngine {
   }
 
   @override
-  Future<String> summarize(String input) => _chat(AIPromptTemplates.summarize(input));
+  Future<String> summarize(String input) =>
+      _chat(AIPromptTemplates.summarize(input));
 
   @override
   Future<String> generateQuestions(String subject) =>
