@@ -1,103 +1,402 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/services/ai/ai_engine_provider.dart';
 import '../../core/services/ai/web_search_service.dart';
-import '../../features/curriculum/curriculum_retrieval_service.dart';
 import '../../database/database_provider.dart';
+import '../curriculum/curriculum_retrieval_service.dart';
 
 class SmartTutorScreen extends ConsumerStatefulWidget {
   const SmartTutorScreen({super.key});
-  @override ConsumerState<SmartTutorScreen> createState() => _SmartTutorScreenState();
+
+  @override
+  ConsumerState<SmartTutorScreen> createState() => _SmartTutorScreenState();
 }
+
 class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
-  final q = TextEditingController();
-  String answer = '';
-  bool loading = false;
-  List<CurriculumHit> hits = [];
-  List<WebSearchResult> webSources = [];
-  final webSearch = WebSearchService();
-  Future<void> ask() async {
-    final text = q.text.trim();
-    if (text.isEmpty) return;
-    setState(() => loading = true);
+  final _q = TextEditingController();
+  final _scroll = ScrollController();
+
+  String _answer = '';
+  String _status = '';
+  bool _loading = false;
+  List<CurriculumHit> _localSources = const [];
+  List<WebSearchResult> _webSources = const [];
+
+  @override
+  void dispose() {
+    _q.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _ensureModel() async {
+    final llm = ref.read(localLLMServiceProvider);
+    if (llm.isLoaded) return true;
+
+    setState(() {
+      _loading = true;
+      _status = 'جاري تجهيز المعلّم المحلي...';
+    });
+
     try {
-      final retrieval = CurriculumRetrievalService(ref.read(databaseProvider));
-      final found = await retrieval.search(text);
-      if (found.isNotEmpty) {
-        final context = retrieval.buildContext(found);
-        final result = await ref.read(localAIEngineProvider).answerFromCurriculum(text, context);
-        if (mounted) {
-          setState(() {
-            answer = result;
-            hits = found;
-            webSources = const [];
-          });
-        }
-        return;
+      if (await llm.hasStoredModel()) {
+        await llm.loadStoredModel();
+        return llm.isLoaded;
       }
 
-      WebSearchResponse web;
-      try {
-        web = await webSearch.search(text);
-      } catch (_) {
-        if (mounted) {
-          setState(() {
-            answer = 'لم أجد الإجابة في ملفات المنهاج، والبحث الويب غير متاح حالياً. يمكنك الاستمرار باستخدام المنهاج المحلي دون إنترنت.';
-            hits = const [];
-            webSources = const [];
-          });
-        }
-        return;
-      }
-      if (web.results.isEmpty) {
-        if (mounted) {
-          setState(() {
-            answer = web.configured
-                ? 'لم أجد مصدراً موثوقاً مطابقاً للسؤال على الويب، لذلك لن أخمّن الإجابة.'
-                : 'لم أجد الإجابة في ملفات المنهاج، والبحث الويب الموثوق غير مهيأ على الخادم. لن أخمّن الإجابة.';
-            hits = const [];
-            webSources = const [];
-          });
-        }
-        return;
-      }
-
-      final webContext = web.results
-          .map((source) => '[مصدر: ${source.title} | ${source.url}] ${source.snippet}')
-          .join('\n\n');
-      final result = await ref.read(localAIEngineProvider).answerFromCurriculum(
-        text,
-        'المعلومات التالية من نتائج ويب موثوقة ومفلترة حسب قائمة المصادر المسموح بها. '
-        'استخدمها فقط، ولا تضف حقائق غير موجودة فيها. إذا كانت غير كافية فقل إن المعلومات غير كافية.\n\n$webContext',
+      await llm.downloadDefaultModel(
+        onProgress: (progress) {
+          if (!mounted) return;
+          setState(
+            () => _status =
+                'تنزيل نموذج المعلّم: ' +
+                (progress * 100).toStringAsFixed(0) +
+                '%',
+          );
+        },
       );
+      return llm.isLoaded;
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _answer =
+              'تعذر تجهيز الذكاء المحلي. افتح «المختبر الذكي» لاختيار نموذج GGUF يدوياً.\n\n' +
+              error.toString(),
+        );
+      }
+      return false;
+    } finally {
       if (mounted) {
         setState(() {
-          answer = result;
-          hits = const [];
-          webSources = web.results;
+          _loading = false;
+          if (_answer.isEmpty) _status = '';
         });
       }
-    } catch (e) {
-      if (mounted) setState(() => answer = 'تعذر تشغيل المعلم الذكي: ' + e.toString());
-    } finally {
-      if (mounted) setState(() => loading = false);
     }
   }
-  @override void dispose() { q.dispose(); webSearch.dispose(); super.dispose(); }
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('المعلم الذكي المحلي')), body: ListView(padding: const EdgeInsets.all(16), children: [
-    const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('يعتمد على نموذج GGUF المحلي، ويسترجع مصادر المنهاج المستوردة قبل الإجابة. إذا لم يكن النموذج محملاً سيظهر الخطأ الحقيقي بدلاً من إجابة وهمية.'))),
-    TextField(controller: q, minLines: 3, maxLines: 6, decoration: const InputDecoration(labelText: 'اكتب ما لم تفهمه')),
-    const SizedBox(height: 10),
-    FilledButton.icon(onPressed: loading ? null : ask, icon: const Icon(Icons.school), label: Text(loading ? 'جاري التفكير…' : 'اسأل المعلم')),
-    if (answer.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(answer))),
-    if (hits.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const Text('مصادر المنهاج المستخدمة', style: TextStyle(fontWeight: FontWeight.bold)), ...hits.map((h) => Text(h.title + ' • صفحة ' + h.pageNumber.toString()))]))),
-    if (webSources.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('مصادر الويب الموثوقة المستخدمة', style: TextStyle(fontWeight: FontWeight.bold)),
-      const SizedBox(height: 8),
-      ...webSources.map((s) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text('${s.title}\n${s.source}\n${s.url}', textDirection: TextDirection.ltr),
-      )),
-    ]))),
-  ]));
+
+  Future<void> ask() async {
+    final text = _q.text.trim();
+    if (text.isEmpty || _loading) return;
+    if (!await _ensureModel()) return;
+
+    setState(() {
+      _loading = true;
+      _status = 'جاري البحث في المنهاج...';
+      _answer = '';
+      _localSources = const [];
+      _webSources = const [];
+    });
+
+    try {
+      final retrieval = CurriculumRetrievalService(
+        ref.read(databaseProvider),
+      );
+      final found = await retrieval.search(text, limit: 8);
+
+      if (found.isNotEmpty) {
+        setState(
+          () => _status =
+              'وجدت ' +
+              found.length.toString() +
+              ' مصادر محلية. جاري الشرح...',
+        );
+        final result = await ref
+            .read(localAIEngineProvider)
+            .answerFromCurriculum(text, retrieval.buildContext(found));
+        if (!mounted) return;
+        setState(() {
+          _answer = result;
+          _localSources = found;
+        });
+      } else {
+        setState(
+          () => _status =
+              'لا توجد مطابقة محلية. جاري البحث في المصادر الموثوقة...',
+        );
+
+        final web = WebSearchService();
+        try {
+          final response = await web.search(text, count: 6);
+          if (response.results.isEmpty) {
+            setState(() {
+              _answer = response.configured
+                  ? 'لم أجد مصدراً موثوقاً كافياً للإجابة. لن أخمّن.'
+                  : 'لم أجد الإجابة محلياً، والبحث الويب غير مهيأ على الخادم.';
+            });
+          } else {
+            final context = response.results
+                .map(
+                  (source) =>
+                      '[' +
+                      source.title +
+                      '] ' +
+                      source.url +
+                      '\n' +
+                      source.snippet,
+                )
+                .join('\n\n');
+
+            setState(
+              () => _status =
+                  'وجدت مصادر موثوقة. جاري تركيب الإجابة التعليمية...',
+            );
+
+            final result = await ref
+                .read(localAIEngineProvider)
+                .answerFromCurriculum(
+                  text,
+                  'استخدم الأدلة التالية فقط من مصادر موثوقة مفلترة. إذا لم تكفِ، قل إن المعلومات غير كافية.\n\n' +
+                      context,
+                );
+
+            if (!mounted) return;
+            setState(() {
+              _answer = result;
+              _webSources = response.results;
+            });
+          }
+        } finally {
+          web.dispose();
+        }
+      }
+
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_scroll.hasClients) {
+            _scroll.animateTo(
+              _scroll.position.maxScrollExtent,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+            );
+          }
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _answer = 'حدث خطأ أثناء تشغيل المعلّم: ' + error.toString(),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _status = '';
+        });
+      }
+    }
+  }
+
+  Future<void> stop() async {
+    await ref.read(localAIEngineProvider).stop().catchError((_) {});
+    if (mounted) {
+      setState(() {
+        _loading = false;
+        _status = 'تم إيقاف التوليد.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final llm = ref.watch(localLLMServiceProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('المعلّم الذكي'),
+        actions: [
+          if (_loading)
+            IconButton(
+              onPressed: stop,
+              icon: const Icon(Icons.stop_circle_outlined),
+              tooltip: 'إيقاف',
+            ),
+        ],
+      ),
+      body: ListView(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    child: Icon(
+                      llm.isLoaded ? Icons.school : Icons.download_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          llm.isLoaded
+                              ? 'المعلّم جاهز'
+                              : 'سيتم تجهيز النموذج عند أول سؤال',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'المنهاج المحلي أولاً، ثم الويب الموثوق عند الحاجة، ثم شرح نهائي بالنموذج المحلي.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_status.isNotEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_status),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: llm.isDownloading && llm.downloadProgress > 0
+                          ? llm.downloadProgress
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _q,
+            minLines: 3,
+            maxLines: 7,
+            textDirection: TextDirection.rtl,
+            decoration: const InputDecoration(
+              labelText: 'اسأل المعلّم',
+              hintText: 'اشرح لي درساً أو قانوناً أو سؤالاً لم أفهمه...',
+              alignLabelWithHint: true,
+              prefixIcon: Icon(Icons.help_outline_rounded),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              ActionChip(
+                avatar: const Icon(Icons.lightbulb_outline, size: 18),
+                label: const Text('اشرح ببساطة'),
+                onPressed: _loading
+                    ? null
+                    : () => _q.text = 'اشرح لي هذا الموضوع ببساطة ثم أعطني مثالاً.',
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.rule, size: 18),
+                label: const Text('خطوات الحل'),
+                onPressed: _loading
+                    ? null
+                    : () => _q.text = 'أعطني خطوات الحل والقاعدة التي يجب تذكرها.',
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: _loading ? null : ask,
+            icon: const Icon(Icons.send_rounded),
+            label: const Text('اسأل المعلّم'),
+          ),
+          if (_answer.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: SelectableText(
+                  _answer,
+                  textDirection: TextDirection.rtl,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    height: 1.75,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (_localSources.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _SourcesCard(
+              title: 'مصادر المنهاج المستخدمة',
+              children: _localSources.map(
+                (source) => Text(
+                  source.title +
+                      ' • الصفحة ' +
+                      source.pageNumber.toString(),
+                ),
+              ),
+            ),
+          ],
+          if (_webSources.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _SourcesCard(
+              title: 'مصادر الويب الموثوقة المستخدمة',
+              children: _webSources.map(
+                (source) => Text(
+                  source.title +
+                      '\n' +
+                      source.source +
+                      '\n' +
+                      source.url,
+                  textDirection: TextDirection.ltr,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SourcesCard extends StatelessWidget {
+  const _SourcesCard({
+    required this.title,
+    required this.children,
+  });
+
+  final String title;
+  final Iterable<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            ...children.map(
+              (child) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: child,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
