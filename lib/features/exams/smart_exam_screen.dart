@@ -30,6 +30,9 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
   bool finished = false;
   int? attemptId;
   DateTime? startedAt;
+  Timer? _timer;
+  Duration _remaining = const Duration(minutes: 30);
+  static const examDuration = Duration(minutes: 30);
   final Set<int> answered = <int>{};
 
   List<String> _options(Question q) {
@@ -121,6 +124,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       attemptId = id;
       startedAt = DateTime.now();
     });
+    _startTimer();
   }
 
   Future<void> _submitAnswer(Question q, bool isCorrect) async {
@@ -156,9 +160,11 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     }
   }
 
-  Future<void> _finish() async {
+  Future<void> _finish({bool timeout = false}) async {
     if (finished || selected.isEmpty) return;
     finished = true;
+    _timer?.cancel();
+    _timer = null;
 
     final elapsed =
         DateTime.now().difference(startedAt ?? DateTime.now()).inSeconds;
@@ -176,7 +182,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        title: const Text('نتيجة الامتحان الذكي'),
+        title: Text(timeout ? 'انتهى وقت الامتحان' : 'نتيجة الامتحان الذكي'),
         content: Text(
           'النتيجة: ' +
               correct.toString() +
@@ -205,6 +211,38 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         finished = false;
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _remaining = examDuration;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final started = startedAt;
+      if (started == null || finished) return;
+      final elapsed = DateTime.now().difference(started);
+      final remaining = examDuration - elapsed;
+      if (remaining <= Duration.zero) {
+        _timer?.cancel();
+        _timer = null;
+        setState(() => _remaining = Duration.zero);
+        _finish(timeout: true);
+        return;
+      }
+      if (mounted) setState(() => _remaining = remaining);
+    });
+  }
+
+  String get _remainingLabel {
+    final minutes = _remaining.inMinutes;
+    final seconds = _remaining.inSeconds % 60;
+    return minutes.toString().padLeft(2, '0') + ':' +
+        seconds.toString().padLeft(2, '0');
   }
 
   @override
@@ -273,8 +311,19 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
                           selected.length.toString(),
                     ),
                   ),
-                  Chip(label: Text('الصحيح $correct')),
+                  Chip(
+                    avatar: const Icon(Icons.timer_outlined, size: 18),
+                    label: Text(_remainingLabel),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  'الصحيح حتى الآن: $correct',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
               const SizedBox(height: 8),
               LinearProgressIndicator(
