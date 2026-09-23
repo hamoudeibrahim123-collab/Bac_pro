@@ -158,7 +158,13 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       final context = retrieval.buildContext(hits);
       final answer = await ref
           .read(localAIEngineProvider)
-          .answerFromCurriculum(question, context);
+          .answerFromCurriculum(
+            question,
+            context,
+            onToken: (token) {
+              if (mounted) setState(() => _output += token);
+            },
+          );
 
       if (!mounted) return;
       setState(() {
@@ -178,7 +184,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     }
   }
 
-  Future<void> _run(Future<String> Function(String) action) async {
+  Future<void> _run(
+    Future<String> Function(
+      String input, {
+      void Function(String token)? onToken,
+    }) action,
+  ) async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
     if (!await _ensureModel()) return;
@@ -191,7 +202,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     });
 
     try {
-      final result = await action(input);
+      final result = await action(
+        input,
+        onToken: (token) {
+          if (mounted) setState(() => _output += token);
+        },
+      );
       if (!mounted) return;
       setState(() => _output = result);
     } catch (error) {
