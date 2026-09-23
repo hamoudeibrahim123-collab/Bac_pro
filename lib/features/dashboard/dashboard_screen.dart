@@ -33,8 +33,9 @@ class DashboardScreen extends ConsumerWidget {
             tooltip: 'الذكاء الاصطناعي',
           ),
           IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_none),
+            onPressed: () => context.push(AppRoutes.settings),
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'الإعدادات',
           ),
         ],
       ),
