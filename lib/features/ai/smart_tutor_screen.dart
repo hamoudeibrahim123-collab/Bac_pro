@@ -44,7 +44,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
         return llm.isLoaded;
       }
 
-      await llm.downloadDefaultModel(
+      await llm.downloadRecommendedModel(
         onProgress: (progress) {
           if (!mounted) return;
           setState(
