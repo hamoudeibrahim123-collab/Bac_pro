@@ -104,7 +104,13 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
         );
         final result = await ref
             .read(localAIEngineProvider)
-            .answerFromCurriculum(text, retrieval.buildContext(found));
+            .answerFromCurriculum(
+              text,
+              retrieval.buildContext(found),
+              onToken: (token) {
+                if (mounted) setState(() => _answer += token);
+              },
+            );
         if (!mounted) return;
         setState(() {
           _answer = result;
@@ -149,6 +155,9 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                   text,
                   'استخدم الأدلة التالية فقط من مصادر موثوقة مفلترة. إذا لم تكفِ، قل إن المعلومات غير كافية.\n\n' +
                       context,
+                  onToken: (token) {
+                    if (mounted) setState(() => _answer += token);
+                  },
                 );
 
             if (!mounted) return;
