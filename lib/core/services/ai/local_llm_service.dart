@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:convert/convert.dart';
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
@@ -84,7 +85,7 @@ class LocalLLMService {
     LocalAIModelSpec model = strongModel,
   ]) async {
     final file = File(await _storedPath(model));
-    return file.exists() && await file.length() > 100 * 1024 * 1024;
+    return await file.exists() && await file.length() > 100 * 1024 * 1024;
   }
 
   Future<bool> loadStoredModel([
@@ -116,16 +117,15 @@ class LocalLLMService {
 
 
   Future<String> pickModel({void Function(double progress)? onProgress}) async {
-    final picked = await FilePicker.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['gguf'],
-      withData: false,
     );
-    if (picked == null || picked.files.isEmpty) {
+    if (picked == null) {
       throw StateError('لم يتم اختيار ملف نموذج.');
     }
 
-    final sourcePath = picked.files.single.path;
+    final sourcePath = picked.path;
     if (sourcePath == null) {
       throw StateError('تعذر الوصول إلى مسار ملف النموذج على الجهاز.');
     }
