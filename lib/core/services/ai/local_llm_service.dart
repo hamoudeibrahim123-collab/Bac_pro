@@ -17,7 +17,7 @@ class LocalLLMService {
       '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e';
 
   final LlamaController _controller = LlamaController();
-  final http.Client _client = http.Client();
+  final http.Client _client;
 
   bool _loaded = false;
   bool _downloading = false;
@@ -35,8 +35,7 @@ class LocalLLMService {
   }
 
   Future<bool> hasStoredModel() async {
-    final path = await _storedPath();
-    final file = File(path);
+    final file = File(await _storedPath());
     return file.exists() && await file.length() > 100 * 1024 * 1024;
   }
 
@@ -51,6 +50,7 @@ class LocalLLMService {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['gguf'],
+      withData: false,
     );
     if (picked == null || picked.files.isEmpty) {
       throw StateError('لم يتم اختيار ملف نموذج.');
@@ -64,16 +64,18 @@ class LocalLLMService {
       final source = File(sourcePath);
       final total = await source.length();
       var copied = 0;
-      await target.writeAsBytes(const <int>[], flush: true);
-      await for (final chunk in source.openRead()) {
-        await target.writeAsBytes(chunk, mode: FileMode.append);
-        copied += chunk.length;
-        onProgress?.call(total == 0 ? 0 : copied / total);
+      final sink = target.openWrite();
+      try {
+        await for (final chunk in source.openRead()) {
+          sink.add(chunk);
+          copied += chunk.length;
+          onProgress?.call(total == 0 ? 0 : copied / total);
+        }
+      } finally {
+        await sink.close();
       }
     } else {
-      final bytes = await picked.files.single.readAsBytes();
-      await target.writeAsBytes(bytes, flush: true);
-      onProgress?.call(1);
+      throw StateError('تعذر الوصول إلى مسار ملف النموذج على الجهاز.');
     }
 
     await loadModel(target.path);
@@ -83,7 +85,10 @@ class LocalLLMService {
   Future<String> downloadDefaultModel({
     void Function(double progress)? onProgress,
   }) async {
-    if (_downloading) throw StateError('تنزيل النموذج جارٍ بالفعل.');
+    if (_downloading) {
+      throw StateError('تنزيل النموذج جارٍ بالفعل.');
+    }
+
     final target = File(await _storedPath());
     final temp = File(target.path + '.part');
     await target.parent.create(recursive: true);
@@ -91,15 +96,21 @@ class LocalLLMService {
     _downloading = true;
     _downloadProgress = 0;
     onProgress?.call(0);
+
     try {
       var existing = await temp.exists() ? await temp.length() : 0;
-      final request = http.Request('GET', Uri.parse(defaultModelUrl));
-      request.headers['Accept'] = 'application/octet-stream';
-      if (existing > 0) request.headers['Range'] = 'bytes=' + existing.toString() + '-';
+      final request = http.Request('GET', Uri.parse(defaultModelUrl))
+        ..headers['Accept'] = 'application/octet-stream';
+
+      if (existing > 0) {
+        request.headers['Range'] = 'bytes=' + existing.toString() + '-';
+      }
 
       final response = await _client.send(request);
       if (response.statusCode != 200 && response.statusCode != 206) {
-        throw HttpException('فشل تنزيل النموذج (' + response.statusCode.toString() + ').');
+        throw HttpException(
+          'فشل تنزيل النموذج (' + response.statusCode.toString() + ').',
+        );
       }
 
       if (existing > 0 && response.statusCode == 200) {
@@ -107,28 +118,41 @@ class LocalLLMService {
         await temp.writeAsBytes(const <int>[], flush: true);
       }
 
-      final contentLength = response.contentLength ?? 0;
-      final total = existing + contentLength;
+      final contentLength = response.contentLength;
+      final total = contentLength > 0 ? existing + contentLength : 0;
+      var received = existing;
       final sink = temp.openWrite(
         mode: existing > 0 ? FileMode.append : FileMode.write,
       );
-      await response.stream.forEach(sink.add);
-      await sink.close();
 
-      final received = await temp.length();
-      if (total > 0) {
-        _downloadProgress = (received / total).clamp(0, 1).toDouble();
-        onProgress?.call(_downloadProgress);
+      try {
+        await for (final chunk in response.stream) {
+          sink.add(chunk);
+          received += chunk.length;
+          if (total > 0) {
+            _downloadProgress =
+                (received / total).clamp(0, 1).toDouble();
+            onProgress?.call(_downloadProgress);
+          }
+        }
+      } finally {
+        await sink.close();
+      }
+
+      if (total > 0 && received < total) {
+        throw StateError('اكتمل الاتصال قبل اكتمال ملف النموذج.');
       }
 
       final digest = await _sha256(temp);
       if (digest != defaultModelSha256) {
         await temp.delete().catchError((_) {});
-        throw StateError('تم تنزيل ملف نموذج غير مطابق للتحقق الأمني.');
+        throw StateError('فشل التحقق من سلامة نموذج الذكاء.');
       }
+
       if (await target.exists()) await target.delete();
       await temp.rename(target.path);
       await loadModel(target.path);
+      _downloadProgress = 1;
       onProgress?.call(1);
       return target.path;
     } finally {
@@ -151,25 +175,28 @@ class LocalLLMService {
     if (!await file.exists()) {
       throw StateError('ملف نموذج الذكاء الاصطناعي غير موجود.');
     }
+
     final bytes = await file.length();
     if (bytes < 100 * 1024 * 1024) {
       throw StateError('ملف GGUF صغير أو غير مكتمل.');
     }
 
     if (_loaded) {
-      await _controller.stop();
+      await _controller.stop().catchError((_) {});
       await _controller.dispose();
       _loaded = false;
     }
 
     final gpu = await _controller.detectGpu();
     final lowMemory = gpu.freeRamBytes < 3 * 1024 * 1024 * 1024;
+
     await _controller.loadModel(
       modelPath: path,
       threads: lowMemory ? 2 : 4,
       contextSize: lowMemory ? 2048 : 4096,
       gpuLayers: lowMemory ? 0 : gpu.recommendedGpuLayers,
     );
+
     _modelPath = path;
     _loaded = true;
   }
@@ -181,7 +208,9 @@ class LocalLLMService {
     double temperature = 0.2,
   }) async {
     if (!_loaded) {
-      throw StateError('نموذج الذكاء غير جاهز. استخدم «تجهيز النموذج» أولاً.');
+      throw StateError(
+        'نموذج الذكاء غير جاهز. اضغط «تجهيز النموذج» أولاً.',
+      );
     }
 
     final buffer = StringBuffer();
@@ -207,7 +236,9 @@ class LocalLLMService {
         .listen(
           buffer.write,
           onError: (Object error, StackTrace stack) {
-            if (!completer.isCompleted) completer.completeError(error, stack);
+            if (!completer.isCompleted) {
+              completer.completeError(error, stack);
+            }
           },
           onDone: () {
             if (!completer.isCompleted) completer.complete();
@@ -230,12 +261,14 @@ class LocalLLMService {
     required String prompt,
     int maxTokens = 700,
     double temperature = 0.2,
-  }) => generateChat(
-        system: 'أنت مساعد دراسة دقيق. أجب بالعربية ولا تخمّن.',
-        user: prompt,
-        maxTokens: maxTokens,
-        temperature: temperature,
-      );
+  }) {
+    return generateChat(
+      system: 'أنت مساعد دراسة دقيق. أجب بالعربية ولا تخمّن.',
+      user: prompt,
+      maxTokens: maxTokens,
+      temperature: temperature,
+    );
+  }
 
   Future<void> stop() => _controller.stop();
 
