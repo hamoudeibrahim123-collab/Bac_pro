@@ -96,6 +96,25 @@ class LocalLLMService {
     return true;
   }
 
+  Future<bool> loadAnyStoredModel() async {
+    if (await hasStoredModel(strongModel)) {
+      await loadStoredModel(strongModel);
+      return true;
+    }
+    if (await hasStoredModel(compactModel)) {
+      await loadStoredModel(compactModel);
+      return true;
+    }
+    final directory = await getApplicationDocumentsDirectory();
+    final custom = File(directory.path + '/custom-model.gguf');
+    if (await custom.exists() && await custom.length() > 100 * 1024 * 1024) {
+      await loadModel(custom.path);
+      return true;
+    }
+    return false;
+  }
+
+
   Future<String> pickModel({void Function(double progress)? onProgress}) async {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -320,7 +339,7 @@ class LocalLLMService {
 
     try {
       await completer.future;
-      final result = buffer.toString().trim();
+      final result = _cleanOutput(buffer.toString());
       if (result.isEmpty) {
         throw StateError('النموذج أنهى التوليد دون نص.');
       }
@@ -328,6 +347,15 @@ class LocalLLMService {
     } finally {
       await subscription.cancel();
     }
+  }
+
+  String _cleanOutput(String raw) {
+    var value = raw
+        .replaceAll(RegExp(r'<think>[\\s\\S]*?</think>', multiLine: true), '')
+        .replaceAll('<|im_end|>', '')
+        .replaceAll('<|endoftext|>', '')
+        .trim();
+    return value;
   }
 
   Future<String> generate({
