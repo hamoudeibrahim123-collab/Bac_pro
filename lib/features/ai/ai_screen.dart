@@ -42,8 +42,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     });
 
     try {
-      if (await llm.hasStoredModel()) {
-        await llm.loadStoredModel();
+      if (await llm.loadAnyStoredModel()) {
         return llm.isLoaded;
       }
 
@@ -86,7 +85,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     });
 
     try {
-      final loaded = await llm.loadStoredModel();
+      final loaded = await llm.loadAnyStoredModel();
       if (!mounted) return;
       setState(() {
         _status = loaded
@@ -96,6 +95,33 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _status = 'فشل تحميل النموذج: ' + error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _downloadCompact() async {
+    final llm = ref.read(localLLMServiceProvider);
+    setState(() {
+      _busy = true;
+      _status = 'جاري تنزيل النموذج الخفيف...';
+      _output = '';
+    });
+    try {
+      await llm.downloadCompactModel(
+        onProgress: (progress) {
+          if (!mounted) return;
+          setState(() {
+            _status =
+                'تنزيل النموذج الخفيف: ' +
+                (progress * 100).toStringAsFixed(0) +
+                '%';
+          });
+        },
+      );
+      if (mounted) setState(() => _status = 'تم تجهيز النموذج الخفيف.');
+    } catch (error) {
+      if (mounted) setState(() => _output = 'فشل تجهيز النموذج الخفيف: ' + error.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -416,6 +442,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                       onPressed: _busy ? null : _ensureModel,
                       icon: const Icon(Icons.download_rounded),
                       label: const Text('تجهيز النموذج المجاني'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _downloadCompact,
+                      icon: const Icon(Icons.speed_rounded),
+                      label: const Text('تنزيل النموذج الخفيف'),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
