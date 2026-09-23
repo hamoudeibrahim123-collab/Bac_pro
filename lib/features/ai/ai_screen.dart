@@ -8,7 +8,7 @@ import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../database/database_repositories.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
-import '../subjects/subjects_screen.dart';
+import '../subjects/subjects_screen.dart' as subjects_ui;
 
 class AIScreen extends ConsumerStatefulWidget {
   const AIScreen({super.key});
@@ -365,7 +365,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   Widget build(BuildContext context) {
     final llm = ref.watch(localLLMServiceProvider);
     final engine = ref.watch(localAIEngineProvider);
-    final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
+    final subjects = ref.watch(subjects_ui.subjectsProvider).value ?? const <Subject>[];
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
