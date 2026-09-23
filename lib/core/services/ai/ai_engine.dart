@@ -95,9 +95,10 @@ class LocalAIEngine implements AIEngine {
     double temperature = 0.2,
     void Function(String token)? onToken,
   }) {
+    final userPrompt = '$user\n\n/no_think';
     return llm.generateChat(
       system: system,
-      user: user,
+      user: userPrompt,
       maxTokens: maxTokens,
       temperature: temperature,
       onToken: onToken,
