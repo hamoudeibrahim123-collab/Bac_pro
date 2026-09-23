@@ -239,7 +239,11 @@ class LocalLLMService {
 
       final digest = await _sha256(temp);
       if (digest != model.sha256) {
-        await temp.delete().catchError((_) {});
+        try {
+          await temp.delete();
+        } catch (_) {
+          // Temporary partial download can already be gone.
+        }
         throw StateError('فشل التحقق من سلامة نموذج الذكاء.');
       }
 
