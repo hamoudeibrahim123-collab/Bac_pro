@@ -351,7 +351,7 @@ class LocalLLMService {
 
   String _cleanOutput(String raw) {
     var value = raw
-        .replaceAll(RegExp(r'<think>[\\s\\S]*?</think>', multiLine: true), '')
+        .replaceAll(RegExp(r'<think>[\s\S]*?</think>', multiLine: true), '')
         .replaceAll('<|im_end|>', '')
         .replaceAll('<|endoftext|>', '')
         .trim();
