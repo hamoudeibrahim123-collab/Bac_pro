@@ -40,8 +40,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
     });
 
     try {
-      if (await llm.hasStoredModel()) {
-        await llm.loadStoredModel();
+      if (await llm.loadAnyStoredModel()) {
         return llm.isLoaded;
       }
 
