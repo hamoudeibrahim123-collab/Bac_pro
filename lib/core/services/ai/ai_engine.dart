@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'local_llm_service.dart';
 
 abstract class AIEngine {
-  Future<String> summarize(String input);
-  Future<String> generateQuestions(String subject);
-  Future<String> generateFlashcards(String subject);
-  Future<String> explainMistake(String mistake);
-  Future<String> adaptDifficulty(String performanceSummary);
-  Future<String> answerFromCurriculum(String question, String context);
+  Future<String> summarize(String input, {void Function(String token)? onToken});
+  Future<String> generateQuestions(String subject, {void Function(String token)? onToken});
+  Future<String> generateFlashcards(String subject, {void Function(String token)? onToken});
+  Future<String> explainMistake(String mistake, {void Function(String token)? onToken});
+  Future<String> adaptDifficulty(String performanceSummary, {void Function(String token)? onToken});
+  Future<String> answerFromCurriculum(String question, String context, {void Function(String token)? onToken});
   Future<List<Map<String, dynamic>>> generateQuestionsStructured(String content);
   Future<List<Map<String, dynamic>>> generateFlashcardsStructured(String content);
   Future<void> stop();
@@ -92,41 +92,48 @@ class LocalAIEngine implements AIEngine {
     String system = AIPromptTemplates.system,
     int maxTokens = 700,
     double temperature = 0.2,
+    void Function(String token)? onToken,
   }) {
     return llm.generateChat(
       system: system,
       user: user,
       maxTokens: maxTokens,
       temperature: temperature,
+      onToken: onToken,
     );
   }
 
   @override
-  Future<String> summarize(String input) =>
-      _chat(AIPromptTemplates.summarize(input));
+  Future<String> summarize(String input, {void Function(String token)? onToken}) =>
+      _chat(AIPromptTemplates.summarize(input), onToken: onToken);
 
   @override
-  Future<String> generateQuestions(String subject) =>
-      _chat(AIPromptTemplates.generateQuestions(subject), maxTokens: 900);
+  Future<String> generateQuestions(String subject, {void Function(String token)? onToken}) =>
+      _chat(AIPromptTemplates.generateQuestions(subject), maxTokens: 900, onToken: onToken);
 
   @override
-  Future<String> generateFlashcards(String subject) =>
-      _chat(AIPromptTemplates.generateFlashcards(subject), maxTokens: 900);
+  Future<String> generateFlashcards(String subject, {void Function(String token)? onToken}) =>
+      _chat(AIPromptTemplates.generateFlashcards(subject), maxTokens: 900, onToken: onToken);
 
   @override
-  Future<String> explainMistake(String mistake) =>
-      _chat(AIPromptTemplates.explainMistake(mistake));
+  Future<String> explainMistake(String mistake, {void Function(String token)? onToken}) =>
+      _chat(AIPromptTemplates.explainMistake(mistake), onToken: onToken);
 
   @override
-  Future<String> adaptDifficulty(String performanceSummary) =>
-      _chat(AIPromptTemplates.adaptDifficulty(performanceSummary));
+  Future<String> adaptDifficulty(String performanceSummary, {void Function(String token)? onToken}) =>
+      _chat(AIPromptTemplates.adaptDifficulty(performanceSummary), onToken: onToken);
 
   @override
-  Future<String> answerFromCurriculum(String question, String context) =>
+  Future<String> answerFromCurriculum(
+    String question,
+    String context, {
+    void Function(String token)? onToken,
+  }) =>
       _chat(
         AIPromptTemplates.curriculumAnswer(question, context),
         maxTokens: 900,
         temperature: 0.12,
+        onToken: onToken,
       );
 
   @override
