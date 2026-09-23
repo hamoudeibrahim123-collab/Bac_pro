@@ -118,7 +118,7 @@ class CurriculumRetrievalService {
         score += 15;
       }
 
-      if (score == 0) continue;
+      if (score < 10) continue;
 
       hits.add(
         CurriculumHit(
