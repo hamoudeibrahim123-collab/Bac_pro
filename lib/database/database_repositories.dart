@@ -247,6 +247,7 @@ class DatabaseActions {
             lessonId: Value(lessonId),
             explanation: Value(explanation),
             source: Value(source),
+            optionsJson: Value(optionsJson),
             difficulty: Value(difficulty),
           ),
         );
