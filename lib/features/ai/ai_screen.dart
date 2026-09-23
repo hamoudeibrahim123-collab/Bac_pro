@@ -8,6 +8,7 @@ import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../database/database_repositories.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
+import '../subjects/subjects_screen.dart';
 
 class AIScreen extends ConsumerStatefulWidget {
   const AIScreen({super.key});
@@ -19,6 +20,7 @@ class AIScreen extends ConsumerStatefulWidget {
 class _AIScreenState extends ConsumerState<AIScreen> {
   final _input = TextEditingController();
   String _output = '';
+  String _status = '';
   bool _busy = false;
   int? _subjectId;
   List<CurriculumHit> _sources = const [];
@@ -29,67 +31,135 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     super.dispose();
   }
 
-  Future<void> _restoreModel() async {
+  Future<bool> _ensureModel() async {
+    final llm = ref.read(localLLMServiceProvider);
+    if (llm.isLoaded) return true;
+
+    setState(() {
+      _busy = true;
+      _status = 'جاري تجهيز نموذج الذكاء المحلي...';
+      _output = '';
+    });
+
     try {
-      final loaded = await ref.read(localLLMServiceProvider).loadStoredModel();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            loaded
-                ? 'تمت استعادة النموذج المحلي.'
-                : 'لا يوجد نموذج محفوظ على الجهاز.',
-          ),
-        ),
+      if (await llm.hasStoredModel()) {
+        await llm.loadStoredModel();
+        return llm.isLoaded;
+      }
+
+      await llm.downloadDefaultModel(
+        onProgress: (progress) {
+          if (!mounted) return;
+          setState(() {
+            _status =
+                'جاري تنزيل النموذج المجاني: ' +
+                (progress * 100).toStringAsFixed(0) +
+                '%';
+          });
+        },
       );
-      setState(() {});
+      return llm.isLoaded;
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _output =
+              'تعذر تجهيز النموذج. يمكنك إعادة المحاولة أو اختيار ملف GGUF متوافق من هاتفك.\n\n' +
+              error.toString();
+        });
+      }
+      return false;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          if (_output.isEmpty) _status = '';
+        });
+      }
+    }
+  }
+
+  Future<void> _restoreModel() async {
+    final llm = ref.read(localLLMServiceProvider);
+    setState(() {
+      _busy = true;
+      _status = 'جاري فتح النموذج المحفوظ...';
+    });
+
+    try {
+      final loaded = await llm.loadStoredModel();
+      if (!mounted) return;
+      setState(() {
+        _status = loaded
+            ? 'النموذج جاهز. يمكنك البدء.'
+            : 'لا يوجد نموذج محفوظ. استخدم «تجهيز النموذج».';
+      });
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('فشل استعادة النموذج: $error')));
+      setState(() => _status = 'فشل تحميل النموذج: ' + error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _pickModel() async {
+    final llm = ref.read(localLLMServiceProvider);
+    setState(() {
+      _busy = true;
+      _status = 'جاري نسخ النموذج وفحصه...';
+      _output = '';
+    });
+
     try {
-      final path = await ref.read(localLLMServiceProvider).pickModel();
-      if (!mounted || path == null) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم تحميل نموذج الذكاء الاصطناعي محلياً.'),
-        ),
+      await llm.pickModel(
+        onProgress: (progress) {
+          if (!mounted) return;
+          setState(() {
+            _status =
+                'جاري تجهيز ملف GGUF: ' +
+                (progress * 100).toStringAsFixed(0) +
+                '%';
+          });
+        },
       );
-      setState(() {});
+      if (!mounted) return;
+      setState(() => _status = 'تم تجهيز النموذج بنجاح.');
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('فشل تحميل النموذج: $error')));
+      setState(() => _output = 'تعذر اختيار النموذج: ' + error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _askCurriculum() async {
     final question = _input.text.trim();
     if (question.isEmpty) return;
+    if (!await _ensureModel()) return;
+
     setState(() {
       _busy = true;
+      _status = 'جاري البحث في المنهاج ثم توليد الإجابة...';
       _output = '';
       _sources = const [];
     });
+
     try {
-      final hits = await CurriculumRetrievalService(ref.read(databaseProvider))
-          .search(question, subjectId: _subjectId);
+      final retrieval = CurriculumRetrievalService(ref.read(databaseProvider));
+      final hits = await retrieval.search(question, subjectId: _subjectId);
+
       if (hits.isEmpty) {
-        if (!mounted) return;
         setState(() {
-          _output = 'لم أجد مقتطفات مطابقة في المصادر المستوردة. أضف المنهاج أولاً أو جرّب صياغة السؤال بكلمات موجودة في الدرس.';
+          _output =
+              'لا توجد مقتطفات مطابقة في المنهاج المحلي. انتقل إلى «المعلّم الذكي» للبحث في المصادر الموثوقة على الويب عند توفر الخادم.';
         });
         return;
       }
-      final context = CurriculumRetrievalService(ref.read(databaseProvider))
-          .buildContext(hits);
+
+      final context = retrieval.buildContext(hits);
       final answer = await ref
           .read(localAIEngineProvider)
           .answerFromCurriculum(question, context);
+
       if (!mounted) return;
       setState(() {
         _output = answer;
@@ -97,80 +167,129 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() => _output = 'تعذر الإجابة من المنهاج: $error');
+      setState(() => _output = 'تعذر الإجابة من المنهاج: ' + error.toString());
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _status = '';
+        });
+      }
     }
   }
 
   Future<void> _run(Future<String> Function(String) action) async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
+    if (!await _ensureModel()) return;
+
     setState(() {
       _busy = true;
+      _status = 'جاري التوليد محلياً...';
       _output = '';
+      _sources = const [];
     });
+
     try {
       final result = await action(input);
       if (!mounted) return;
       setState(() => _output = result);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _output = 'تعذر تشغيل الذكاء الاصطناعي: $error');
+      setState(() => _output = 'تعذر تشغيل الذكاء الاصطناعي: ' + error.toString());
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _status = '';
+        });
+      }
+    }
+  }
+
+  Future<void> _stop() async {
+    try {
+      await ref.read(localAIEngineProvider).stop();
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _status = 'تم إيقاف التوليد.';
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _status = 'تعذر إيقاف التوليد: ' + error.toString());
     }
   }
 
   Future<void> _generateAndSaveQuestions() async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
+    if (!await _ensureModel()) return;
+
     setState(() {
       _busy = true;
+      _status = 'جاري توليد بنك الأسئلة...';
       _output = '';
+      _sources = const [];
     });
+
     try {
       final items = await ref
           .read(localAIEngineProvider)
           .generateQuestionsStructured(input);
-      var saved = 0;
       final actions = ref.read(databaseActionsProvider);
+      var saved = 0;
+
       for (final item in items) {
         await actions.addQuestion(
           question: item['question'] as String,
           answer: item['answer'] as String,
           subjectId: _subjectId,
           explanation: item['explanation'] as String?,
-          source: 'AI محلي',
+          source: 'AI محلي • مولّد من المحتوى المدخل',
           optionsJson: jsonEncode(item['options']),
           difficulty: item['difficulty'] as int,
         );
         saved++;
       }
-      if (mounted)
-        setState(
-          () => _output = 'تم توليد وحفظ $saved أسئلة حقيقية في بنك الأسئلة.',
-        );
+
+      if (!mounted) return;
+      setState(() {
+        _output = saved == 0
+            ? 'النموذج لم يجد مادة كافية لتوليد أسئلة موثوقة.'
+            : 'تم حفظ ' + saved.toString() + ' أسئلة حقيقية في بنك الأسئلة.';
+      });
     } catch (error) {
-      if (mounted) setState(() => _output = 'لم يتم حفظ أي سؤال: $error');
+      if (mounted) setState(() => _output = 'لم يتم حفظ أي سؤال: ' + error.toString());
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _status = '';
+        });
+      }
     }
   }
 
   Future<void> _generateAndSaveFlashcards() async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
+    if (!await _ensureModel()) return;
+
     setState(() {
       _busy = true;
+      _status = 'جاري توليد بطاقات المراجعة...';
       _output = '';
+      _sources = const [];
     });
+
     try {
       final items = await ref
           .read(localAIEngineProvider)
           .generateFlashcardsStructured(input);
-      var saved = 0;
       final actions = ref.read(databaseActionsProvider);
+      var saved = 0;
+
       for (final item in items) {
         await actions.addFlashcard(
           front: item['front'] as String,
@@ -181,12 +300,22 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         );
         saved++;
       }
-      if (mounted)
-        setState(() => _output = 'تم توليد وحفظ $saved بطاقات مراجعة حقيقية.');
+
+      if (!mounted) return;
+      setState(() {
+        _output = saved == 0
+            ? 'النموذج لم يجد مادة كافية لتوليد بطاقات موثوقة.'
+            : 'تم حفظ ' + saved.toString() + ' بطاقات مراجعة حقيقية.';
+      });
     } catch (error) {
-      if (mounted) setState(() => _output = 'لم يتم حفظ أي بطاقة: $error');
+      if (mounted) setState(() => _output = 'لم يتم حفظ أي بطاقة: ' + error.toString());
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _status = '';
+        });
+      }
     }
   }
 
@@ -195,64 +324,132 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     final llm = ref.watch(localLLMServiceProvider);
     final engine = ref.watch(localAIEngineProvider);
     final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الذكاء الاصطناعي المحلي'),
+        title: const Text('المختبر الذكي'),
         actions: [
+          if (_busy)
+            IconButton(
+              onPressed: _stop,
+              icon: const Icon(Icons.stop_circle_outlined),
+              tooltip: 'إيقاف',
+            ),
           IconButton(
-            onPressed: _pickModel,
-            icon: const Icon(Icons.upload_file),
+            onPressed: _busy ? null : _pickModel,
+            icon: const Icon(Icons.folder_open_rounded),
+            tooltip: 'اختيار GGUF',
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           Card(
-            child: ListTile(
-              leading: CircleAvatar(
-                child: Icon(
-                  llm.isLoaded ? Icons.check : Icons.psychology_outlined,
-                ),
-              ),
-              title: Text(
-                llm.isLoaded
-                    ? 'النموذج محمّل ويعمل محلياً'
-                    : 'لا يوجد نموذج محمّل',
-              ),
-              subtitle: const Text(
-                'اختر ملف GGUF من هاتفك. لا يحتاج التشغيل إلى إنترنت.',
-              ),
-              trailing: Wrap(
-                spacing: 6,
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  OutlinedButton(
-                    onPressed: _busy ? null : _restoreModel,
-                    child: const Text('استعادة'),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 23,
+                        backgroundColor: scheme.primaryContainer,
+                        child: Icon(Icons.auto_awesome, color: scheme.primary),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'ذكاء محلي حقيقي',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: llm.isLoaded
+                              ? scheme.primaryContainer
+                              : scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        child: Text(
+                          llm.isLoaded ? 'جاهز' : 'غير جاهز',
+                          style: TextStyle(
+                            color: llm.isLoaded ? scheme.primary : null,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  FilledButton(
-                    onPressed: _busy ? null : _pickModel,
-                    child: const Text('اختيار'),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'يعمل على الهاتف نفسه. عند أول استخدام يمكن تنزيل نموذج Qwen مفتوح المصدر بحجم يقارب 1 جيجابايت، ثم يصبح التوليد محلياً دون خدمة AI مدفوعة.',
                   ),
+                  if (!llm.isLoaded) ...[
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      onPressed: _busy ? null : _ensureModel,
+                      icon: const Icon(Icons.download_rounded),
+                      label: const Text('تجهيز النموذج المجاني'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _restoreModel,
+                      icon: const Icon(Icons.restore_rounded),
+                      label: const Text('استعادة نموذج محفوظ'),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          if (_status.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_status),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: llm.isDownloading && llm.downloadProgress > 0
+                          ? llm.downloadProgress
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
             initialValue: _subjectId,
             isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'تقييد سؤال المنهاج بالمادة (اختياري)',
+              labelText: 'المادة التي تريد التركيز عليها',
+              prefixIcon: Icon(Icons.menu_book_outlined),
             ),
             items: [
               const DropdownMenuItem<int?>(
                 value: null,
-                child: Text('كل المصادر'),
+                child: Text('كل المواد'),
               ),
               ...subjects.map(
-                (s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name)),
+                (s) => DropdownMenuItem<int?>(
+                  value: s.id,
+                  child: Text(s.name),
+                ),
               ),
             ],
             onChanged: _busy
@@ -262,70 +459,108 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _input,
-            minLines: 6,
+            minLines: 5,
             maxLines: 12,
             textDirection: TextDirection.rtl,
             decoration: const InputDecoration(
-              labelText: 'المحتوى أو السؤال',
-              hintText: 'ضع درساً أو سؤالاً أو خطأ تريد شرحه...',
+              labelText: 'ماذا تريد من الذكاء؟',
+              hintText:
+                  'مثال: اشرح لي قانون نيوتن الثاني خطوة خطوة مع مثال بسيط.',
               alignLabelWithHint: true,
+              prefixIcon: Icon(Icons.edit_note_rounded),
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _busy || !llm.isLoaded ? null : _askCurriculum,
-            icon: const Icon(Icons.menu_book_rounded),
-            label: const Text('اسأل المنهاج'),
-          ),
-          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              FilledButton.icon(
-                onPressed: _busy || !llm.isLoaded
-                    ? null
-                    : () => _run(engine.summarize),
-                icon: const Icon(Icons.summarize),
-                label: const Text('تلخيص'),
+              _PromptChip(
+                label: 'شرح',
+                icon: Icons.school_outlined,
+                onTap: () => _input.text =
+                    'اشرح لي الفكرة خطوة خطوة وبأسلوب طالب بكالوريا.',
+                enabled: !_busy,
               ),
-              OutlinedButton.icon(
-                onPressed: _busy || !llm.isLoaded
-                    ? null
-                    : _generateAndSaveQuestions,
-                icon: const Icon(Icons.quiz_outlined),
-                label: const Text('أسئلة'),
+              _PromptChip(
+                label: 'تلخيص',
+                icon: Icons.summarize_outlined,
+                onTap: () => _input.text =
+                    'لخص هذا المحتوى مع أهم النقاط والقوانين وما يجب حفظه.',
+                enabled: !_busy,
               ),
-              OutlinedButton.icon(
-                onPressed: _busy || !llm.isLoaded
-                    ? null
-                    : _generateAndSaveFlashcards,
-                icon: const Icon(Icons.style_outlined),
-                label: const Text('بطاقات'),
+              _PromptChip(
+                label: 'اختبرني',
+                icon: Icons.quiz_outlined,
+                onTap: () => _input.text =
+                    'اختبرني بهذا المحتوى بثلاثة أسئلة متدرجة، ثم صحح لي إجاباتي.',
+                enabled: !_busy,
               ),
-              OutlinedButton.icon(
-                onPressed: _busy || !llm.isLoaded
-                    ? null
-                    : () => _run(engine.explainMistake),
-                icon: const Icon(Icons.error_outline),
-                label: const Text('شرح خطأ'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _busy ? null : _askCurriculum,
+            icon: const Icon(Icons.menu_book_rounded),
+            label: const Text('اسأل من المنهاج'),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: _busy ? null : () => _run(engine.summarize),
+                  icon: const Icon(Icons.summarize_outlined),
+                  label: const Text('تلخيص'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: _busy ? null : _generateAndSaveQuestions,
+                  icon: const Icon(Icons.quiz_outlined),
+                  label: const Text('توليد أسئلة'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _generateAndSaveFlashcards,
+                  icon: const Icon(Icons.style_outlined),
+                  label: const Text('توليد بطاقات'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _run(engine.explainMistake),
+                  icon: const Icon(Icons.error_outline),
+                  label: const Text('شرح خطأ'),
+                ),
               ),
             ],
           ),
           if (_busy) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             const LinearProgressIndicator(),
-            const SizedBox(height: 12),
-            const Text('جاري التفكير محلياً...'),
           ],
           if (_output.isNotEmpty) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: SelectableText(
                   _output,
                   textDirection: TextDirection.rtl,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    height: 1.7,
+                  ),
                 ),
               ),
             ),
@@ -338,13 +573,27 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'المصادر المستخدمة',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                    Text(
+                      'مصادر الإجابة',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     ..._sources.map(
-                      (s) => Text('• ${s.title} — الصفحة ${s.pageNumber}'),
+                      (s) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        leading: const Icon(Icons.description_outlined),
+                        title: Text(s.title),
+                        subtitle: Text(
+                          'الصفحة ' +
+                              s.pageNumber.toString() +
+                              ' • تطابق ' +
+                              s.score.toString(),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -353,6 +602,29 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _PromptChip extends StatelessWidget {
+  const _PromptChip({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    required this.enabled,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return ActionChip(
+      onPressed: enabled ? onTap : null,
+      avatar: Icon(icon, size: 18),
+      label: Text(label),
     );
   }
 }
