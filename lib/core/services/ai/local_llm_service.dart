@@ -7,14 +7,58 @@ import 'package:http/http.dart' as http;
 import 'package:llama_flutter_android/llama_flutter_android.dart';
 import 'package:path_provider/path_provider.dart';
 
-class LocalLLMService {
-  LocalLLMService({http.Client? client}) : _client = client ?? http.Client();
+class LocalAIModelSpec {
+  const LocalAIModelSpec({
+    required this.id,
+    required this.name,
+    required this.fileName,
+    required this.url,
+    required this.sha256,
+    required this.sizeLabel,
+    required this.description,
+  });
 
-  static const defaultModelName = 'qwen2.5-1.5b-instruct-q4_k_m.gguf';
-  static const defaultModelUrl =
-      'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true';
-  static const defaultModelSha256 =
-      '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e';
+  final String id;
+  final String name;
+  final String fileName;
+  final String url;
+  final String sha256;
+  final String sizeLabel;
+  final String description;
+}
+
+class LocalLLMService {
+  LocalLLMService({http.Client? client})
+      : _client = client ?? http.Client();
+
+  static const strongModel = LocalAIModelSpec(
+    id: 'qwen3-4b-q4_k_m',
+    name: 'Qwen3 4B • Q4_K_M',
+    fileName: 'Qwen3-4B-Q4_K_M.gguf',
+    url:
+        'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true',
+    sha256:
+        'ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328',
+    sizeLabel: '2.5 GB',
+    description: 'الخيار الأقوى للتفسير والاستدلال، ويحتاج مساحة وذاكرة أكبر.',
+  );
+
+  static const compactModel = LocalAIModelSpec(
+    id: 'qwen2.5-1.5b-q4_k_m',
+    name: 'Qwen2.5 1.5B • Q4_K_M',
+    fileName: 'qwen2.5-1.5b-instruct-q4_k_m.gguf',
+    url:
+        'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true',
+    sha256:
+        '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',
+    sizeLabel: '1.12 GB',
+    description: 'الخيار الأخف للأجهزة محدودة الذاكرة.',
+  );
+
+  static const models = <LocalAIModelSpec>[
+    strongModel,
+    compactModel,
+  ];
 
   final LlamaController _controller = LlamaController();
   final http.Client _client;
@@ -23,26 +67,32 @@ class LocalLLMService {
   bool _downloading = false;
   double _downloadProgress = 0;
   String? _modelPath;
+  LocalAIModelSpec? _model;
 
   bool get isLoaded => _loaded;
   bool get isDownloading => _downloading;
   double get downloadProgress => _downloadProgress;
   String? get modelPath => _modelPath;
+  LocalAIModelSpec? get loadedModel => _model;
 
-  Future<String> _storedPath() async {
+  Future<String> _storedPath(LocalAIModelSpec model) async {
     final directory = await getApplicationDocumentsDirectory();
-    return directory.path + '/' + defaultModelName;
+    return directory.path + '/' + model.fileName;
   }
 
-  Future<bool> hasStoredModel() async {
-    final file = File(await _storedPath());
+  Future<bool> hasStoredModel([
+    LocalAIModelSpec model = strongModel,
+  ]) async {
+    final file = File(await _storedPath(model));
     return file.exists() && await file.length() > 100 * 1024 * 1024;
   }
 
-  Future<bool> loadStoredModel() async {
-    final path = await _storedPath();
-    if (!await hasStoredModel()) return false;
-    await loadModel(path);
+  Future<bool> loadStoredModel([
+    LocalAIModelSpec model = strongModel,
+  ]) async {
+    final path = await _storedPath(model);
+    if (!await hasStoredModel(model)) return false;
+    await loadModel(path, model: model);
     return true;
   }
 
@@ -57,25 +107,25 @@ class LocalLLMService {
     }
 
     final sourcePath = picked.files.single.path;
-    final target = File(await _storedPath());
-    await target.parent.create(recursive: true);
-
-    if (sourcePath != null) {
-      final source = File(sourcePath);
-      final total = await source.length();
-      var copied = 0;
-      final sink = target.openWrite();
-      try {
-        await for (final chunk in source.openRead()) {
-          sink.add(chunk);
-          copied += chunk.length;
-          onProgress?.call(total == 0 ? 0 : copied / total);
-        }
-      } finally {
-        await sink.close();
-      }
-    } else {
+    if (sourcePath == null) {
       throw StateError('تعذر الوصول إلى مسار ملف النموذج على الجهاز.');
+    }
+
+    final targetDirectory = await getApplicationDocumentsDirectory();
+    final target = File(targetDirectory.path + '/custom-model.gguf');
+    final source = File(sourcePath);
+    final total = await source.length();
+    var copied = 0;
+    final sink = target.openWrite();
+
+    try {
+      await for (final chunk in source.openRead()) {
+        sink.add(chunk);
+        copied += chunk.length;
+        onProgress?.call(total == 0 ? 0 : copied / total);
+      }
+    } finally {
+      await sink.close();
     }
 
     await loadModel(target.path);
@@ -84,12 +134,25 @@ class LocalLLMService {
 
   Future<String> downloadDefaultModel({
     void Function(double progress)? onProgress,
+  }) {
+    return downloadModel(strongModel, onProgress: onProgress);
+  }
+
+  Future<String> downloadCompactModel({
+    void Function(double progress)? onProgress,
+  }) {
+    return downloadModel(compactModel, onProgress: onProgress);
+  }
+
+  Future<String> downloadModel(
+    LocalAIModelSpec model, {
+    void Function(double progress)? onProgress,
   }) async {
     if (_downloading) {
       throw StateError('تنزيل النموذج جارٍ بالفعل.');
     }
 
-    final target = File(await _storedPath());
+    final target = File(await _storedPath(model));
     final temp = File(target.path + '.part');
     await target.parent.create(recursive: true);
 
@@ -99,11 +162,12 @@ class LocalLLMService {
 
     try {
       var existing = await temp.exists() ? await temp.length() : 0;
-      final request = http.Request('GET', Uri.parse(defaultModelUrl))
+      final request = http.Request('GET', Uri.parse(model.url))
         ..headers['Accept'] = 'application/octet-stream';
 
       if (existing > 0) {
-        request.headers['Range'] = 'bytes=' + existing.toString() + '-';
+        request.headers['Range'] =
+            'bytes=' + existing.toString() + '-';
       }
 
       final response = await _client.send(request);
@@ -144,14 +208,14 @@ class LocalLLMService {
       }
 
       final digest = await _sha256(temp);
-      if (digest != defaultModelSha256) {
+      if (digest != model.sha256) {
         await temp.delete().catchError((_) {});
         throw StateError('فشل التحقق من سلامة نموذج الذكاء.');
       }
 
       if (await target.exists()) await target.delete();
       await temp.rename(target.path);
-      await loadModel(target.path);
+      await loadModel(target.path, model: model);
       _downloadProgress = 1;
       onProgress?.call(1);
       return target.path;
@@ -170,7 +234,10 @@ class LocalLLMService {
     return output.events.single.toString();
   }
 
-  Future<void> loadModel(String path) async {
+  Future<void> loadModel(
+    String path, {
+    LocalAIModelSpec? model,
+  }) async {
     final file = File(path);
     if (!await file.exists()) {
       throw StateError('ملف نموذج الذكاء الاصطناعي غير موجود.');
@@ -188,7 +255,8 @@ class LocalLLMService {
     }
 
     final gpu = await _controller.detectGpu();
-    final lowMemory = gpu.freeRamBytes < 3 * 1024 * 1024 * 1024;
+    final lowMemory =
+        gpu.freeRamBytes < 3 * 1024 * 1024 * 1024;
 
     await _controller.loadModel(
       modelPath: path,
@@ -198,6 +266,7 @@ class LocalLLMService {
     );
 
     _modelPath = path;
+    _model = model;
     _loaded = true;
   }
 
@@ -206,6 +275,7 @@ class LocalLLMService {
     required String user,
     int maxTokens = 700,
     double temperature = 0.2,
+    void Function(String token)? onToken,
   }) async {
     if (!_loaded) {
       throw StateError(
@@ -223,8 +293,8 @@ class LocalLLMService {
             ChatMessage(role: 'system', content: system),
             ChatMessage(role: 'user', content: user),
           ],
-          maxTokens: maxTokens,
           temperature: temperature,
+          maxTokens: maxTokens,
           topP: 0.9,
           topK: 40,
           minP: 0.04,
@@ -233,7 +303,7 @@ class LocalLLMService {
           repeatLastN: 128,
           penalizeNewline: false,
         )
-.listen(
+        .listen(
           (token) {
             buffer.write(token);
             onToken?.call(token);
@@ -280,6 +350,7 @@ class LocalLLMService {
       await _controller.stop().catchError((_) {});
       await _controller.dispose();
       _loaded = false;
+      _model = null;
     }
     _client.close();
   }
