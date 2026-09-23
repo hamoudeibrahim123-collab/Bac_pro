@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
@@ -40,6 +42,10 @@ class CurriculumRepository {
   }
 
   Future<void> deleteDocument(int id) async {
+    final document = await (db.select(
+      db.curriculumDocuments,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+
     await db.transaction(() async {
       await (db.delete(
         db.curriculumChunks,
@@ -48,5 +54,13 @@ class CurriculumRepository {
         db.curriculumDocuments,
       )..where((t) => t.id.equals(id))).go();
     });
+
+    final localPath = document?.localPath;
+    if (localPath != null && localPath.isNotEmpty) {
+      final file = File(localPath);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
   }
 }
