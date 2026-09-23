@@ -1,22 +1,77 @@
+import 'dart:convert';
 import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../questions/questions_repository.dart';
-import 'exam_paper_repository.dart';
+
 import '../../database/app_database.dart';
+import '../questions/questions_repository.dart';
+import 'exam_attempt_repository.dart';
+import 'exam_paper_repository.dart';
 
 class SmartExamScreen extends ConsumerStatefulWidget {
   const SmartExamScreen({super.key});
-  @override ConsumerState<SmartExamScreen> createState()=>_SmartExamScreenState();
+
+  @override
+  ConsumerState<SmartExamScreen> createState() => _SmartExamScreenState();
 }
-class _SmartExamScreenState extends ConsumerState<SmartExamScreen>{
-  int count=10; List<Question> selected=[]; int current=0; int correct=0; bool started=false; final Set<int> answered={};
+
+class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
+  int count = 10;
+  List<Question> selected = const [];
+  int current = 0;
+  int correct = 0;
+  int answeredCount = 0;
+  int? selectedOption;
+  bool showAnswer = false;
+  bool graded = false;
+  bool started = false;
+  bool finished = false;
+  int? attemptId;
+  DateTime? startedAt;
+  final Set<int> answered = <int>{};
+
+  List<String> _options(Question q) {
+    final raw = q.optionsJson;
+    if (raw == null || raw.trim().isEmpty) return const [];
+    try {
+      final value = jsonDecode(raw);
+      if (value is! List) return const [];
+      return value
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  int _correctIndex(Question q, List<String> options) {
+    final answer = q.answer.trim();
+    final direct = options.indexWhere((o) => o == answer);
+    if (direct >= 0) return direct;
+    final normalized = answer.toUpperCase();
+    if (normalized.length == 1) {
+      final code = normalized.codeUnitAt(0) - 65;
+      if (code >= 0 && code < options.length) return code;
+    }
+    return -1;
+  }
+
   Future<void> generate(List<Question> all) async {
-    final items=[...all]..shuffle(Random());
-    final target=items.where((q)=>q.difficulty>=2).toList();
-    final pool=(target+items).toSet().toList()..shuffle(Random());
-    final chosen = pool.take(count.clamp(1, pool.length)).toList();
+    if (all.isEmpty) return;
+
+    final items = [...all]..shuffle(Random());
+    final mediumHard = items.where((q) => q.difficulty >= 2).toList();
+    final pool = <Question>[...mediumHard, ...items]..shuffle(Random());
+
+    final chosen = pool
+        .toSet()
+        .take(count.clamp(1, min(count, pool.length)))
+        .toList();
+    if (chosen.isEmpty) return;
+
     final repo = ref.read(examPaperRepositoryProvider);
     final paperId = await repo.add(
       ExamPapersCompanion.insert(
@@ -29,6 +84,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen>{
         durationMinutes: const Value(30),
       ),
     );
+
     for (var i = 0; i < chosen.length; i++) {
       final q = chosen[i];
       await repo.addQuestion(
@@ -43,30 +99,342 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen>{
         ),
       );
     }
+
+    final id = await ref.read(examAttemptRepositoryProvider).start(
+          paperId: paperId,
+          title: 'امتحان ذكي',
+          totalQuestions: chosen.length,
+        );
+
     if (!mounted) return;
-    setState(() { selected = chosen; current = 0; correct = 0; answered.clear(); started = true; });
+    setState(() {
+      selected = chosen;
+      current = 0;
+      correct = 0;
+      answeredCount = 0;
+      answered.clear();
+      selectedOption = null;
+      showAnswer = false;
+      graded = false;
+      started = true;
+      finished = false;
+      attemptId = id;
+      startedAt = DateTime.now();
+    });
   }
-  void answer(bool ok){
-    final q=selected[current];
-    if(answered.contains(q.id))return;
-    answered.add(q.id); if(ok)correct++;
-    if(current<selected.length-1)setState(()=>current++);else _finish();
+
+  Future<void> _submitAnswer(Question q, bool isCorrect) async {
+    if (graded || answered.contains(q.id)) return;
+
+    setState(() {
+      graded = true;
+      showAnswer = true;
+      answered.add(q.id);
+      answeredCount++;
+      if (isCorrect) correct++;
+    });
+
+    if (attemptId != null) {
+      await ref.read(examAttemptRepositoryProvider).addAnswer(
+            attemptId: attemptId!,
+            questionId: q.id,
+            correct: isCorrect,
+          );
+    }
   }
-  void _finish(){showDialog<void>(context:context,builder:(_)=>AlertDialog(title:const Text('نتيجة النموذج الذكي'),content:Text('النتيجة: ' + correct.toString() + ' / ' + selected.length.toString() + '\nالأسئلة بُنيت من بنك الأسئلة المحلي الفعلي.'),actions:[FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('تم'))]));}
-  @override Widget build(BuildContext context){
-    final all=ref.watch(questionsProvider).value??const [];
-    return Scaffold(appBar:AppBar(title:const Text('مولّد الامتحان الذكي')),body:ListView(padding:const EdgeInsets.all(16),children:[
-      if(!started) ...[
-        const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('ينشئ نموذجاً من بنك الأسئلة الموجود فعلياً، ويعطي أولوية للأسئلة المتوسطة والصعبة. لا يولّد أسئلة من فراغ.'))),
-        DropdownButtonFormField<int>(initialValue:count,items:[5,10,15,20].map((x)=>DropdownMenuItem(value:x,child:Text(x.toString()+' أسئلة'))).toList(),onChanged:(v)=>setState(()=>count=v??10),decoration:const InputDecoration(labelText:'حجم النموذج')),
-        const SizedBox(height:12),FilledButton.icon(onPressed:all.isEmpty?null:()=>generate(all),icon:const Icon(Icons.auto_awesome),label:Text(all.isEmpty?'أضف أسئلة أولاً':'توليد النموذج')),
-      ] else if(selected.isNotEmpty) ...[
-        Text('السؤال '+(current+1).toString()+' من '+selected.length.toString()),
-        const SizedBox(height:10),Card(child:Padding(padding:const EdgeInsets.all(18),child:Text(selected[current].question,style:Theme.of(context).textTheme.titleMedium))),
-        const SizedBox(height:12),FilledButton(onPressed:()=>answer(true),child:const Text('أعرف الإجابة الصحيحة')),
-        OutlinedButton(onPressed:()=>answer(false),child:const Text('أخطأت')),
-        const SizedBox(height:8),Text('الصعوبة: '+selected[current].difficulty.toString()),
-      ]
-    ]));
+
+  Future<void> _nextOrFinish() async {
+    if (current < selected.length - 1) {
+      setState(() {
+        current++;
+        selectedOption = null;
+        showAnswer = false;
+        graded = false;
+      });
+    } else {
+      await _finish();
+    }
+  }
+
+  Future<void> _finish() async {
+    if (finished || selected.isEmpty) return;
+    finished = true;
+
+    final elapsed =
+        DateTime.now().difference(startedAt ?? DateTime.now()).inSeconds;
+    if (attemptId != null) {
+      await ref.read(examAttemptRepositoryProvider).finish(
+            attemptId!,
+            answered: answeredCount,
+            correct: correct,
+            durationSeconds: elapsed,
+          );
+    }
+
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: const Text('نتيجة الامتحان الذكي'),
+        content: Text(
+          'النتيجة: ' +
+              correct.toString() +
+              ' / ' +
+              selected.length.toString() +
+              '\nالإجابات المصححة: ' +
+              answeredCount.toString() +
+              '\nالوقت: ' +
+              (elapsed ~/ 60).toString() +
+              'د ' +
+              (elapsed % 60).toString() +
+              'ث',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('تم'),
+          ),
+        ],
+      ),
+    );
+
+    if (mounted) {
+      setState(() {
+        started = false;
+        finished = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = ref.watch(questionsProvider).value ?? const <Question>[];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('الامتحان الذكي')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: [
+          if (!started)
+            ...[
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'محاكاة تكيفية من بنكك الحقيقي',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'الأسئلة تُختار من البنك المحلي، وتبدأ الإجابة والتصحيح داخل الامتحان نفسه. لا يوجد توليد وهمي للأسئلة.',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: count,
+                items: [5, 10, 15, 20]
+                    .map(
+                      (x) => DropdownMenuItem(
+                        value: x,
+                        child: Text(x.toString() + ' أسئلة'),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => count = v ?? 10),
+                decoration: const InputDecoration(labelText: 'حجم الامتحان'),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: all.isEmpty ? null : () => generate(all),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(
+                  all.isEmpty ? 'أضف أسئلة أولاً' : 'ابدأ الامتحان',
+                ),
+              ),
+            ]
+          else if (selected.isNotEmpty)
+            ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'السؤال ' +
+                          (current + 1).toString() +
+                          ' من ' +
+                          selected.length.toString(),
+                    ),
+                  ),
+                  Chip(label: Text('الصحيح $correct')),
+                ],
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: (current + 1) / selected.length,
+              ),
+              const SizedBox(height: 12),
+              finalQuestionCard(context, selected[current]),
+            ],
+        ],
+      ),
+    );
+  }
+
+  Widget finalQuestionCard(BuildContext context, Question q) {
+    final options = _options(q);
+    final correctIndex = _correctIndex(q, options);
+    final currentCorrect =
+        graded && selectedOption != null && selectedOption == correctIndex;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              q.question,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                height: 1.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (options.isNotEmpty && correctIndex >= 0)
+          ...List.generate(
+            options.length,
+            (index) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: RadioListTile<int>(
+                value: index,
+                groupValue: selectedOption,
+                onChanged: graded
+                    ? null
+                    : (value) => setState(() => selectedOption = value),
+                title: Text(options[index]),
+                secondary: graded
+                    ? Icon(
+                        index == correctIndex
+                            ? Icons.check_circle
+                            : index == selectedOption
+                                ? Icons.cancel
+                                : Icons.radio_button_unchecked,
+                        color: index == correctIndex
+                            ? Colors.green
+                            : index == selectedOption
+                                ? Theme.of(context).colorScheme.error
+                                : null,
+                      )
+                    : null,
+              ),
+            ),
+          )
+        else
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'هذا السؤال لا يملك خيارات متعددة. أكمل الحل ذهنياً ثم اكشف الإجابة.',
+              ),
+            ),
+          ),
+        if (!graded && options.isNotEmpty && correctIndex >= 0)
+          FilledButton(
+            onPressed: selectedOption == null
+                ? null
+                : () => _submitAnswer(
+                      q,
+                      selectedOption == correctIndex,
+                    ),
+            child: const Text('تحقق من الإجابة'),
+          ),
+        if (!graded && (options.isEmpty || correctIndex < 0))
+          FilledButton(
+            onPressed: () => setState(() => showAnswer = true),
+            child: const Text('كشف الحل'),
+          ),
+        if (showAnswer)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (graded)
+                    Text(
+                      currentCorrect ? 'إجابة صحيحة ✅' : 'إجابة خاطئة',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: currentCorrect
+                            ? Colors.green
+                            : Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  if (!graded)
+                    const Text(
+                      'الحل الصحيح',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(q.answer),
+                  if (q.explanation?.trim().isNotEmpty == true) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'الشرح',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(q.explanation!),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        if (showAnswer)
+          FilledButton.tonal(
+            onPressed: () async {
+              if (!graded) {
+                final raw = await _askSelfGrade();
+                if (raw == null) return;
+                await _submitAnswer(q, raw);
+              }
+              await _nextOrFinish();
+            },
+            child: Text(
+              current < selected.length - 1 ? 'التالي' : 'إنهاء الامتحان',
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<bool?> _askSelfGrade() {
+    return showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('قيّم إجابتك'),
+        content: const Text('هل وصلت للحل الصحيح قبل كشف الإجابة؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('لا'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('نعم'),
+          ),
+        ],
+      ),
+    );
   }
 }
