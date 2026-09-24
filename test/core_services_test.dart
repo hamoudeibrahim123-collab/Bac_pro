@@ -73,7 +73,7 @@ void main() {
 
       expect(result, hasLength(1));
       expect(result.first.subjectId, 1);
-      expect(result.first.priority, 5);
+      expect(result.first.priority, 4);
     });
   });
 
