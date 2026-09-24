@@ -3,9 +3,12 @@ import 'dart:math' as math;
 class StudySessionAggregate {
   final int durationMinutes;
   final bool isFocusSession;
+  final DateTime startedAt;
+
   const StudySessionAggregate({
     required this.durationMinutes,
     required this.isFocusSession,
+    required this.startedAt,
   });
 }
 
