@@ -19,7 +19,7 @@ class AIPromptTemplates {
   static const examSystem = '''أنت مولّد أسئلة امتحانية للباكالوريا السورية. التزم بالمحتوى المقدم فقط. اجعل الأسئلة قابلة للتصحيح، وتجنب الغموض وتكرار الفكرة. لا تعرض التفكير الداخلي ولا تضف معلومات خارج المصدر.''';
   static const reviewSystem = '''أنت مدرب مراجعة متباعدة. ركّز على الأخطاء ونقاط الضعف. اجعل كل خطوة قابلة للتنفيذ، ولا تخترع بيانات عن الطالب. لا تعرض التفكير الداخلي.''';
 
-  static String context(String content, {int maxChars = 18000}) {
+  static String clipContext(String content, {int maxChars = 18000}) {
     final normalized = content.trim();
     if (normalized.length <= maxChars) return normalized;
     return normalized.substring(0, maxChars) + '\n[تم اختصار السياق للحفاظ على مساحة الإجابة]';
@@ -59,7 +59,7 @@ $mistake''';
 
   static String adaptDifficulty(String performanceSummary) => '''حلّل أداء الطالب وحدد المستوى المناسب للسؤال التالي: 1 سهل، 2 متوسط، 3 صعب.
 أعط سبباً مختصراً ومهارة يجب تدريبها.
-${context(performanceSummary, maxChars: 9000)}''';
+${clipContext(performanceSummary, maxChars: 9000)}''';
 
   static String curriculumAnswer(String question, String context) => '''أجب عن سؤال الطالب اعتماداً فقط على المقتطفات المرفقة.
 المطلوب:
@@ -72,7 +72,7 @@ ${context(performanceSummary, maxChars: 9000)}''';
 $question
 
 المقتطفات:
-${context(context)}''';
+${clipContext(context)}''';
 
   static String structuredQuestions(String content) => '''حوّل المحتوى التالي إلى 5 أسئلة تدريبية.
 اعتمد حصراً على المحتوى. أخرج JSON صالحاً فقط، بلا Markdown.
@@ -81,7 +81,7 @@ ${context(context)}''';
 difficulty رقم من 1 إلى 3.
 إذا لم توجد معلومات كافية، أخرج [].
 المحتوى:
-${context(content)}''';
+${clipContext(content)}''';
 
   static String structuredFlashcards(String content) => '''حوّل المحتوى التالي إلى 5 بطاقات مراجعة.
 اعتمد حصراً على المحتوى. أخرج JSON صالحاً فقط، بلا Markdown.
