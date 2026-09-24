@@ -5,19 +5,23 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('study intelligence', () {
     test('counts focus minutes only', () {
+      final startedAt = DateTime(2026, 9, 24);
       expect(
         StudyIntelligenceService.aggregateStudyMinutes([
-          const StudySessionAggregate(
+          StudySessionAggregate(
             durationMinutes: 30,
             isFocusSession: true,
+            startedAt: startedAt,
           ),
-          const StudySessionAggregate(
+          StudySessionAggregate(
             durationMinutes: 15,
             isFocusSession: false,
+            startedAt: startedAt,
           ),
-          const StudySessionAggregate(
+          StudySessionAggregate(
             durationMinutes: 20,
             isFocusSession: true,
+            startedAt: startedAt,
           ),
         ]),
         50,
