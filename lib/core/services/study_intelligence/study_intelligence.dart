@@ -66,6 +66,66 @@ class DailyStudyPlan {
   bool get fitsBudget => totalMinutes <= availableMinutes;
 }
 
+
+class MasteryUpdate {
+  final int mastery;
+  final int confidence;
+  final int nextReviewDays;
+
+  const MasteryUpdate({
+    required this.mastery,
+    required this.confidence,
+    required this.nextReviewDays,
+  });
+}
+
+class AdaptiveMasteryEngine {
+  const AdaptiveMasteryEngine();
+
+  static MasteryUpdate update({
+    required int currentMastery,
+    required bool correct,
+    required int difficulty,
+    int responseTimeSeconds = 0,
+  }) {
+    final mastery = currentMastery.clamp(0, 100);
+    final level = difficulty.clamp(1, 5);
+    final speedPenalty = responseTimeSeconds > 90 ? 4 : 0;
+    final delta = correct
+        ? (4 + level * 2 - speedPenalty)
+        : -(7 + level * 2);
+    final next = (mastery + delta).clamp(0, 100);
+    final confidence = correct
+        ? (60 + next ~/ 3).clamp(0, 100)
+        : (35 + next ~/ 4).clamp(0, 100);
+    final days = correct
+        ? math.max(1, (next / (level + 1)).round())
+        : 1;
+    return MasteryUpdate(
+      mastery: next,
+      confidence: confidence,
+      nextReviewDays: days,
+    );
+  }
+}
+
+class SpacedReviewScheduler {
+  const SpacedReviewScheduler();
+
+  static int nextIntervalDays({
+    required int mastery,
+    required int consecutiveCorrect,
+    required bool recalled,
+  }) {
+    if (!recalled) return 1;
+    final m = mastery.clamp(0, 100);
+    final streak = consecutiveCorrect.clamp(0, 12);
+    final base = 1 + (m / 20).round();
+    final multiplier = 1 + math.min(4, streak) * 0.75;
+    return math.max(1, (base * multiplier).round());
+  }
+}
+
 class StudyIntelligenceService {
   const StudyIntelligenceService();
 
