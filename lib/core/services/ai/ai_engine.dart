@@ -15,6 +15,16 @@ abstract class AIEngine {
 }
 
 class AIPromptTemplates {
+  static const tutorSystem = '''أنت مدرس خصوصي متخصص بالباكالوريا السورية. حلّل السؤال بدقة، ثم أعطِ النتيجة التعليمية فقط دون عرض التفكير الداخلي. استخدم العربية الفصحى المبسطة. لا تخمّن، وإذا نقصت المعطيات اذكر ذلك صراحة. عند المسائل الحسابية اكتب المعادلة ثم التعويض ثم النتيجة ووحدة القياس.''';
+  static const examSystem = '''أنت مولّد أسئلة امتحانية للباكالوريا السورية. التزم بالمحتوى المقدم فقط. اجعل الأسئلة قابلة للتصحيح، وتجنب الغموض وتكرار الفكرة. لا تعرض التفكير الداخلي ولا تضف معلومات خارج المصدر.''';
+  static const reviewSystem = '''أنت مدرب مراجعة متباعدة. ركّز على الأخطاء ونقاط الضعف. اجعل كل خطوة قابلة للتنفيذ، ولا تخترع بيانات عن الطالب. لا تعرض التفكير الداخلي.''';
+
+  static String context(String content, {int maxChars = 18000}) {
+    final normalized = content.trim();
+    if (normalized.length <= maxChars) return normalized;
+    return normalized.substring(0, maxChars) + '\n[تم اختصار السياق للحفاظ على مساحة الإجابة]';
+  }
+
   static const system = '''أنت «معلّم باك» داخل تطبيق Bac Pro للباكالوريا السورية.
 دورك مدرس دقيق وهادئ، تشرح بالعربية الفصحى المبسطة مع الحفاظ على الرموز والقوانين.
 لا تخترع معلومة ولا تكمل نقصاً من عندك.
@@ -49,7 +59,7 @@ $mistake''';
 
   static String adaptDifficulty(String performanceSummary) => '''حلّل أداء الطالب وحدد المستوى المناسب للسؤال التالي: 1 سهل، 2 متوسط، 3 صعب.
 أعط سبباً مختصراً ومهارة يجب تدريبها.
-$performanceSummary''';
+${context(performanceSummary, maxChars: 9000)}''';
 
   static String curriculumAnswer(String question, String context) => '''أجب عن سؤال الطالب اعتماداً فقط على المقتطفات المرفقة.
 المطلوب:
@@ -62,7 +72,7 @@ $performanceSummary''';
 $question
 
 المقتطفات:
-$context''';
+${context(context)}''';
 
   static String structuredQuestions(String content) => '''حوّل المحتوى التالي إلى 5 أسئلة تدريبية.
 اعتمد حصراً على المحتوى. أخرج JSON صالحاً فقط، بلا Markdown.
@@ -71,7 +81,7 @@ $context''';
 difficulty رقم من 1 إلى 3.
 إذا لم توجد معلومات كافية، أخرج [].
 المحتوى:
-$content''';
+${context(content)}''';
 
   static String structuredFlashcards(String content) => '''حوّل المحتوى التالي إلى 5 بطاقات مراجعة.
 اعتمد حصراً على المحتوى. أخرج JSON صالحاً فقط، بلا Markdown.
