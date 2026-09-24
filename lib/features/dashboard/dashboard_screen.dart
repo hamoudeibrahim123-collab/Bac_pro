@@ -50,8 +50,17 @@ class DashboardScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _WelcomeCard(),
-            const SizedBox(height: 16),
+            _WelcomeCard(streak: streak),
+            const SizedBox(height: 14),
+            _QuickPulse(
+              todayMinutes: todayMinutes,
+              dueCards: dueCards,
+              openMistakes: openMistakes,
+              onStudy: () => context.push(AppRoutes.smartStudy),
+              onReview: () => context.push(AppRoutes.reviews),
+              onTutor: () => context.push(AppRoutes.smartTutor),
+            ),
+            const SizedBox(height: 18),
             Text(
               'ملخصك الدراسي',
               style: Theme.of(context).textTheme.titleLarge
@@ -281,6 +290,9 @@ class DashboardScreen extends ConsumerWidget {
 }
 
 class _WelcomeCard extends StatelessWidget {
+  const _WelcomeCard({required this.streak});
+  final int streak;
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -313,7 +325,9 @@ class _WelcomeCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    'خلينا نبني يوم دراسي منتظم وذكي.',
+                    streak > 0
+                        ? '🔥 مستمر منذ $streak أيام — لا تكسر السلسلة اليوم.'
+                        : 'ابدأ أول جلسة اليوم وابنِ سلسلة دراسية جديدة.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ],
@@ -381,6 +395,92 @@ class _SectionCard extends StatelessWidget {
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(text),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _QuickPulse extends StatelessWidget {
+  const _QuickPulse({
+    required this.todayMinutes,
+    required this.dueCards,
+    required this.openMistakes,
+    required this.onStudy,
+    required this.onReview,
+    required this.onTutor,
+  });
+
+  final int todayMinutes;
+  final AsyncValue<int> dueCards;
+  final AsyncValue<int> openMistakes;
+  final VoidCallback onStudy;
+  final VoidCallback onReview;
+  final VoidCallback onTutor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final cards = dueCards.value ?? 0;
+    final mistakes = openMistakes.value ?? 0;
+
+    return Card(
+      color: scheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.bolt_rounded, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'نبض يومك الدراسي',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text(
+                  '$todayMinutes د',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              cards == 0 && mistakes == 0
+                  ? 'ممتاز. لا توجد مراجعات متراكمة.'
+                  : 'لديك $cards بطاقات و$mistakes أخطاء تحتاج انتباهك.',
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: onStudy,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('ابدأ جلسة'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: onReview,
+                  icon: const Icon(Icons.replay_rounded),
+                  label: const Text('راجع الآن'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: onTutor,
+                  icon: const Icon(Icons.psychology_rounded),
+                  label: const Text('اسأل المعلّم'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
