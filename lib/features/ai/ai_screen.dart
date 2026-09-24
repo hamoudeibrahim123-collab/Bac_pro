@@ -188,7 +188,10 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             question,
             context,
             onToken: (token) {
-              if (mounted) setState(() => _output += token);
+              if (mounted) setState(() {
+            _output += token;
+            _status = 'يكتب الآن...';
+          });
             },
           );
 
