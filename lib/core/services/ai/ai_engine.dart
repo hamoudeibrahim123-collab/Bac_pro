@@ -117,23 +117,23 @@ class LocalAIEngine implements AIEngine {
 
   @override
   Future<String> summarize(String input, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.summarize(input), onToken: onToken);
+      _chat(AIPromptTemplates.summarize(input), system: AIPromptTemplates.reviewSystem, onToken: onToken);
 
   @override
   Future<String> generateQuestions(String subject, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.generateQuestions(subject), maxTokens: 900, onToken: onToken);
+      _chat(AIPromptTemplates.generateQuestions(subject), system: AIPromptTemplates.examSystem, maxTokens: 900, onToken: onToken);
 
   @override
   Future<String> generateFlashcards(String subject, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.generateFlashcards(subject), maxTokens: 900, onToken: onToken);
+      _chat(AIPromptTemplates.generateFlashcards(subject), system: AIPromptTemplates.reviewSystem, maxTokens: 900, onToken: onToken);
 
   @override
   Future<String> explainMistake(String mistake, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.explainMistake(mistake), onToken: onToken);
+      _chat(AIPromptTemplates.explainMistake(mistake), system: AIPromptTemplates.tutorSystem, onToken: onToken);
 
   @override
   Future<String> adaptDifficulty(String performanceSummary, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.adaptDifficulty(performanceSummary), onToken: onToken);
+      _chat(AIPromptTemplates.adaptDifficulty(performanceSummary), system: AIPromptTemplates.reviewSystem, onToken: onToken);
 
   @override
   Future<String> answerFromCurriculum(
@@ -143,6 +143,7 @@ class LocalAIEngine implements AIEngine {
   }) =>
       _chat(
         AIPromptTemplates.curriculumAnswer(question, context),
+        system: AIPromptTemplates.tutorSystem,
         maxTokens: 900,
         temperature: 0.12,
         onToken: onToken,
@@ -152,12 +153,24 @@ class LocalAIEngine implements AIEngine {
   Future<List<Map<String, dynamic>>> generateQuestionsStructured(
     String content,
   ) async {
+    final prompt = AIPromptTemplates.structuredQuestions(content);
     final raw = await _chat(
-      AIPromptTemplates.structuredQuestions(content),
+      prompt,
+      system: AIPromptTemplates.examSystem,
       maxTokens: 1100,
       temperature: 0.05,
     );
-    return AIJsonParser.parseQuestions(raw);
+    try {
+      return AIJsonParser.parseQuestions(raw);
+    } on FormatException {
+      final repaired = await _chat(
+        'أصلح JSON فقط دون تغيير المحتوى. أعد مصفوفة JSON صالحة فقط.\n$raw',
+        system: AIPromptTemplates.examSystem,
+        maxTokens: 1200,
+        temperature: 0.0,
+      );
+      return AIJsonParser.parseQuestions(repaired);
+    }
   }
 
   @override
@@ -166,10 +179,21 @@ class LocalAIEngine implements AIEngine {
   ) async {
     final raw = await _chat(
       AIPromptTemplates.structuredFlashcards(content),
+      system: AIPromptTemplates.reviewSystem,
       maxTokens: 900,
       temperature: 0.05,
     );
-    return AIJsonParser.parseFlashcards(raw);
+    try {
+      return AIJsonParser.parseFlashcards(raw);
+    } on FormatException {
+      final repaired = await _chat(
+        'أصلح JSON فقط دون تغيير المحتوى. أعد مصفوفة JSON صالحة فقط.\n$raw',
+        system: AIPromptTemplates.reviewSystem,
+        maxTokens: 1000,
+        temperature: 0.0,
+      );
+      return AIJsonParser.parseFlashcards(repaired);
+    }
   }
 
   @override
