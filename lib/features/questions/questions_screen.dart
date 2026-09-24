@@ -47,15 +47,12 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
     }
   }
 
-  Future<void> _saveMistake(Question q) async {
+  Future<void> _recordOutcome(Question q, {required bool correct}) async {
     if (_mistakeSaved) return;
     _mistakeSaved = true;
-    await ref.read(mistakesActionsProvider).add(
-          questionId: q.id,
-          subjectId: q.subjectId,
-          lessonId: q.lessonId,
-          category: 'question',
-          note: 'إجابة خاطئة: ' + q.question,
+    await ref.read(mistakesActionsProvider).recordQuestionOutcome(
+          question: q,
+          correct: correct,
         );
   }
 
@@ -154,7 +151,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                             _graded = true;
                             _showAnswer = true;
                           });
-                          if (!correct) await _saveMistake(q);
+                          await _recordOutcome(q, correct: correct);
                         },
                   child: const Text('تحقق من الإجابة'),
                 ),
@@ -169,7 +166,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                   _SelfAssessment(
                     onCorrect: () => _next(items.length),
                     onWrong: () async {
-                      await _saveMistake(q);
+                      await _recordOutcome(q, correct: false);
                       if (!mounted) return;
                       _next(items.length);
                     },
