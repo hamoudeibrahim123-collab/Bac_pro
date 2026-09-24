@@ -249,7 +249,7 @@ class AIJsonParser {
       });
     }
     if (result.isEmpty) {
-      throw const FormatException('لم يتم العثور على أسئلة صالحة للحفظ.');
+      return <Map<String, dynamic>>[];
     }
     return result;
   }
@@ -273,7 +273,7 @@ class AIJsonParser {
       });
     }
     if (result.isEmpty) {
-      throw const FormatException('لم يتم العثور على بطاقات صالحة للحفظ.');
+      return <Map<String, dynamic>>[];
     }
     return result;
   }
