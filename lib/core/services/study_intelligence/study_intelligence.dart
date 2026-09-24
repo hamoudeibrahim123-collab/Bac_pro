@@ -52,6 +52,20 @@ class StudyRecommendation {
   });
 }
 
+class DailyStudyPlan {
+  final List<StudyRecommendation> items;
+  final int totalMinutes;
+  final int availableMinutes;
+
+  const DailyStudyPlan({
+    required this.items,
+    required this.totalMinutes,
+    required this.availableMinutes,
+  });
+
+  bool get fitsBudget => totalMinutes <= availableMinutes;
+}
+
 class StudyIntelligenceService {
   const StudyIntelligenceService();
 
