@@ -226,7 +226,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
   Future<void> _stop() async {
     try {
-      await ref.read(localAIEngineProvider).stop();
+      await ref.read(aiEngineProvider).stop();
       if (mounted) {
         setState(() {
           _busy = false;
@@ -252,7 +252,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
     try {
       final items = await ref
-          .read(localAIEngineProvider)
+          .read(aiEngineProvider)
           .generateQuestionsStructured(input);
       final actions = ref.read(databaseActionsProvider);
       var saved = 0;
@@ -302,7 +302,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
     try {
       final items = await ref
-          .read(localAIEngineProvider)
+          .read(aiEngineProvider)
           .generateFlashcardsStructured(input);
       final actions = ref.read(databaseActionsProvider);
       var saved = 0;
@@ -339,7 +339,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   @override
   Widget build(BuildContext context) {
     final llm = ref.watch(localLLMServiceProvider);
-    final engine = ref.watch(localAIEngineProvider);
+    final engine = ref.watch(aiEngineProvider);
     final subjects = ref.watch(subjects_ui.subjectsProvider).value ?? const <Subject>[];
     final scheme = Theme.of(context).colorScheme;
 
