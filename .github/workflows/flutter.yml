@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: flutter-ci-${{ github.ref }}
@@ -95,3 +95,31 @@ jobs:
         with:
           name: bac-pro-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+  server_tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+
+      - name: Install server dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run server tests
+        env:
+          DATABASE_URL: sqlite:///./bac_pro_ci.db
+          JWT_SECRET: ci-test-secret-for-bac-pro-server-32-bytes
+          ENFORCE_HTTPS: 'false'
+          ALLOWED_HOSTS: ''
+          CORS_ORIGINS: ''
+        run: pytest -q
