@@ -135,7 +135,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       if (chosen.isEmpty) return;
 
       final repo = ref.read(examPaperRepositoryProvider);
-      final paperId = await repo.createPaperWithQuestions(
+      final created = await repo.createPaperWithAttempt(
         paper: ExamPapersCompanion.insert(
           year: DateTime.now().year,
           branch: 'smart',
@@ -145,6 +145,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
           title: 'امتحان ذكي',
           durationMinutes: const Value(30),
         ),
+        attemptTitle: 'امتحان ذكي',
         questions: [
           for (var i = 0; i < chosen.length; i++)
             (id) => ExamQuestionsCompanion.insert(
@@ -160,12 +161,9 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         ],
       );
 
+      final paperId = created.paperId;
+      final id = created.attemptId;
       final examQuestions = await repo.getQuestions(paperId);
-      final id = await ref.read(examAttemptRepositoryProvider).start(
-            paperId: paperId,
-            title: 'امتحان ذكي',
-            totalQuestions: examQuestions.length,
-          );
 
       if (!mounted) return;
       setState(() {
@@ -250,57 +248,72 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
   }
 
   Future<void> _finish({bool timeout = false}) async {
-    if (finished || selected.isEmpty) return;
+    if (finished || selected.isEmpty || attemptId == null) return;
     finished = true;
     _timer?.cancel();
     _timer = null;
 
-    final elapsed =
-        DateTime.now().difference(startedAt ?? DateTime.now()).inSeconds;
-    if (attemptId != null) {
-      await ref.read(examAttemptRepositoryProvider).finish(
-            attemptId!,
-            durationSeconds: elapsed,
-          );
-    }
+    final localAttemptId = attemptId!;
+    final elapsed = DateTime.now()
+        .difference(startedAt ?? DateTime.now())
+        .inSeconds
+        .clamp(0, examDuration.inSeconds);
 
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        title: Text(timeout ? 'انتهى وقت الامتحان' : 'نتيجة الامتحان الذكي'),
-        content: Text(
-          'النتيجة: ' +
-              correct.toString() +
-              ' / ' +
-              selected.length.toString() +
-              '\nالإجابات المصححة: ' +
-              answeredCount.toString() +
-              '\nالوقت: ' +
-              (elapsed ~/ 60).toString() +
-              'د ' +
-              (elapsed % 60).toString() +
-              'ث',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('تم'),
+    try {
+      final changed = await ref.read(examAttemptRepositoryProvider).finish(
+        localAttemptId,
+        durationSeconds: elapsed,
+      );
+      final answers = await ref
+          .read(examAttemptRepositoryProvider)
+          .watchAnswers(localAttemptId)
+          .first;
+      if (changed == 0 && answers.isEmpty) {
+        throw StateError('تعذر تثبيت نتيجة الامتحان.');
+      }
+      final finalAnswered = answers.length.clamp(0, selected.length);
+      final finalCorrect =
+          answers.where((answer) => answer.correct).length.clamp(0, finalAnswered);
+
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          title: Text(timeout ? 'انتهى وقت الامتحان' : 'نتيجة الامتحان الذكي'),
+          content: Text(
+            'النتيجة: ' + finalCorrect.toString() + ' / ' + selected.length.toString() +
+            '\nالإجابات المصححة: ' + finalAnswered.toString() +
+            '\nالوقت: ' + (elapsed ~/ 60).toString() + 'د ' + (elapsed % 60).toString() + 'ث',
           ),
-        ],
-      ),
-    );
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('تم'),
+            ),
+          ],
+        ),
+      );
 
-    if (mounted) {
-      setState(() {
-        started = false;
-        finished = false;
-        attemptId = null;
-        startedAt = null;
-        selected = const [];
-        examQuestionIds = const [];
-      });
+      if (mounted) {
+        setState(() {
+          started = false;
+          finished = false;
+          attemptId = null;
+          startedAt = null;
+          selected = const [];
+          examQuestionIds = const [];
+          answered.clear();
+        });
+      }
+    } catch (error) {
+      finished = false;
+      if (mounted) {
+        _startTimer();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إنهاء الامتحان: $error')),
+        );
+      }
     }
   }
 
