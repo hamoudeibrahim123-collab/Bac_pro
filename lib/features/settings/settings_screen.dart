@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/app.dart';
 import '../../core/auth/auth_repository.dart';
@@ -209,6 +210,27 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => _restore(context, ref),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.note_alt_outlined),
+                  title: const Text('ملاحظاتي'),
+                  subtitle: const Text('حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push('/notes'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.functions_outlined),
+                  title: const Text('القوانين والصيغ'),
+                  subtitle: const Text('حفظ القوانين والصيغ المهمة للمواد.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push('/formulas'),
                 ),
               ],
             ),
