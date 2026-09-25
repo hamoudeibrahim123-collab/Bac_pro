@@ -94,48 +94,47 @@ def test_postgres_startup_and_health(monkeypatch):
 
 def test_admin_can_suspend_user_and_revoke_access():
     main.ADMIN_EMAILS = {"admin@example.com"}
-    client = TestClient(main.app)
+    with TestClient(main.app) as client:
+        admin = client.post("/v1/auth/register", json={"email": "admin@example.com", "password": "AdminPass123!"})
+        assert admin.status_code == 201
 
-    admin = client.post("/v1/auth/register", json={"email": "admin@example.com", "password": "AdminPass123!"})
-    assert admin.status_code == 201
+        user = client.post("/v1/auth/register", json={"email": "student@example.com", "password": "StudentPass123!"})
+        assert user.status_code == 201
+        user_id = user.json()["user"]["id"]
 
-    user = client.post("/v1/auth/register", json={"email": "student@example.com", "password": "StudentPass123!"})
-    assert user.status_code == 201
-    user_id = user.json()["user"]["id"]
+        response = client.post(
+            f"/v1/admin/users/{user_id}/suspend",
+            headers={"Authorization": f"Bearer {admin.json()['accessToken']}"},
+            json={"reason": "test suspension"},
+        )
+        assert response.status_code == 200
+        assert response.json()["disabled"] is True
+        assert response.json()["suspendedReason"] == "test suspension"
 
-    response = client.post(
-        f"/v1/admin/users/{user_id}/suspend",
-        headers={"Authorization": f"Bearer {admin.json()['accessToken']}"},
-        json={"reason": "test suspension"},
-    )
-    assert response.status_code == 200
-    assert response.json()["disabled"] is True
-    assert response.json()["suspendedReason"] == "test suspension"
+        blocked = client.get(
+            "/v1/auth/me",
+            headers={"Authorization": f"Bearer {user.json()['accessToken']}"},
+        )
+        assert blocked.status_code == 401
 
-    blocked = client.get(
-        "/v1/auth/me",
-        headers={"Authorization": f"Bearer {user.json()['accessToken']}"},
-    )
-    assert blocked.status_code == 401
-
-    audits = client.get(
-        "/v1/admin/login-audits",
-        headers={"Authorization": f"Bearer {admin.json()['accessToken']}"},
-    )
-    assert audits.status_code == 200
-    assert any(item["result"] == "admin_suspend" for item in audits.json())
+        audits = client.get(
+            "/v1/admin/login-audits",
+            headers={"Authorization": f"Bearer {admin.json()['accessToken']}"},
+        )
+        assert audits.status_code == 200
+        assert any(item["result"] == "admin_suspend" for item in audits.json())
 
 
 def test_last_seen_is_recorded_for_authenticated_user():
-    client = TestClient(main.app)
-    response = client.post("/v1/auth/register", json={"email": "seen@example.com", "password": "SeenPass123!"})
-    assert response.status_code == 201
-    token = response.json()["accessToken"]
+    with TestClient(main.app) as client:
+        response = client.post("/v1/auth/register", json={"email": "seen@example.com", "password": "SeenPass123!"})
+        assert response.status_code == 201
+        token = response.json()["accessToken"]
 
-    me = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
-    assert me.status_code == 200
+        me = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+        assert me.status_code == 200
 
-    with main.SessionLocal() as session:
-        user = session.scalar(main.select(main.User).where(main.User.email == "seen@example.com"))
-        assert user is not None
-        assert user.last_seen_at is not None
+        with main.SessionLocal() as session:
+            user = session.scalar(main.select(main.User).where(main.User.email == "seen@example.com"))
+            assert user is not None
+            assert user.last_seen_at is not None
