@@ -44,7 +44,9 @@ class _GPAScreenState extends State<GPAScreen> {
               ..addAll(restored);
           }
         }
-      } on FormatException {
+      } catch (_) {
+        // Corrupt or incompatible local data must not prevent the calculator
+        // from opening. Discard only the unreadable snapshot.
         await prefs.remove(_storageKey);
       }
     }
@@ -291,12 +293,18 @@ class _RowData {
         coefficient = TextEditingController(text: coefficient);
 
   factory _RowData.fromMap(Map<String, dynamic> map) => _RowData(
-        name: map['name'] as String? ?? '',
-        score: map['score'] as String? ?? '',
-        expected: map['expected'] as String? ?? '',
-        max: map['max'] as String? ?? '100',
-        coefficient: map['coefficient'] as String? ?? '1',
+        name: _stringValue(map['name']),
+        score: _stringValue(map['score']),
+        expected: _stringValue(map['expected']),
+        max: _stringValue(map['max'], fallback: '100'),
+        coefficient: _stringValue(map['coefficient'], fallback: '1'),
       );
+
+  static String _stringValue(Object? value, {String fallback = ''}) {
+    if (value is String) return value;
+    if (value is num) return value.toString();
+    return fallback;
+  }
 
   final TextEditingController name;
   final TextEditingController score;
