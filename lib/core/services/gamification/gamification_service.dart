@@ -12,7 +12,7 @@ class GamificationService {
   const GamificationService();
   static int points({required int studyMinutes, required int completedTasks, required int examAttempts, required int correctAnswers}) =>
       math.max(0, studyMinutes) + math.max(0, completedTasks) * 10 + math.max(0, examAttempts) * 25 + math.max(0, correctAnswers) * 2;
-  static int levelFor(int points) => math.max(1, math.sqrt(math.max(0, points) / 100).floor() + 1);
+  static int levelFor(int points) => math.max(1, math.max(0, points) ~/ 100 + 1);
   static GamificationSnapshot snapshot({required int studyMinutes, required int completedTasks, required int examAttempts, required int correctAnswers, required int answeredAnswers, required int currentStreak, required int longestStreak}) {
     final total = points(studyMinutes: studyMinutes, completedTasks: completedTasks, examAttempts: examAttempts, correctAnswers: correctAnswers);
     return GamificationSnapshot(points: total, level: levelFor(total), currentStreak: math.max(0, currentStreak), longestStreak: math.max(currentStreak, longestStreak), completedTasks: math.max(0, completedTasks), studyMinutes: math.max(0, studyMinutes), examAttempts: math.max(0, examAttempts), correctAnswers: math.max(0, correctAnswers), answeredAnswers: math.max(0, answeredAnswers));
