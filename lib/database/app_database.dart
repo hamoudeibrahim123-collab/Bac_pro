@@ -250,6 +250,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 9) {
         await customStatement(
+          'DELETE FROM exam_attempt_answers '
+          'WHERE id NOT IN (SELECT MIN(id) FROM exam_attempt_answers GROUP BY attempt_id, question_id)',
+        );
+        await customStatement(
           'CREATE UNIQUE INDEX IF NOT EXISTS exam_attempt_answers_attempt_question_idx '
           'ON exam_attempt_answers (attempt_id, question_id)',
         );
