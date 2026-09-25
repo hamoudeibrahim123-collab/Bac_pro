@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../database/database_repositories.dart';
 import '../../database/app_database.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
@@ -54,9 +55,29 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
       ]))),
       Card(child: ListTile(leading: SizedBox(width: 34, height: 34, child: readiness == null ? const Icon(Icons.info_outline) : CircularProgressIndicator(value: readiness / 100)), title: Text(readiness == null ? 'الجاهزية: بيانات غير كافية' : 'مؤشر الجاهزية: ' + readiness.toString() + '%'), subtitle: Text('يعتمد على بيانات المنهج والامتحانات والأخطاء والمراجعة. إتقان: ' + mastery.toString() + '% • مواد تحت الهدف: ' + weak.toString()))),
       if (plan.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد إشارة كافية لبناء خطة. أضف مواد ودروساً وسجّل جلسات دراسة.'))),
-      ...plan.map((x) => Card(child: ListTile(leading: CircleAvatar(child: Text(x.priority.toString())), title: Text(x.title), subtitle: Text(x.reason + ' • ' + x.minutes.toString() + ' دقيقة')))),
+      ...plan.map(
+        (x) => Card(
+          child: ListTile(
+            leading: CircleAvatar(child: Text(x.priority.toString())),
+            title: Text(x.title),
+            subtitle: Text(x.reason + ' • ' + x.minutes.toString() + ' دقيقة'),
+            trailing: const Icon(Icons.arrow_forward_rounded),
+            onTap: () => _openAction(context, x.action),
+          ),
+        ),
+      ),
       const SizedBox(height: 8), const _AttemptAnalysis(),
     ]));
+  }
+
+  void _openAction(BuildContext context, AdaptiveStudyAction action) {
+    final route = switch (action) {
+      AdaptiveStudyAction.reviewMistakes => '/mistakes',
+      AdaptiveStudyAction.spacedReview => '/reviews',
+      AdaptiveStudyAction.practiceQuestions => '/questions',
+      AdaptiveStudyAction.focusLesson => '/subjects',
+    };
+    context.push(route);
   }
 }
 class _AttemptAnalysis extends ConsumerWidget {
