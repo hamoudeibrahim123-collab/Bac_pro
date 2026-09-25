@@ -72,6 +72,7 @@ class MistakesActions {
   Future<void> recordExamQuestionOutcome({
     required ExamQuestion question,
     required int paperId,
+    int? subjectId,
     required bool correct,
   }) async {
     final now = DateTime.now();
@@ -106,7 +107,7 @@ class MistakesActions {
         );
         final mistakeId = await db.into(db.mistakes).insert(
               MistakesCompanion.insert(
-                subjectId: const Value(null),
+                subjectId: Value(subjectId),
                 lessonId: Value(question.lessonId),
                 category: const Value('exam_question'),
                 note: Value(key),
