@@ -24,16 +24,27 @@ class ExamAttemptRepository {
         'An exam attempt must contain at least one question.',
       );
     }
-    return db
-        .into(db.examAttempts)
-        .insert(
-          ExamAttemptsCompanion.insert(
-            paperId: Value(paperId),
-            title: title,
-            totalQuestions: totalQuestions,
-            startedAt: DateTime.now(),
-          ),
-        );
+    return db.transaction(() async {
+      final query = db.select(db.examAttempts)
+        ..where((t) =>
+            t.finishedAt.isNull() &
+            (paperId == null
+                ? t.paperId.isNull()
+                : t.paperId.equals(paperId)))
+        ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
+        ..limit(1);
+      final existing = await query.getSingleOrNull();
+      if (existing != null) return existing.id;
+
+      return db.into(db.examAttempts).insert(
+        ExamAttemptsCompanion.insert(
+          paperId: Value(paperId),
+          title: title,
+          totalQuestions: totalQuestions,
+          startedAt: DateTime.now(),
+        ),
+      );
+    });
   }
 
   Future<int> finish(
