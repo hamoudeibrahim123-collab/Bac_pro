@@ -1,5 +1,6 @@
 import 'package:bac_pro/core/services/ai/ai_engine.dart';
 import 'package:bac_pro/features/exams/exam_engine_service.dart';
+import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
 import 'package:flutter_test/flutter_test.dart';
 
