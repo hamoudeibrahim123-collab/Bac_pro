@@ -123,7 +123,9 @@ class ExamAttemptRepository {
     if (paperId != null) {
       query.where((t) => t.paperId.equals(paperId));
     }
-    query.orderBy([(t) => OrderingTerm.desc(t.startedAt)]);
+    query
+      ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
+      ..limit(1);
     return query.getSingleOrNull();
   }
 
