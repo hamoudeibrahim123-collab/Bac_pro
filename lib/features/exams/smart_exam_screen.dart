@@ -9,7 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/app_database.dart';
 import '../questions/questions_repository.dart';
 import 'exam_attempt_repository.dart';
+import 'exam_engine_service.dart';
 import 'exam_paper_repository.dart';
+import '../mistakes/mistakes_repository.dart';
 
 class SmartExamScreen extends ConsumerStatefulWidget {
   const SmartExamScreen({super.key});
@@ -21,6 +23,7 @@ class SmartExamScreen extends ConsumerStatefulWidget {
 class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
   int count = 10;
   List<Question> selected = const [];
+  List<int> examQuestionIds = const [];
   int current = 0;
   int correct = 0;
   int answeredCount = 0;
@@ -35,6 +38,60 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
   Duration _remaining = const Duration(minutes: 30);
   static const examDuration = Duration(minutes: 30);
   final Set<int> answered = <int>{};
+  bool loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreActiveAttempt());
+  }
+
+  Future<void> _restoreActiveAttempt() async {
+    final repo = ref.read(examAttemptRepositoryProvider);
+    final attempt = await repo.findActiveSmart();
+    if (!mounted || attempt == null || attempt.paperId == null) return;
+    final examRepo = ref.read(examPaperRepositoryProvider);
+    final examQuestions = await examRepo.getQuestions(attempt.paperId!);
+    final sourceIds = examQuestions.map((q) => q.sourceQuestionId).whereType<int>().toList();
+    if (sourceIds.length != examQuestions.length || sourceIds.isEmpty) return;
+    final db = ref.read(databaseProvider);
+    final sourceQuestions = await (db.select(db.questions)..where((t) => t.id.isIn(sourceIds))).get();
+    final byId = {for (final q in sourceQuestions) q.id: q};
+    final ordered = <Question>[];
+    final orderedExamIds = <int>[];
+    for (final eq in examQuestions) {
+      final source = eq.sourceQuestionId == null ? null : byId[eq.sourceQuestionId!];
+      if (source == null) return;
+      ordered.add(source);
+      orderedExamIds.add(eq.id);
+    }
+    final answers = await repo.watchAnswers(attempt.id).first;
+    final answeredIds = <int>{};
+    var correctCount = 0;
+    for (final answer in answers) {
+      final eq = examQuestions.where((q) => q.id == answer.questionId).firstOrNull;
+      final sourceId = eq?.sourceQuestionId;
+      if (sourceId != null) {
+        answeredIds.add(sourceId);
+        if (answer.correct) correctCount++;
+      }
+    }
+    final firstUnanswered = ordered.indexWhere((q) => !answeredIds.contains(q.id));
+    if (!mounted) return;
+    setState(() {
+      selected = ordered;
+      examQuestionIds = orderedExamIds;
+      current = firstUnanswered < 0 ? 0 : firstUnanswered;
+      correct = correctCount;
+      answeredCount = answeredIds.length;
+      answered..clear()..addAll(answeredIds);
+      attemptId = attempt.id;
+      startedAt = attempt.startedAt;
+      started = true;
+      finished = false;
+    });
+    _startTimer();
+  }
 
   List<String> _options(Question q) {
     final raw = q.optionsJson;
