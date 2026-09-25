@@ -12,7 +12,7 @@ class ExamEngineService {
 
   static int clampQuestionCount(int requested, int available) {
     if (available <= 0) return 0;
-    return math.min(math.max(1, requested), available);
+    return math.min(math.max(1, requested), available).toInt();
   }
 
   static List<Question> selectAdaptive(
