@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/app_database.dart';
 import '../questions/questions_repository.dart';
 import 'exam_attempt_repository.dart';
+import '../../database/database_provider.dart';
 import 'exam_engine_service.dart';
 import 'exam_paper_repository.dart';
 import '../mistakes/mistakes_repository.dart';
