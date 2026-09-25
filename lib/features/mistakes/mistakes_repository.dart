@@ -59,14 +59,25 @@ class MistakesActions {
     );
     final reps = understood ? mistake.repetitions + 1 : 0;
     final next = now.add(Duration(days: update.nextReviewDays));
-    await (db.update(db.mistakes)..where((t) => t.id.equals(mistake.id))).write(
-      MistakesCompanion(
-        mastery: Value(update.mastery),
-        repetitions: Value(reps),
-        nextReviewAt: Value(next),
-        updatedAt: Value(now),
-      ),
-    );
+    await db.transaction(() async {
+      await (db.update(db.mistakes)..where((t) => t.id.equals(mistake.id))).write(
+        MistakesCompanion(
+          mastery: Value(update.mastery),
+          repetitions: Value(reps),
+          nextReviewAt: Value(next),
+          updatedAt: Value(now),
+        ),
+      );
+      await db.into(db.reviews).insert(
+        ReviewsCompanion.insert(
+          mistakeId: Value(mistake.id),
+          scheduledAt: next,
+          completedAt: Value(understood ? now : null),
+          quality: Value(understood ? 4 : 1),
+          intervalDays: Value(update.nextReviewDays),
+        ),
+      );
+    });
   }
 
   Future<void> recordExamQuestionOutcome({
