@@ -398,9 +398,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                           borderRadius: BorderRadius.circular(100),
                         ),
                         child: Text(
-                          llm.isLoaded ? 'جاهز' : 'غير جاهز',
+                          llm.isLoaded ? 'محلي جاهز' : 'أونلاين عند توفر الخادم',
                           style: TextStyle(
-                            color: llm.isLoaded ? scheme.primary : null,
+                            color: llm.isLoaded ? scheme.primary : scheme.secondary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
