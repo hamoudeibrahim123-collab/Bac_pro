@@ -227,7 +227,7 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
     except (jwt.PyJWTError, KeyError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
     user = session.get(User, user_id)
-    if not user or user.disabled:
+    if not user or user.disabled or user.suspended_at is not None:
         raise HTTPException(status_code=401, detail="Account unavailable")
     now = now_utc()
     last_seen_at = as_utc(user.last_seen_at)
@@ -414,7 +414,7 @@ def login(request: Request, body: LoginRequest, session: Session = Depends(db)):
     email = normalize_email(str(body.email))
     user = session.scalar(select(User).where(User.email == email))
     ok = False
-    if user and not user.disabled:
+    if user and not user.disabled and user.suspended_at is None:
         try:
             ok = password_hasher.verify(user.password_hash, body.password)
         except (VerifyMismatchError, VerificationError):
@@ -461,6 +461,8 @@ def google_login(request: Request, body: GoogleLoginRequest, session: Session = 
         if user.email != email:
             raise HTTPException(status_code=401, detail="GOOGLE_IDENTITY_MISMATCH")
         user.email_verified = True
+    if user.disabled or user.suspended_at is not None:
+        raise HTTPException(status_code=401, detail="Account unavailable")
     user.last_login_at = now_utc()
     user.last_seen_at = user.last_login_at
     audit_event(session, request, event="google_login_success", user_id=user.id, email=user.email)
@@ -482,7 +484,7 @@ def refresh(request: Request, body: RefreshRequest, session: Session = Depends(d
     if not token:
         raise HTTPException(status_code=401, detail="UNAUTHORIZED")
     user = session.get(User, token.user_id)
-    if not user or user.disabled:
+    if not user or user.disabled or user.suspended_at is not None:
         raise HTTPException(status_code=401, detail="UNAUTHORIZED")
     token.revoked_at = now_utc()
     token.last_used_at = now_utc()
