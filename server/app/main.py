@@ -24,7 +24,7 @@ from pydantic import BaseModel, EmailStr, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-from sqlalchemy import DateTime, Integer, String, create_engine, select
+from sqlalchemy import DateTime, Integer, String, create_engine, inspect, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 DATABASE_URL = os.environ["DATABASE_URL"]
@@ -246,11 +246,19 @@ async def security_middleware(request: Request, call_next):
 def startup():
     Base.metadata.create_all(engine)
     with engine.begin() as connection:
-        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(255)")
-        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE")
-        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ")
-        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ")
-        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_reason VARCHAR(500)")
+        existing_columns = {column["name"] for column in inspect(connection).get_columns("users")}
+        missing_columns = {
+            "google_sub": "VARCHAR(255)",
+            "email_verified": "BOOLEAN NOT NULL DEFAULT FALSE",
+            "last_seen_at": "TIMESTAMP",
+            "suspended_at": "TIMESTAMP",
+            "suspended_reason": "VARCHAR(500)",
+        }
+        for name, definition in missing_columns.items():
+            if name not in existing_columns:
+                connection.exec_driver_sql(
+                    f"ALTER TABLE users ADD COLUMN {name} {definition}"
+                )
     with SessionLocal() as session:
         cutoff = now_utc() - timedelta(days=AUDIT_RETENTION_DAYS)
         for row in session.scalars(select(LoginAudit).where(LoginAudit.occurred_at < cutoff).limit(1000)).all():
