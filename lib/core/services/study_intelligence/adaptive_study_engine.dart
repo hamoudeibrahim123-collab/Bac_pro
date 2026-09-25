@@ -199,6 +199,7 @@ class _Candidate {
     required this.mistakeCount,
     required this.dueReviews,
     required this.gap,
+    required this.examAccuracyPenalty,
   });
 
   final Subject subject;
