@@ -34,45 +34,18 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
     final llm = ref.read(localLLMServiceProvider);
     if (llm.isLoaded) return true;
 
-    setState(() {
-      _loading = true;
-      _status = 'جاري تجهيز المعلّم المحلي...';
-    });
-
     try {
-      if (await llm.loadAnyStoredModel()) {
-        return llm.isLoaded;
-      }
-
-      await llm.downloadRecommendedModel(
-        onProgress: (progress) {
-          if (!mounted) return;
-          setState(
-            () => _status =
-                'تنزيل نموذج المعلّم: ' +
-                (progress * 100).toStringAsFixed(0) +
-                '%',
-          );
-        },
-      );
-      return llm.isLoaded;
-    } catch (error) {
-      if (mounted) {
-        setState(
-          () => _answer =
-              'تعذر تجهيز الذكاء المحلي. افتح «المختبر الذكي» لاختيار نموذج GGUF يدوياً.\n\n' +
-              error.toString(),
-        );
-      }
-      return false;
-    } finally {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          if (_answer.isEmpty) _status = '';
-        });
-      }
+      await llm.loadAnyStoredModel();
+    } catch (_) {
+      // Cloud AI remains available when there is no usable local model.
     }
+
+    if (mounted && !llm.isLoaded) {
+      setState(() {
+        _status = 'لا يوجد نموذج محلي جاهز. سيتم استخدام الذكاء السحابي عند توفر الخادم.';
+      });
+    }
+    return true;
   }
 
   Future<void> ask() async {
@@ -102,7 +75,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
               ' مصادر محلية. جاري الشرح...',
         );
         final result = await ref
-            .read(localAIEngineProvider)
+            .read(aiEngineProvider)
             .answerFromCurriculum(
               text,
               retrieval.buildContext(found),
@@ -235,7 +208,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                   CircleAvatar(
                     radius: 24,
                     child: Icon(
-                      llm.isLoaded ? Icons.school : Icons.download_outlined,
+                      llm.isLoaded ? Icons.school : Icons.cloud_outlined,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -246,7 +219,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                         Text(
                           llm.isLoaded
                               ? 'المعلّم جاهز'
-                              : 'سيتم تجهيز النموذج عند أول سؤال',
+                              : 'سيعمل محلياً إذا كان النموذج موجوداً، وإلا سيستخدم الخادم السحابي',
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
@@ -254,7 +227,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                         ),
                         const SizedBox(height: 4),
                         const Text(
-                          'المنهاج المحلي أولاً، ثم الويب الموثوق عند الحاجة، ثم شرح نهائي بالنموذج المحلي.',
+                          'المنهاج المحلي أولاً. إذا لم يوجد نموذج على الجهاز، ينتقل تلقائياً إلى الذكاء السحابي عبر الخادم.',
                         ),
                       ],
                     ),
