@@ -130,6 +130,7 @@ class AdaptiveStudyEngine {
           mistakeCount: subjectMistakes.length,
           dueReviews: dueMistakes + dueReviews,
           gap: gap,
+          examAccuracyPenalty: examAccuracyPenalty,
         ),
       );
     }
@@ -139,17 +140,21 @@ class AdaptiveStudyEngine {
     var left = availableMinutes.clamp(0, 600);
     for (final candidate in candidates) {
       if (left <= 0) break;
-      final minutes = (candidate.gap >= 35 || candidate.mistakeCount >= 3)
+      final minutes = (candidate.gap >= 35 ||
+              candidate.mistakeCount >= 3 ||
+              candidate.examAccuracyPenalty >= 15)
           ? 30
           : candidate.dueReviews > 0
               ? 20
               : 15;
       final allocated = minutes.clamp(10, left);
-      final reason = candidate.dueReviews > 0
-          ? 'لديك ${candidate.dueReviews} مراجعة مستحقة'
-          : candidate.mistakeCount > 0
-              ? 'لديك ${candidate.mistakeCount} أخطاء تحتاج تثبيتاً'
-              : 'فجوة الإتقان عن الهدف ${candidate.gap}%';
+      final reason = candidate.examAccuracyPenalty >= 15
+          ? 'دقة الاختبارات الأخيرة منخفضة وتحتاج تدريباً إضافياً'
+          : candidate.dueReviews > 0
+              ? 'لديك ${candidate.dueReviews} مراجعة مستحقة'
+              : candidate.mistakeCount > 0
+                  ? 'لديك ${candidate.mistakeCount} أخطاء تحتاج تثبيتاً'
+                  : 'فجوة الإتقان عن الهدف ${candidate.gap}%';
       result.add(
         AdaptiveStudyItem(
           subjectId: candidate.subject.id,
@@ -183,4 +188,5 @@ class _Candidate {
   final int mistakeCount;
   final int dueReviews;
   final int gap;
+  final int examAccuracyPenalty;
 }
