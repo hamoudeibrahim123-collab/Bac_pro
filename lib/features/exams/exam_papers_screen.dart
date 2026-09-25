@@ -329,6 +329,15 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
         }
         return;
       }
+      await ref.read(mistakesActionsProvider).recordExamQuestionOutcome(
+        question: (await ref
+            .read(examPaperRepositoryProvider)
+            .getQuestions(widget.paper.id))
+          .firstWhere((item) => item.id == questionId),
+        paperId: widget.paper.id,
+        subjectId: widget.paper.subjectId,
+        correct: correct,
+      );
       if (mounted) {
         setState(() => _results[questionId] = correct);
       }
