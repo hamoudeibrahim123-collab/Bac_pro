@@ -38,7 +38,7 @@ class ExamEngineService {
         .where((q) => q.difficulty < 2 && !priorityQuestionIds.contains(q.id))
         .toList();
     final ordered = <Question>[];
-    final offset = seed.abs() % math.max(1, unique.length);
+    final offset = (seed.abs() % math.max(1, unique.length)).toInt();
 
     void addRound(List<Question> pool) {
       for (var i = 0; i < pool.length && ordered.length < target; i++) {
