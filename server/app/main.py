@@ -252,7 +252,6 @@ def startup():
         connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ")
         connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ")
         connection.exec_driver_sql("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_reason VARCHAR(500)")
-        connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_sub_unique ON users (google_sub) WHERE google_sub IS NOT NULL")
     with SessionLocal() as session:
         cutoff = now_utc() - timedelta(days=AUDIT_RETENTION_DAYS)
         for row in session.scalars(select(LoginAudit).where(LoginAudit.occurred_at < cutoff).limit(1000)).all():
