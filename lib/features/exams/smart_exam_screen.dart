@@ -137,10 +137,20 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
 
     setState(() => loading = true);
     try {
+      final db = ref.read(databaseProvider);
+      final openMistakes = await (db.select(db.mistakes)
+            ..where((t) => t.mastery.isSmallerThanValue(80)))
+          .get();
+      final priorityQuestionIds = openMistakes
+          .map((mistake) => mistake.questionId)
+          .whereType<int>()
+          .toSet();
+
       final chosen = ExamEngineService.selectAdaptive(
         all,
         count: target,
         seed: DateTime.now().millisecondsSinceEpoch,
+        priorityQuestionIds: priorityQuestionIds,
       );
       if (chosen.isEmpty) return;
 
@@ -377,14 +387,14 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'محاكاة تكيفية من بنكك الحقيقي',
+                        'محاكاة ذكية من بنكك الحقيقي',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'الأسئلة تُختار من البنك المحلي، وتبدأ الإجابة والتصحيح داخل الامتحان نفسه. لا يوجد توليد وهمي للأسئلة.',
+                        'الأسئلة تُختار من البنك المحلي، مع أولوية للأسئلة المرتبطة بأخطاء لم تُتقن بعد. تبدأ الإجابة والتصحيح داخل الامتحان نفسه، ولا يوجد توليد وهمي للأسئلة.',
                       ),
                     ],
                   ),
