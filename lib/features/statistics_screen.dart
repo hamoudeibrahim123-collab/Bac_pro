@@ -16,6 +16,7 @@ class StatisticsScreen extends ConsumerWidget {
     final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
     final mistakes = ref.watch(mistakesProvider).value ?? const <Mistake>[];
     final attempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+    final papers = ref.watch(examPapersProvider).value ?? const <ExamPaper>[];
     final total = focus.fold<int>(0, (sum, s) => sum + s.durationMinutes);
     final completed = tasks.where((t) => t.completed).length;
     final now = DateTime.now();
@@ -86,8 +87,15 @@ class StatisticsScreen extends ConsumerWidget {
                       final openMistakes = mistakes
                           .where((m) => m.subjectId == subject.id && m.mastery < 80)
                           .length;
+                      final subjectPaperIds = papers
+                          .where((paper) => paper.subjectId == subject.id)
+                          .map((paper) => paper.id)
+                          .toSet();
                       final subjectAttempts = attempts.where(
-                        (a) => a.paperId != null && a.finishedAt != null &&
+                        (a) =>
+                            a.paperId != null &&
+                            subjectPaperIds.contains(a.paperId) &&
+                            a.finishedAt != null &&
                             a.answeredQuestions > 0,
                       );
                       final examAnswered = subjectAttempts.fold<int>(
