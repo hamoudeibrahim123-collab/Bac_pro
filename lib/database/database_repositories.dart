@@ -291,26 +291,46 @@ class DatabaseActions {
 final studyStreakProvider = Provider<int>((ref) {
   final sessions =
       ref.watch(studySessionsProvider).value ?? const <StudySession>[];
-  if (sessions.isEmpty) return 0;
-
   final days = sessions
       .where((s) => s.isFocusSession && s.durationMinutes > 0)
-      .map((s) {
-        final d = s.startedAt;
-        return DateTime(d.year, d.month, d.day);
-      })
+      .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day))
       .toSet();
-
   var cursor = DateTime.now();
   cursor = DateTime(cursor.year, cursor.month, cursor.day);
-
+  if (!days.contains(cursor)) {
+    final yesterday = cursor.subtract(const Duration(days: 1));
+    if (days.contains(yesterday)) cursor = yesterday;
+  }
   var streak = 0;
   while (days.contains(cursor)) {
     streak++;
     cursor = cursor.subtract(const Duration(days: 1));
   }
-
   return streak;
+});
+
+final longestStudyStreakProvider = Provider<int>((ref) {
+  final sessions =
+      ref.watch(studySessionsProvider).value ?? const <StudySession>[];
+  final days = sessions
+      .where((s) => s.isFocusSession && s.durationMinutes > 0)
+      .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day))
+      .toSet()
+      .toList()
+    ..sort();
+  if (days.isEmpty) return 0;
+
+  var longest = 1;
+  var current = 1;
+  for (var i = 1; i < days.length; i++) {
+    if (days[i].difference(days[i - 1]).inDays == 1) {
+      current++;
+      if (current > longest) longest = current;
+    } else {
+      current = 1;
+    }
+  }
+  return longest;
 });
 
 final todayStudyMinutesProvider = Provider<int>((ref) {
