@@ -26,6 +26,14 @@ The account service is optional. The Android app remains fully usable offline wi
 4. Configure the reverse proxy to forward HTTPS traffic to 127.0.0.1:8000 and preserve X-Forwarded-Proto.
 5. Configure the Android app with the same HTTPS API URL, or build with --dart-define=BAC_PRO_API_URL=https://api.example.com.
 
+Cloud AI fallback:
+- `AI_API_BASE_URL`: base URL of an OpenAI-compatible provider, for example `https://api.example.com/v1`.
+- `AI_API_KEY`: provider secret, stored only in the server environment and never in the Flutter app.
+- `AI_MODEL`: model identifier accepted by the provider.
+- `AI_TIMEOUT_SECONDS`: provider timeout in seconds.
+
+The Flutter app uses a stored local GGUF model when available. If no local model is installed, authenticated AI requests are sent to `/v1/ai/chat`; the server forwards them to the configured provider. The app never downloads a large model automatically.
+
 The server intentionally does not expose PostgreSQL directly. Never commit server/.env.
 
 
