@@ -196,22 +196,43 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
   }
 
   Future<void> _submitAnswer(Question q, bool isCorrect) async {
-    if (graded || answered.contains(q.id)) return;
+    if (graded || answered.contains(q.id) || attemptId == null) return;
+    if (current >= examQuestionIds.length) return;
 
-    setState(() {
-      graded = true;
-      showAnswer = true;
-      answered.add(q.id);
-      answeredCount++;
-      if (isCorrect) correct++;
-    });
-
-    if (attemptId != null) {
-      await ref.read(examAttemptRepositoryProvider).addAnswer(
-            attemptId: attemptId!,
-            questionId: q.id,
-            correct: isCorrect,
+    try {
+      final saved = await ref.read(examAttemptRepositoryProvider).addAnswer(
+        attemptId: attemptId!,
+        questionId: examQuestionIds[current],
+        correct: isCorrect,
+      );
+      if (!saved) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر حفظ الإجابة. لم يتم احتسابها.')),
           );
+        }
+        return;
+      }
+
+      await ref.read(mistakesActionsProvider).recordQuestionOutcome(
+        question: q,
+        correct: isCorrect,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        graded = true;
+        showAnswer = true;
+        answered.add(q.id);
+        answeredCount++;
+        if (isCorrect) correct++;
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ نتيجة السؤال: $error')),
+        );
+      }
     }
   }
 
@@ -239,8 +260,6 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     if (attemptId != null) {
       await ref.read(examAttemptRepositoryProvider).finish(
             attemptId!,
-            answered: answeredCount,
-            correct: correct,
             durationSeconds: elapsed,
           );
     }
