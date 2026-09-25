@@ -138,7 +138,7 @@ final openMistakesCountProvider = StreamProvider<int>((ref) {
   final db = ref.watch(databaseProvider);
   final query = db.selectOnly(db.mistakes)
     ..addColumns([db.mistakes.id.count()])
-    ..where(db.mistakes.mastery.isSmallerThanValue(100));
+    ..where(db.mistakes.mastery.isSmallerThanValue(80));
   return query.watchSingle().map(
     (row) => row.read(db.mistakes.id.count()) ?? 0,
   );
