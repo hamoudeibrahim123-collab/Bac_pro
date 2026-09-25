@@ -1,5 +1,7 @@
 import '../../../database/app_database.dart';
 
+enum AdaptiveStudyAction { reviewMistakes, spacedReview, practiceQuestions, focusLesson }
+
 class AdaptiveStudyItem {
   const AdaptiveStudyItem({
     required this.subjectId,
@@ -8,6 +10,7 @@ class AdaptiveStudyItem {
     required this.reason,
     required this.minutes,
     required this.priority,
+    required this.action,
   });
 
   final int subjectId;
@@ -16,6 +19,7 @@ class AdaptiveStudyItem {
   final String reason;
   final int minutes;
   final int priority;
+  final AdaptiveStudyAction action;
 }
 
 class AdaptiveStudyEngine {
@@ -148,6 +152,13 @@ class AdaptiveStudyEngine {
               ? 20
               : 15;
       final allocated = minutes.clamp(10, left);
+      final action = candidate.examAccuracyPenalty >= 15
+          ? AdaptiveStudyAction.practiceQuestions
+          : candidate.dueReviews > 0
+              ? AdaptiveStudyAction.spacedReview
+              : candidate.mistakeCount > 0
+                  ? AdaptiveStudyAction.reviewMistakes
+                  : AdaptiveStudyAction.focusLesson;
       final reason = candidate.examAccuracyPenalty >= 15
           ? 'دقة الاختبارات الأخيرة منخفضة وتحتاج تدريباً إضافياً'
           : candidate.dueReviews > 0
@@ -163,6 +174,7 @@ class AdaptiveStudyEngine {
           reason: reason,
           minutes: allocated,
           priority: result.length + 1,
+          action: action,
         ),
       );
       left -= allocated;
