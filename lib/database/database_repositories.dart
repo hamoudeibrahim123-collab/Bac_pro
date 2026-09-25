@@ -430,6 +430,7 @@ final smartRecommendationsProvider =
   final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
   final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
   final exams = ref.watch(examPapersDataProvider).value ?? const <ExamPaper>[];
+  final examAttempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
 
   final adaptive = AdaptiveStudyEngine.build(
     subjects: subjects,
@@ -439,6 +440,7 @@ final smartRecommendationsProvider =
     tasks: tasks,
     reviews: reviews,
     exams: exams,
+    examAttempts: examAttempts,
     availableMinutes: 60,
   );
 
