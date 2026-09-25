@@ -37,6 +37,21 @@ final examAttemptsProvider = StreamProvider<List<ExamAttempt>>((ref) {
   return (db.select(db.examAttempts)..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
 });
 
+final completedExamAccuracyProvider = Provider<double?>((ref) {
+  final attempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+  final completed = attempts.where((attempt) => attempt.finishedAt != null);
+  final answered = completed.fold<int>(
+    0,
+    (sum, attempt) => sum + attempt.answeredQuestions.clamp(0, attempt.totalQuestions),
+  );
+  final correct = completed.fold<int>(
+    0,
+    (sum, attempt) => sum + attempt.correctQuestions.clamp(0, attempt.answeredQuestions),
+  );
+  if (answered == 0) return null;
+  return (correct / answered).clamp(0, 1);
+});
+
 final examPapersDataProvider = StreamProvider<List<ExamPaper>>((ref) {
   final db = ref.watch(databaseProvider);
   return (db.select(db.examPapers)..orderBy([(t) => OrderingTerm.desc(t.year)])).watch();
