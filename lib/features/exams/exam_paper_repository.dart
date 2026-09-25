@@ -48,6 +48,26 @@ class ExamPaperRepository {
   Future<int> addQuestion(ExamQuestionsCompanion question) =>
       db.into(db.examQuestions).insert(question);
 
+  Future<int> createPaperWithQuestions({
+    required ExamPapersCompanion paper,
+    required List<ExamQuestionsCompanion Function(int paperId)> questions,
+  }) async {
+    return db.transaction(() async {
+      final paperId = await db.into(db.examPapers).insert(paper);
+      for (final buildQuestion in questions) {
+        await db.into(db.examQuestions).insert(buildQuestion(paperId));
+      }
+      return paperId;
+    });
+  }
+
+  Future<List<ExamQuestion>> getQuestions(int paperId) {
+    return (db.select(db.examQuestions)
+          ..where((t) => t.paperId.equals(paperId))
+          ..orderBy([(t) => OrderingTerm.asc(t.questionNumber)]))
+        .get();
+  }
+
   Stream<List<ExamQuestion>> watchQuestions(int paperId) =>
       (db.select(db.examQuestions)
             ..where((t) => t.paperId.equals(paperId))
