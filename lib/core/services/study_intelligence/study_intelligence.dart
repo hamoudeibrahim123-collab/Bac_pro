@@ -144,6 +144,10 @@ class StudyIntelligenceService {
         .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day)).toSet();
     var cursor = now ?? DateTime.now();
     cursor = DateTime(cursor.year, cursor.month, cursor.day);
+    if (!days.contains(cursor)) {
+      final yesterday = cursor.subtract(const Duration(days: 1));
+      if (days.contains(yesterday)) cursor = yesterday;
+    }
     var streak = 0;
     while (days.contains(cursor)) {
       streak++;
