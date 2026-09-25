@@ -81,6 +81,8 @@ class AuthRepository {
     );
   }
 
+  Future<String?> accessToken() => _secureStorage.read(key: _accessKey);
+
   Future<AuthSession> login(String email, String password) async {
     final session = await _api.login(await apiUrl(), email, password);
     await _save(session);

@@ -41,6 +41,10 @@ ENFORCE_HTTPS = os.getenv("ENFORCE_HTTPS", "true").lower() == "true"
 ALLOWED_HOSTS = [x.strip().lower() for x in os.getenv("ALLOWED_HOSTS", "").split(",") if x.strip()]
 CORS_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+AI_API_BASE_URL = os.getenv("AI_API_BASE_URL", "").strip().rstrip("/")
+AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
+AI_MODEL = os.getenv("AI_MODEL", "").strip()
+AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "60"))
 WEB_TRUSTED_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_TRUSTED_DOMAINS", "moed.gov.sy,gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
 WEB_OFFICIAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_OFFICIAL_DOMAINS", "moed.gov.sy,gov.sy").split(",") if x.strip())
 WEB_EDUCATIONAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_EDUCATIONAL_DOMAINS", "unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
@@ -174,6 +178,16 @@ class WebSearchResponse(BaseModel):
     results: list[WebSearchResult]
     trustedDomains: list[str]
     configured: bool
+
+class AIChatRequest(BaseModel):
+    system: str = Field(default="", max_length=8000)
+    user: str = Field(min_length=1, max_length=24000)
+    maxTokens: int = Field(default=700, ge=64, le=1500)
+    temperature: float = Field(default=0.2, ge=0.0, le=1.5)
+
+class AIChatResponse(BaseModel):
+    content: str
+    model: str
 
 def db():
     with SessionLocal() as session:
@@ -389,6 +403,61 @@ async def web_search(request: Request, q: str = "", count: int = 5):
         trustedDomains=list(WEB_TRUSTED_DOMAINS),
         configured=True,
     )
+
+@app.post("/v1/ai/chat", response_model=AIChatResponse)
+@limiter.limit("12/minute")
+async def ai_chat(
+    request: Request,
+    body: AIChatRequest,
+    user: User = Depends(current_user),
+):
+    if not AI_API_BASE_URL or not AI_MODEL:
+        raise HTTPException(status_code=503, detail="AI_NOT_CONFIGURED")
+
+    endpoint = AI_API_BASE_URL + "/chat/completions"
+    payload = {
+        "model": AI_MODEL,
+        "messages": [
+            {"role": "system", "content": body.system},
+            {"role": "user", "content": body.user},
+        ],
+        "temperature": body.temperature,
+        "max_tokens": body.maxTokens,
+        "stream": False,
+    }
+    headers = {"content-type": "application/json"}
+    if AI_API_KEY:
+        headers["authorization"] = f"Bearer {AI_API_KEY}"
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=AI_TIMEOUT_SECONDS,
+            follow_redirects=False,
+            trust_env=False,
+        ) as client:
+            response = await client.post(endpoint, json=payload, headers=headers)
+    except (httpx.TimeoutException, httpx.HTTPError) as exc:
+        raise HTTPException(status_code=502, detail="AI_PROVIDER_UNAVAILABLE") from exc
+
+    if response.status_code < 200 or response.status_code >= 300:
+        raise HTTPException(status_code=502, detail="AI_PROVIDER_UNAVAILABLE")
+
+    try:
+        data = response.json()
+        choices = data.get("choices", [])
+        message = choices[0].get("message", {}) if choices else {}
+        raw_content = message.get("content", "")
+        if isinstance(raw_content, list):
+            raw_content = "".join(
+                item.get("text", "") for item in raw_content if isinstance(item, dict)
+            )
+        result = str(raw_content).strip()
+    except (TypeError, ValueError, IndexError, KeyError) as exc:
+        raise HTTPException(status_code=502, detail="AI_PROVIDER_UNAVAILABLE") from exc
+
+    if not result:
+        raise HTTPException(status_code=502, detail="AI_PROVIDER_UNAVAILABLE")
+    return AIChatResponse(content=result[:30000], model=AI_MODEL)
 
 @app.get("/health")
 def health():
