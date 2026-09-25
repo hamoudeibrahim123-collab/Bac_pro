@@ -181,6 +181,7 @@ class DatabaseActions {
     String? description,
     int estimatedMinutes = 30,
   }) {
+    final safeEstimatedMinutes = estimatedMinutes.clamp(1, 1440);
     return db
         .into(db.lessons)
         .insert(
@@ -188,7 +189,7 @@ class DatabaseActions {
             subjectId: subjectId,
             title: title,
             description: Value(description),
-            estimatedMinutes: Value(estimatedMinutes),
+            estimatedMinutes: Value(safeEstimatedMinutes),
           ),
         );
   }
@@ -264,6 +265,7 @@ class DatabaseActions {
     String? optionsJson,
     int difficulty = 2,
   }) {
+    final safeDifficulty = difficulty.clamp(1, 3);
     return db
         .into(db.questions)
         .insert(
@@ -275,7 +277,7 @@ class DatabaseActions {
             explanation: Value(explanation),
             source: Value(source),
             optionsJson: Value(optionsJson),
-            difficulty: Value(difficulty),
+            difficulty: Value(safeDifficulty),
           ),
         );
   }
