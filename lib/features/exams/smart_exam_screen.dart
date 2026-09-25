@@ -90,7 +90,12 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       started = true;
       finished = false;
     });
-    _startTimer();
+    final elapsed = DateTime.now()
+        .difference(attempt.startedAt)
+        .inSeconds
+        .clamp(0, examDuration.inSeconds);
+    _remaining = Duration(seconds: examDuration.inSeconds - elapsed);
+    _startTimer(reset: false);
   }
 
   List<String> _options(Question q) {
