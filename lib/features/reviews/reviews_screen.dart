@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../database/app_database.dart';
 import '../flashcards/flashcards_repository.dart';
 import '../mistakes/mistakes_repository.dart';
 
