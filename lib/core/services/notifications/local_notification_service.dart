@@ -13,7 +13,7 @@ class LocalNotificationService {
   Future<void> initialize() async {
     tz.initializeTimeZones();
     final zone = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(zone));
+    tz.setLocalLocation(tz.getLocation(zone.identifier));
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const settings = InitializationSettings(android: android);
     await _plugin.initialize(settings);
