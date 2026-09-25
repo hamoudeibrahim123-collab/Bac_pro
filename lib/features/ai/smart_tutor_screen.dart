@@ -122,7 +122,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
             );
 
             final result = await ref
-                .read(localAIEngineProvider)
+                .read(aiEngineProvider)
                 .answerFromCurriculum(
                   text,
                   'استخدم الأدلة التالية فقط من مصادر موثوقة مفلترة. إذا لم تكفِ، قل إن المعلومات غير كافية.\n\n' +
@@ -171,7 +171,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
   }
 
   Future<void> stop() async {
-    await ref.read(localAIEngineProvider).stop().catchError((_) {});
+    await ref.read(aiEngineProvider).stop().catchError((_) {});
     if (mounted) {
       setState(() {
         _loading = false;
