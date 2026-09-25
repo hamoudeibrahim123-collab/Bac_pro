@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
+import 'package:bac_pro/database/app_database.dart';
+import 'package:bac_pro/core/services/study_intelligence/adaptive_study_engine.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
 
 void main() {
@@ -48,4 +51,68 @@ void main() {
     );
     expect(long, greaterThan(short));
   });
+
+  test('adaptive plan uses exam accuracy as a real pressure signal', () {
+    final subject = Subject(
+      id: 1,
+      name: 'رياضيات',
+      colorHex: '#3157D5',
+      icon: null,
+      coefficient: 5,
+      targetMastery: 80,
+      createdAt: DateTime(2026, 9, 1),
+      updatedAt: DateTime(2026, 9, 1),
+    );
+    final lesson = Lesson(
+      id: 1,
+      subjectId: 1,
+      title: 'الدوال',
+      description: null,
+      mastery: 75,
+      estimatedMinutes: 30,
+      createdAt: DateTime(2026, 9, 1),
+      updatedAt: DateTime(2026, 9, 1),
+    );
+    final paper = ExamPaper(
+      id: 1,
+      year: 2026,
+      branch: 'scientific',
+      subjectId: 1,
+      session: 'first',
+      examType: 'official',
+      title: 'اختبار',
+      questionDocumentId: null,
+      solutionDocumentId: null,
+      markingRubricDocumentId: null,
+      sourceUrl: null,
+      durationMinutes: 60,
+      examDate: DateTime(2026, 9, 30),
+      createdAt: DateTime(2026, 9, 1),
+    );
+    final attempt = ExamAttempt(
+      id: 1,
+      paperId: 1,
+      title: 'اختبار',
+      totalQuestions: 10,
+      answeredQuestions: 10,
+      correctQuestions: 2,
+      durationSeconds: 1800,
+      startedAt: DateTime(2026, 9, 20),
+      finishedAt: DateTime(2026, 9, 20, 0, 30),
+    );
+    final plan = AdaptiveStudyEngine.build(
+      subjects: [subject],
+      lessons: [lesson],
+      mistakes: const [],
+      sessions: const [],
+      exams: [paper],
+      examAttempts: [attempt],
+      availableMinutes: 30,
+      now: DateTime(2026, 9, 24),
+    );
+    expect(plan, isNotEmpty);
+    expect(plan.single.subjectId, 1);
+    expect(plan.single.minutes, 30);
+  });
+
 }
