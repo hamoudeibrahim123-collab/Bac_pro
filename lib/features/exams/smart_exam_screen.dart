@@ -329,7 +329,12 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     } catch (error) {
       finished = false;
       if (mounted) {
-        _startTimer();
+        final elapsedNow = DateTime.now()
+            .difference(startedAt ?? DateTime.now())
+            .inSeconds
+            .clamp(0, examDuration.inSeconds);
+        setState(() => _remaining = examDuration.inSeconds - elapsedNow);
+        _startTimer(reset: false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('تعذر إنهاء الامتحان: $error')),
         );
@@ -343,9 +348,9 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     super.dispose();
   }
 
-  void _startTimer() {
+  void _startTimer({bool reset = true}) {
     _timer?.cancel();
-    _remaining = examDuration;
+    if (reset) _remaining = examDuration;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final started = startedAt;
       if (started == null || finished || !mounted) return;
