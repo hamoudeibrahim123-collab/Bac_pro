@@ -37,6 +37,11 @@ final examAttemptsProvider = StreamProvider<List<ExamAttempt>>((ref) {
   return (db.select(db.examAttempts)..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
 });
 
+final examPapersDataProvider = StreamProvider<List<ExamPaper>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.examPapers)..orderBy([(t) => OrderingTerm.desc(t.year)])).watch();
+});
+
 final reviewsProvider = StreamProvider<List<Review>>((ref) {
   final db = ref.watch(databaseProvider);
   return (db.select(db.reviews)..orderBy([(t) => OrderingTerm.desc(t.scheduledAt)])).watch();
@@ -404,7 +409,7 @@ final smartRecommendationsProvider =
       ref.watch(studySessionsProvider).value ?? const <StudySession>[];
   final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
   final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
-  final exams = ref.watch(examPapersProvider).value ?? const <ExamPaper>[];
+  final exams = ref.watch(examPapersDataProvider).value ?? const <ExamPaper>[];
 
   final adaptive = AdaptiveStudyEngine.build(
     subjects: subjects,
@@ -425,7 +430,7 @@ final smartRecommendationsProvider =
           reason: item.reason,
           recommendedMinutes: item.minutes,
           priority: item.priority,
-          action: item.dueReviews > 0 ? 'مراجعة متباعدة' : 'تعلم ثم تدريب',
+          action: item.reason.contains('مراجعة') ? 'مراجعة متباعدة' : 'تعلم ثم تدريب',
         ),
       )
       .toList(growable: false);
