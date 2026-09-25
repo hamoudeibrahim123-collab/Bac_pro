@@ -30,8 +30,8 @@ void main() {
     addTearDown(db.close);
     final repo = ExamPaperRepository(db);
 
-    expect(
-      () => repo.createPaperWithAttempt(
+    await expectLater(
+      repo.createPaperWithAttempt(
         paper: ExamPapersCompanion.insert(
           year: 2026,
           branch: 'test',
