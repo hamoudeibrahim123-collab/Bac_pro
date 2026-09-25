@@ -11,6 +11,7 @@ class GamificationScreen extends ConsumerWidget {
     final minutes = ref.watch(totalStudyMinutesProvider).value ?? 0;
     final completed = ref.watch(completedTasksCountProvider).value ?? 0;
     final streak = ref.watch(studyStreakProvider);
+    final longestStreak = ref.watch(longestStudyStreakProvider);
     return StreamBuilder(
       stream: ref.watch(examAttemptRepositoryProvider).watchAll(),
       builder: (context, snap) {
@@ -18,7 +19,7 @@ class GamificationScreen extends ConsumerWidget {
         final finished = attempts.where((x) => x.finishedAt != null).toList();
         final correct = finished.fold<int>(0, (s, x) => s + x.correctQuestions);
         final answered = finished.fold<int>(0, (s, x) => s + x.answeredQuestions);
-        final snapshot = GamificationService.snapshot(studyMinutes: minutes, completedTasks: completed, examAttempts: finished.length, correctAnswers: correct, answeredAnswers: answered, currentStreak: streak, longestStreak: streak);
+        final snapshot = GamificationService.snapshot(studyMinutes: minutes, completedTasks: completed, examAttempts: finished.length, correctAnswers: correct, answeredAnswers: answered, currentStreak: streak, longestStreak: longestStreak);
         final badges = GamificationService.badges(snapshot);
         return Scaffold(appBar: AppBar(title: const Text('إنجازاتك')), body: ListView(padding: const EdgeInsets.all(16), children: [
           Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
@@ -31,6 +32,7 @@ class GamificationScreen extends ConsumerWidget {
             ListTile(leading: const Icon(Icons.timer), title: Text('${snapshot.studyMinutes} دقيقة دراسة')),
             ListTile(leading: const Icon(Icons.task_alt), title: Text('${snapshot.completedTasks} مهمة مكتملة')),
             ListTile(leading: const Icon(Icons.local_fire_department), title: Text('${snapshot.currentStreak} أيام متتالية')),
+            ListTile(leading: const Icon(Icons.emoji_events_outlined), title: Text('أطول سلسلة: ${snapshot.longestStreak} أيام')),
             ListTile(leading: const Icon(Icons.assignment), title: Text('${snapshot.examAttempts} محاكاة مكتملة')),
             ListTile(leading: const Icon(Icons.check_circle), title: Text(snapshot.accuracy == null ? 'لا توجد دقة امتحانية بعد' : 'الدقة ${((snapshot.accuracy ?? 0) * 100).round()}%')),
           ])),
