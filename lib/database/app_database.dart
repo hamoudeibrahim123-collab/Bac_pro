@@ -146,6 +146,7 @@ class ExamPapers extends Table {
 class ExamQuestions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get paperId => integer().references(ExamPapers, #id)();
+  IntColumn get sourceQuestionId => integer().nullable().references(Questions, #id)();
   IntColumn get questionNumber => integer()();
   TextColumn get content => text().named('text')();
   TextColumn get answer => text().nullable()();
@@ -211,7 +212,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -252,6 +253,9 @@ class AppDatabase extends _$AppDatabase {
           'CREATE UNIQUE INDEX IF NOT EXISTS exam_attempt_answers_attempt_question_idx '
           'ON exam_attempt_answers (attempt_id, question_id)',
         );
+      }
+      if (from < 10) {
+        await migrator.addColumn(examQuestions, examQuestions.sourceQuestionId);
       }
     },
     beforeOpen: (details) async {
