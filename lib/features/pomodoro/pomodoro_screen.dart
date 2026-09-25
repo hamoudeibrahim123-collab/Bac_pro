@@ -75,6 +75,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               endedAt: DateTime.now(),
               durationMinutes: (_focusedElapsedSeconds / 60).round().clamp(1, _focusMinutes),
             );
+        _focusedElapsedSeconds = 0;
       }
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
