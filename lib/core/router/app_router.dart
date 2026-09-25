@@ -22,6 +22,7 @@ import '../../features/subjects/subjects_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/settings/security_screen.dart';
+import '../../features/gamification/gamification_screen.dart';
 import '../widgets/app_shell.dart';
 
 class AppRoutes {
@@ -46,6 +47,7 @@ class AppRoutes {
   static const smartTutor = '/smart-tutor';
   static const security = '/security';
   static const smartExam = '/smart-exam';
+  static const gamification = '/gamification';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -173,6 +175,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.smartExam,
         builder: (context, state) => const SmartExamScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.gamification,
+        builder: (context, state) => const GamificationScreen(),
       ),
       GoRoute(
         path: AppRoutes.security,
