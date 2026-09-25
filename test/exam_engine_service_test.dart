@@ -199,7 +199,7 @@ void main() {
       seed: 7,
       priorityQuestionIds: {1, 2},
     );
-    expect(selected.take(2).map((q) => q.id), {1, 2});
+    expect(selected.take(2).map((q) => q.id).toSet(), {1, 2});
     expect(selected.map((q) => q.id).toSet(), hasLength(3));
   });
 
