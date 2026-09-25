@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bac_pro/features/exams/exam_engine_service.dart';
+import 'package:bac_pro/database/app_database.dart';
 
 void main() {
   test('clamps requested exam size to available questions', () {
