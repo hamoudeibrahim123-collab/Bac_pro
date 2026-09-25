@@ -77,18 +77,29 @@ class CurriculumIngestionService {
     }
     await SecureFileGuard.verifyExistingPdf(destination.path, digest);
 
-    final documentId = await repository.insertDocument(
-      CurriculumDocumentsCompanion.insert(
-        subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
-        lessonId: lessonId == null ? const Value.absent() : Value(lessonId),
-        title: _titleFromName(originalName),
-        fileName: originalName,
-        localPath: destination.path,
-        sourceType: Value(sourceType.value),
-        sha256: digest,
-        status: const Value('indexing'),
-      ),
-    );
+    late final int documentId;
+    try {
+      documentId = await repository.insertDocument(
+        CurriculumDocumentsCompanion.insert(
+          subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
+          lessonId: lessonId == null ? const Value.absent() : Value(lessonId),
+          title: _titleFromName(originalName),
+          fileName: originalName,
+          localPath: destination.path,
+          sourceType: Value(sourceType.value),
+          sha256: digest,
+          status: const Value('indexing'),
+        ),
+      );
+    } on SqliteException {
+      final concurrent = await repository.findBySha256(digest);
+      if (concurrent == null) rethrow;
+      return CurriculumImportResult(
+        documentId: concurrent.id,
+        pages: concurrent.pageCount,
+        chunks: 0,
+      );
+    }
 
     try {
       await pdfrxFlutterInitialize();
