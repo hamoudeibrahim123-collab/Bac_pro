@@ -15,12 +15,48 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
   int _tab = 0;
   bool _showBack = false;
   int _index = 0;
+  bool _busy = false;
 
   void _next() {
     setState(() {
       _index++;
       _showBack = false;
     });
+  }
+
+  Future<void> _reviewFlashcard(Flashcard card, int quality) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(flashcardsActionsProvider).review(card, quality);
+      if (mounted) _next();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ المراجعة: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resolveMistake(Mistake mistake, {required bool understood}) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(mistakesActionsProvider).resolve(
+        mistake,
+        understood: understood,
+      );
+      if (mounted) _next();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ نتيجة الخطأ: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -130,24 +166,18 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () async {
-                                await ref
-                                    .read(flashcardsActionsProvider)
-                                    .review(card, 1);
-                                _next();
-                              },
+                              onPressed: _busy
+                                  ? null
+                                  : () => _reviewFlashcard(card, 1),
                               child: const Text('نسيتها'),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: FilledButton(
-                              onPressed: () async {
-                                await ref
-                                    .read(flashcardsActionsProvider)
-                                    .review(card, 4);
-                                _next();
-                              },
+                              onPressed: _busy
+                                  ? null
+                                  : () => _reviewFlashcard(card, 4),
                               child: const Text('أتقنتها'),
                             ),
                           ),
@@ -224,24 +254,18 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () async {
-                              await ref
-                                  .read(mistakesActionsProvider)
-                                  .resolve(mistake, understood: false);
-                              _next();
-                            },
+                            onPressed: _busy
+                                ? null
+                                : () => _resolveMistake(mistake, understood: false),
                             child: const Text('ما زلت أخطئ'),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: FilledButton(
-                            onPressed: () async {
-                              await ref
-                                  .read(mistakesActionsProvider)
-                                  .resolve(mistake, understood: true);
-                              _next();
-                            },
+                            onPressed: _busy
+                                ? null
+                                : () => _resolveMistake(mistake, understood: true),
                             child: const Text('فهمتها'),
                           ),
                         ),
