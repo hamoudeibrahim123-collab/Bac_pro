@@ -200,7 +200,9 @@ class LocalLLMService {
             'bytes=' + existing.toString() + '-';
       }
 
-      final response = await _client.send(request);
+      final response = await _client
+          .send(request)
+          .timeout(const Duration(minutes: 30));
       if (response.statusCode != 200 && response.statusCode != 206) {
         throw HttpException(
           'فشل تنزيل النموذج (' + response.statusCode.toString() + ').',
