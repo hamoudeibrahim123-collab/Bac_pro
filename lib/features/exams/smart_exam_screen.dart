@@ -121,68 +121,78 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
   }
 
   Future<void> generate(List<Question> all) async {
-    if (all.isEmpty) return;
+    if (loading || all.isEmpty) return;
+    final target = ExamEngineService.clampQuestionCount(count, all.length);
+    if (target == 0) return;
 
-    final items = [...all]..shuffle(Random());
-    final mediumHard = items.where((q) => q.difficulty >= 2).toList();
-    final pool = <Question>[...mediumHard, ...items]..shuffle(Random());
-
-    final chosen = pool
-        .toSet()
-        .take(count.clamp(1, min(count, pool.length)))
-        .toList();
-    if (chosen.isEmpty) return;
-
-    final repo = ref.read(examPaperRepositoryProvider);
-    final paperId = await repo.add(
-      ExamPapersCompanion.insert(
-        year: DateTime.now().year,
-        branch: 'smart',
-        subjectId: const Value(null),
-        session: 'adaptive',
-        examType: const Value('smart'),
-        title: 'امتحان ذكي',
-        durationMinutes: const Value(30),
-      ),
-    );
-
-    for (var i = 0; i < chosen.length; i++) {
-      final q = chosen[i];
-      await repo.addQuestion(
-        ExamQuestionsCompanion.insert(
-          paperId: paperId,
-          questionNumber: i + 1,
-          content: q.question,
-          answer: Value(q.answer),
-          rubric: Value(q.explanation),
-          lessonId: Value(q.lessonId),
-          difficulty: Value(q.difficulty),
-        ),
+    setState(() => loading = true);
+    try {
+      final chosen = ExamEngineService.selectAdaptive(
+        all,
+        count: target,
+        seed: DateTime.now().millisecondsSinceEpoch,
       );
-    }
+      if (chosen.isEmpty) return;
 
-    final id = await ref.read(examAttemptRepositoryProvider).start(
-          paperId: paperId,
+      final repo = ref.read(examPaperRepositoryProvider);
+      final paperId = await repo.createPaperWithQuestions(
+        paper: ExamPapersCompanion.insert(
+          year: DateTime.now().year,
+          branch: 'smart',
+          subjectId: const Value(null),
+          session: 'adaptive',
+          examType: const Value('smart'),
           title: 'امتحان ذكي',
-          totalQuestions: chosen.length,
-        );
+          durationMinutes: const Value(30),
+        ),
+        questions: [
+          for (var i = 0; i < chosen.length; i++)
+            (id) => ExamQuestionsCompanion.insert(
+                  paperId: id,
+                  sourceQuestionId: Value(chosen[i].id),
+                  questionNumber: i + 1,
+                  content: chosen[i].question,
+                  answer: Value(chosen[i].answer),
+                  rubric: Value(chosen[i].explanation),
+                  lessonId: Value(chosen[i].lessonId),
+                  difficulty: Value(chosen[i].difficulty),
+                ),
+        ],
+      );
 
-    if (!mounted) return;
-    setState(() {
-      selected = chosen;
-      current = 0;
-      correct = 0;
-      answeredCount = 0;
-      answered.clear();
-      selectedOption = null;
-      showAnswer = false;
-      graded = false;
-      started = true;
-      finished = false;
-      attemptId = id;
-      startedAt = DateTime.now();
-    });
-    _startTimer();
+      final examQuestions = await repo.getQuestions(paperId);
+      final id = await ref.read(examAttemptRepositoryProvider).start(
+            paperId: paperId,
+            title: 'امتحان ذكي',
+            totalQuestions: examQuestions.length,
+          );
+
+      if (!mounted) return;
+      setState(() {
+        selected = chosen;
+        examQuestionIds = examQuestions.map((q) => q.id).toList();
+        current = 0;
+        correct = 0;
+        answeredCount = 0;
+        answered.clear();
+        selectedOption = null;
+        showAnswer = false;
+        graded = false;
+        started = true;
+        finished = false;
+        attemptId = id;
+        startedAt = DateTime.now();
+      });
+      _startTimer();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر بدء الامتحان: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   Future<void> _submitAnswer(Question q, bool isCorrect) async {
