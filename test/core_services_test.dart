@@ -78,8 +78,17 @@ void main() {
   });
 
   group('local AI boundary', () {
-    test('structured parser rejects empty AI output', () {
-      expect(() => AIJsonParser.parseQuestions('[]'), throwsFormatException);
+    test('structured parser accepts an explicit empty result', () {
+      expect(AIJsonParser.parseQuestions('[]'), isEmpty);
+    });
+
+    test('structured parser ignores malformed items but preserves valid ones', () {
+      final result = AIJsonParser.parseQuestions(
+        '[{"question":"","answer":"x"},{"question":"سؤال","answer":"جواب","difficulty":9}]',
+      );
+      expect(result, hasLength(1));
+      expect(result.first['question'], 'سؤال');
+      expect(result.first['difficulty'], 3);
     });
 
     test('structured flashcard parser preserves valid data', () {
@@ -88,6 +97,13 @@ void main() {
       );
       expect(result.first['front'], 'سؤال');
       expect(result.first['difficulty'], 3);
+    });
+
+    test('prompt clipping keeps bounded input', () {
+      final input = List.filled(20000, 'س').join();
+      final prompt = AIPromptTemplates.structuredFlashcards(input);
+      expect(prompt.length, lessThan(19000));
+      expect(prompt, contains('تم اختصار السياق'));
     });
   });
 }
