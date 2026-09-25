@@ -37,6 +37,10 @@ void main() {
     expect(mistakes.single.repetitions, 1);
     expect(mistakes.single.nextReviewAt, isNotNull);
     expect(await db.select(db.reviews).get(), hasLength(2));
+    expect(
+      (await db.select(db.reviews).get()).where((r) => r.completedAt == null),
+      isEmpty,
+    );
   });
 
   test('flashcard review persists quality, repetition and next review', () async {
