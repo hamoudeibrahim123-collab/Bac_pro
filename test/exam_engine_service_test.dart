@@ -46,6 +46,59 @@ void main() {
     expect(await db.select(db.examPapers).get(), isEmpty);
   });
 
+  test('rejects duplicate answers instead of rewriting history', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final paperRepo = ExamPaperRepository(db);
+    final created = await paperRepo.createPaperWithAttempt(
+      paper: ExamPapersCompanion.insert(
+        year: 2026,
+        branch: 'test',
+        session: 'test',
+        title: 'اختبار',
+      ),
+      questions: [
+        (paperId) => ExamQuestionsCompanion.insert(
+          paperId: paperId,
+          questionNumber: 1,
+          content: 'سؤال',
+        ),
+      ],
+      attemptTitle: 'محاولة',
+    );
+    final repo = ExamAttemptRepository(db);
+    expect(
+      await repo.addAnswer(
+        attemptId: created.attemptId,
+        questionId: (await paperRepo.getQuestions(created.paperId)).single.id,
+        correct: true,
+      ),
+      isTrue,
+    );
+    expect(
+      await repo.addAnswer(
+        attemptId: created.attemptId,
+        questionId: (await paperRepo.getQuestions(created.paperId)).single.id,
+        correct: false,
+      ),
+      isFalse,
+    );
+    expect(await repo.watchAnswers(created.attemptId).first, hasLength(1));
+  });
+
+  test('finish stores a bounded elapsed duration', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = ExamAttemptRepository(db);
+    final id = await repo.start(title: 'محاولة', totalQuestions: 1);
+    expect(await repo.finish(id, durationSeconds: 86400), 1);
+    final attempt = await (db.select(db.examAttempts)
+          ..where((t) => t.id.equals(id)))
+        .getSingle();
+    expect(attempt.finishedAt, isNotNull);
+    expect(attempt.durationSeconds, inInclusiveRange(0, 86400));
+  });
+
   test('clamps requested exam size to available questions', () {
     expect(ExamEngineService.clampQuestionCount(20, 7), 7);
     expect(ExamEngineService.clampQuestionCount(0, 7), 1);
