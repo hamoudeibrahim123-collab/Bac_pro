@@ -165,11 +165,19 @@ class AuthApi {
   void _requireUrl(String baseUrl) {
     final value = baseUrl.trim();
     final uri = Uri.tryParse(value);
-    if (uri == null ||
-        !uri.hasScheme ||
-        (uri.scheme != 'https' && uri.scheme != 'http')) {
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+      throw const AuthApiException('أدخل رابط خادم صالحاً.');
+    }
+    final host = uri.host.toLowerCase();
+    final localHttp =
+        uri.scheme == 'http' &&
+        (host == 'localhost' ||
+            host == '127.0.0.1' ||
+            host == '10.0.2.2' ||
+            host == '::1');
+    if (uri.scheme != 'https' && !localHttp) {
       throw const AuthApiException(
-        'أدخل رابط خادم صالحاً. استخدم HTTPS في الخادم الحقيقي.',
+        'اتصال الحساب يتطلب HTTPS. HTTP مسموح فقط للخادم المحلي أثناء التطوير.',
       );
     }
   }
