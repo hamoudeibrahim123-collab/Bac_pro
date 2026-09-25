@@ -87,17 +87,24 @@ class AdaptiveStudyEngine {
           .where((e) => e.subjectId == subject.id)
           .map((e) => e.id)
           .toSet();
-      final subjectAttempts = examAttempts.where(
-        (attempt) =>
-            attempt.paperId != null &&
-            subjectPaperIds.contains(attempt.paperId) &&
-            attempt.finishedAt != null,
-      );
-      final answered = subjectAttempts.fold<int>(
+      final subjectAttempts = examAttempts
+          .where(
+            (attempt) =>
+                attempt.paperId != null &&
+                subjectPaperIds.contains(attempt.paperId) &&
+                attempt.finishedAt != null &&
+                attempt.answeredQuestions > 0,
+          )
+          .toList()
+        ..sort(
+          (a, b) => b.finishedAt!.compareTo(a.finishedAt!),
+        );
+      final recentAttempts = subjectAttempts.take(5);
+      final answered = recentAttempts.fold<int>(
         0,
         (sum, attempt) => sum + attempt.answeredQuestions,
       );
-      final correct = subjectAttempts.fold<int>(
+      final correct = recentAttempts.fold<int>(
         0,
         (sum, attempt) => sum + attempt.correctQuestions,
       );
