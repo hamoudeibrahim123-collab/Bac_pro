@@ -1,8 +1,51 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
+import 'package:bac_pro/features/exams/exam_attempt_repository.dart';
+import 'package:bac_pro/features/exams/exam_paper_repository.dart';
 import 'package:bac_pro/features/exams/exam_engine_service.dart';
 import 'package:bac_pro/database/app_database.dart';
 
 void main() {
+
+  test('reuses an existing active official attempt', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = ExamAttemptRepository(db);
+
+    final first = await repo.start(
+      title: 'محاولة',
+      totalQuestions: 3,
+    );
+    final second = await repo.start(
+      title: 'محاولة ثانية',
+      totalQuestions: 3,
+    );
+
+    expect(second, first);
+    expect(await repo.watchAll().first, hasLength(1));
+  });
+
+  test('rejects creating an attempt-backed paper without questions', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = ExamPaperRepository(db);
+
+    expect(
+      () => repo.createPaperWithAttempt(
+        paper: ExamPapersCompanion.insert(
+          year: 2026,
+          branch: 'test',
+          session: 'test',
+          title: 'فارغ',
+        ),
+        questions: const [],
+        attemptTitle: 'محاولة فارغة',
+      ),
+      throwsArgumentError,
+    );
+    expect(await db.select(db.examPapers).get(), isEmpty);
+  });
+
   test('clamps requested exam size to available questions', () {
     expect(ExamEngineService.clampQuestionCount(20, 7), 7);
     expect(ExamEngineService.clampQuestionCount(0, 7), 1);
