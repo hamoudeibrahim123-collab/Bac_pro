@@ -102,6 +102,9 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
 
         final elapsed = DateTime.now().difference(active.startedAt).inSeconds;
         final remaining = (_durationSeconds - elapsed).clamp(0, _durationSeconds);
+        final firstUnanswered = items.indexWhere(
+          (question) => !_results.containsKey(question.id),
+        );
         if (remaining == 0) {
           await repo.finish(active.id, durationSeconds: elapsed);
           if (mounted) {
@@ -122,6 +125,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
             _attemptId = active.id;
             _startedAt = active.startedAt;
             _remaining = remaining;
+            _current = firstUnanswered < 0 ? 0 : firstUnanswered;
             _initializing = false;
           });
           _startTimer();
