@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
+import 'mistakes/mistakes_repository.dart';
 
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
@@ -16,7 +17,7 @@ class StatisticsScreen extends ConsumerWidget {
     final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
     final mistakes = ref.watch(mistakesProvider).value ?? const <Mistake>[];
     final attempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
-    final papers = ref.watch(examPapersProvider).value ?? const <ExamPaper>[];
+    final papers = ref.watch(examPapersDataProvider).value ?? const <ExamPaper>[];
     final total = focus.fold<int>(0, (sum, s) => sum + s.durationMinutes);
     final completed = tasks.where((t) => t.completed).length;
     final now = DateTime.now();
