@@ -116,4 +116,70 @@ void main() {
     expect(plan.single.action, AdaptiveStudyAction.practiceQuestions);
   });
 
+  test('adaptive planning emphasizes recent exam performance', () {
+    final subject = Subject(
+      id: 7,
+      name: 'فيزياء',
+      colorHex: '#3157D5',
+      icon: null,
+      coefficient: 4,
+      targetMastery: 80,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    final lesson = Lesson(
+      id: 7,
+      subjectId: 7,
+      title: 'الحركة',
+      description: null,
+      mastery: 75,
+      estimatedMinutes: 30,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    final paper = ExamPaper(
+      id: 7,
+      year: 2026,
+      branch: 'scientific',
+      subjectId: 7,
+      session: 'first',
+      examType: 'official',
+      title: 'فيزياء',
+      questionDocumentId: null,
+      solutionDocumentId: null,
+      markingRubricDocumentId: null,
+      sourceUrl: null,
+      durationMinutes: 60,
+      examDate: DateTime(2027, 1, 1),
+      createdAt: DateTime(2026, 1, 1),
+    );
+    final attempts = List<ExamAttempt>.generate(
+      11,
+      (index) => ExamAttempt(
+        id: index + 1,
+        paperId: 7,
+        title: 'فيزياء',
+        totalQuestions: 10,
+        answeredQuestions: 10,
+        correctQuestions: index == 10 ? 10 : 0,
+        durationSeconds: 1200,
+        startedAt: DateTime(2026, 8, 1).add(Duration(days: index)),
+        finishedAt: DateTime(2026, 8, 1).add(Duration(days: index, minutes: 20)),
+      ),
+    );
+    final plan = AdaptiveStudyEngine.build(
+      subjects: [subject],
+      lessons: [lesson],
+      mistakes: const [],
+      sessions: const [],
+      exams: [paper],
+      examAttempts: attempts,
+      availableMinutes: 30,
+      now: DateTime(2026, 9, 1),
+    );
+    expect(plan, isNotEmpty);
+    expect(plan.single.minutes, 15);
+    expect(plan.single.action, AdaptiveStudyAction.focusLesson);
+  });
+
 }
