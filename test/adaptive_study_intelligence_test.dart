@@ -116,7 +116,7 @@ void main() {
     expect(plan.single.action, AdaptiveStudyAction.practiceQuestions);
   });
 
-  test('adaptive planning emphasizes recent exam performance', () {
+  test('adaptive planning emphasizes the latest five exam attempts', () {
     final subject = Subject(
       id: 7,
       name: 'فيزياء',
@@ -161,10 +161,12 @@ void main() {
         title: 'فيزياء',
         totalQuestions: 10,
         answeredQuestions: 10,
-        correctQuestions: index == 10 ? 10 : 0,
+        correctQuestions: index >= 6 ? 10 : 0,
         durationSeconds: 1200,
         startedAt: DateTime(2026, 8, 1).add(Duration(days: index)),
-        finishedAt: DateTime(2026, 8, 1).add(Duration(days: index, minutes: 20)),
+        finishedAt: DateTime(2026, 8, 1).add(
+          Duration(days: index, minutes: 20),
+        ),
       ),
     );
     final plan = AdaptiveStudyEngine.build(
@@ -181,5 +183,4 @@ void main() {
     expect(plan.single.minutes, 15);
     expect(plan.single.action, AdaptiveStudyAction.focusLesson);
   });
-
 }
