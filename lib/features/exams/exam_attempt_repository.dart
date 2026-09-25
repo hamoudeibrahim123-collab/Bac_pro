@@ -67,14 +67,21 @@ class ExamAttemptRepository {
           .length
           .clamp(0, answered);
 
+      final finishedAt = DateTime.now();
+      final actualDuration = finishedAt
+          .difference(existing.startedAt)
+          .inSeconds
+          .clamp(0, 86400);
       return (db.update(
         db.examAttempts,
       )..where((t) => t.id.equals(id) & t.finishedAt.isNull())).write(
         ExamAttemptsCompanion(
-          finishedAt: Value(DateTime.now()),
+          finishedAt: Value(finishedAt),
           answeredQuestions: Value(answered),
           correctQuestions: Value(correct),
-          durationSeconds: Value(durationSeconds.clamp(0, 86400)),
+          durationSeconds: Value(
+            actualDuration.clamp(0, durationSeconds.clamp(0, 86400)),
+          ),
         ),
       );
     });
@@ -106,15 +113,7 @@ class ExamAttemptRepository {
       )).getSingleOrNull();
 
       if (existing != null) {
-        await (db.update(
-          db.examAttemptAnswers,
-        )..where((t) => t.id.equals(existing.id))).write(
-          ExamAttemptAnswersCompanion(
-            correct: Value(correct),
-            answeredAt: Value(DateTime.now()),
-          ),
-        );
-        return true;
+        return false;
       }
 
       await db.into(db.examAttemptAnswers).insert(
