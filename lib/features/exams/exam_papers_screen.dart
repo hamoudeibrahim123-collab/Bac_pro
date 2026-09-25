@@ -118,18 +118,28 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
   }
 
   void _startTimer() {
-    if (_remaining <= 0) return;
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_remaining <= 1) {
+    _timer?.cancel();
+    final startedAt = _startedAt;
+    if (startedAt == null) return;
+    final duration = Duration(seconds: (widget.paper.durationMinutes ?? 180) * 60);
+
+    void tick() {
+      if (!mounted || _finished) return;
+      final elapsed = DateTime.now().difference(startedAt);
+      final remaining = duration - elapsed;
+      if (remaining <= Duration.zero) {
         _timer?.cancel();
-        if (mounted) {
-          setState(() => _remaining = 0);
-          _finishCurrent();
-        }
+        _timer = null;
+        setState(() => _remaining = 0);
+        unawaited(_finishCurrent());
         return;
       }
-      if (mounted) setState(() => _remaining--);
-    });
+      setState(() => _remaining = remaining.inSeconds);
+    }
+
+    tick();
+    if (_remaining <= 0) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
   }
 
   @override
