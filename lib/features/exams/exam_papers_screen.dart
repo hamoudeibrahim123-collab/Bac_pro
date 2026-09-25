@@ -260,7 +260,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
                     OutlinedButton(
                       onPressed: _finished || _savingAnswer
                           ? null
-                          : () => _setAnswer(q.id, false),
+                          : () => _setAnswer(q, false),
                       child: Text(
                         hasResult && _results[q.id] == false
                             ? 'تم تسجيل: خاطئة'
@@ -270,7 +270,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
                     FilledButton(
                       onPressed: _finished || _savingAnswer
                           ? null
-                          : () => _setAnswer(q.id, true),
+                          : () => _setAnswer(q, true),
                       child: Text(
                         hasResult && _results[q.id] == true
                             ? 'تم تسجيل: صحيحة'
@@ -312,7 +312,8 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
     );
   }
 
-  Future<void> _setAnswer(int questionId, bool correct) async {
+  Future<void> _setAnswer(ExamQuestion question, bool correct) async {
+    final questionId = question.id;
     if (_attemptId == null || _finished || _savingAnswer) return;
     setState(() => _savingAnswer = true);
     try {
@@ -330,10 +331,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
         return;
       }
       await ref.read(mistakesActionsProvider).recordExamQuestionOutcome(
-        question: (await ref
-            .read(examPaperRepositoryProvider)
-            .getQuestions(widget.paper.id))
-          .firstWhere((item) => item.id == questionId),
+        question: question,
         paperId: widget.paper.id,
         subjectId: widget.paper.subjectId,
         correct: correct,
