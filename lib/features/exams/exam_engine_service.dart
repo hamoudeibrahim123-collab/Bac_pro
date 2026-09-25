@@ -19,6 +19,7 @@ class ExamEngineService {
     List<Question> source, {
     required int count,
     int seed = 0,
+    Set<int> priorityQuestionIds = const <int>{},
   }) {
     if (source.isEmpty || count <= 0) return const [];
     final unique = <int, Question>{
@@ -27,8 +28,15 @@ class ExamEngineService {
     if (unique.isEmpty) return const [];
 
     final target = clampQuestionCount(count, unique.length);
-    final hard = unique.where((q) => q.difficulty >= 2).toList();
-    final easy = unique.where((q) => q.difficulty < 2).toList();
+    final priority = unique
+        .where((q) => priorityQuestionIds.contains(q.id))
+        .toList();
+    final hard = unique
+        .where((q) => q.difficulty >= 2 && !priorityQuestionIds.contains(q.id))
+        .toList();
+    final easy = unique
+        .where((q) => q.difficulty < 2 && !priorityQuestionIds.contains(q.id))
+        .toList();
     final ordered = <Question>[];
     final offset = seed.abs() % math.max(1, unique.length);
 
@@ -39,6 +47,7 @@ class ExamEngineService {
       }
     }
 
+    addRound(priority);
     addRound(hard);
     addRound(easy);
     addRound(unique);
