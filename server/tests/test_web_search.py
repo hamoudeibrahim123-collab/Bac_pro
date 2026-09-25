@@ -96,10 +96,10 @@ def test_admin_can_suspend_user_and_revoke_access():
     main.ADMIN_EMAILS = {"admin@example.com"}
     with TestClient(main.app) as client:
         admin = client.post("/v1/auth/register", json={"email": "admin@example.com", "password": "AdminPass123!"})
-        assert admin.status_code == 201
+        assert admin.status_code == 201, admin.text
 
         user = client.post("/v1/auth/register", json={"email": "student@example.com", "password": "StudentPass123!"})
-        assert user.status_code == 201
+        assert user.status_code == 201, user.text
         user_id = user.json()["user"]["id"]
 
         response = client.post(
@@ -128,7 +128,7 @@ def test_admin_can_suspend_user_and_revoke_access():
 def test_last_seen_is_recorded_for_authenticated_user():
     with TestClient(main.app) as client:
         response = client.post("/v1/auth/register", json={"email": "seen@example.com", "password": "SeenPass123!"})
-        assert response.status_code == 201
+        assert response.status_code == 201, response.text
         token = response.json()["accessToken"]
 
         me = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
