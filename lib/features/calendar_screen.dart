@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
@@ -61,6 +62,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ...day.map(
             (t) => Card(
               child: ListTile(
+                onTap: () => context.push('/tasks'),
+                trailing: const Icon(Icons.chevron_left),
                 leading: Icon(
                   t.completed ? Icons.check_circle : Icons.event_note,
                 ),
