@@ -182,6 +182,14 @@ def db():
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
+
+def as_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
 def normalize_email(value: str) -> str:
     return value.strip().lower()
 
@@ -222,7 +230,8 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
     if not user or user.disabled:
         raise HTTPException(status_code=401, detail="Account unavailable")
     now = now_utc()
-    if user.last_seen_at is None or user.last_seen_at < now - timedelta(minutes=5):
+    last_seen_at = as_utc(user.last_seen_at)
+    if last_seen_at is None or last_seen_at < now - timedelta(minutes=5):
         user.last_seen_at = now
         session.commit()
     return user
@@ -533,7 +542,7 @@ def admin_sessions(request: Request, admin: User = Depends(require_admin), sessi
     return [AdminSessionResponse(
         id=row.id, userId=row.user_id, email=users[row.user_id].email, createdAt=row.created_at,
         expiresAt=row.expires_at, lastUsedAt=row.last_used_at, revokedAt=row.revoked_at,
-        active=row.revoked_at is None and row.expires_at > now_utc() and not users[row.user_id].disabled,
+        active=row.revoked_at is None and (as_utc(row.expires_at) or now_utc()) > now_utc() and not users[row.user_id].disabled,
     ) for row in rows if row.user_id in users]
 
 
