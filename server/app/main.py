@@ -454,7 +454,15 @@ def google_login(request: Request, body: GoogleLoginRequest, session: Session = 
 @app.post("/v1/auth/refresh", response_model=TokenResponse)
 @limiter.limit("10/minute")
 def refresh(request: Request, body: RefreshRequest, session: Session = Depends(db)):
-    token = session.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh(body.refreshToken), RefreshToken.revoked_at.is_(None), RefreshToken.expires_at > now_utc()))
+    token = session.scalar(
+        select(RefreshToken)
+        .where(
+            RefreshToken.token_hash == hash_refresh(body.refreshToken),
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > now_utc(),
+        )
+        .with_for_update()
+    )
     if not token:
         raise HTTPException(status_code=401, detail="UNAUTHORIZED")
     user = session.get(User, token.user_id)
