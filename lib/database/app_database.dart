@@ -211,12 +211,16 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
       await migrator.createAll();
+      await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS exam_attempt_answers_attempt_question_idx '
+        'ON exam_attempt_answers (attempt_id, question_id)',
+      );
     },
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
@@ -242,6 +246,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 8) {
         await migrator.addColumn(examPapers, examPapers.examDate);
+      }
+      if (from < 9) {
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS exam_attempt_answers_attempt_question_idx '
+          'ON exam_attempt_answers (attempt_id, question_id)',
+        );
       }
     },
     beforeOpen: (details) async {
