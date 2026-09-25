@@ -212,7 +212,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -260,6 +260,45 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 10) {
         await migrator.addColumn(examQuestions, examQuestions.sourceQuestionId);
+      }
+      if (from < 11) {
+        await customStatement(
+          'UPDATE exam_papers '
+          'SET question_document_id = ('
+          'SELECT MIN(d2.id) FROM curriculum_documents d2 '
+          'WHERE d2.sha256 = (SELECT sha256 FROM curriculum_documents d WHERE d.id = exam_papers.question_document_id)'
+          ') '
+          'WHERE question_document_id IN ('
+          'SELECT d.id FROM curriculum_documents d '
+          'WHERE d.id <> (SELECT MIN(d2.id) FROM curriculum_documents d2 WHERE d2.sha256 = d.sha256)'
+          ')',
+        );
+        await customStatement(
+          'UPDATE exam_papers '
+          'SET solution_document_id = ('
+          'SELECT MIN(d2.id) FROM curriculum_documents d2 '
+          'WHERE d2.sha256 = (SELECT sha256 FROM curriculum_documents d WHERE d.id = exam_papers.solution_document_id)'
+          ') '
+          'WHERE solution_document_id IN ('
+          'SELECT d.id FROM curriculum_documents d '
+          'WHERE d.id <> (SELECT MIN(d2.id) FROM curriculum_documents d2 WHERE d2.sha256 = d.sha256)'
+          ')',
+        );
+        await customStatement(
+          'DELETE FROM curriculum_chunks '
+          'WHERE document_id IN ('
+          'SELECT d.id FROM curriculum_documents d '
+          'WHERE d.id <> (SELECT MIN(d2.id) FROM curriculum_documents d2 WHERE d2.sha256 = d.sha256)'
+          ')',
+        );
+        await customStatement(
+          'DELETE FROM curriculum_documents '
+          'WHERE id NOT IN (SELECT MIN(id) FROM curriculum_documents GROUP BY sha256)',
+        );
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS curriculum_documents_sha256_idx '
+          'ON curriculum_documents (sha256)',
+        );
       }
     },
     beforeOpen: (details) async {
