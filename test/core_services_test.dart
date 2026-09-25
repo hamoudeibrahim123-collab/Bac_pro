@@ -1,4 +1,5 @@
 import 'package:bac_pro/core/services/ai/ai_engine.dart';
+import 'package:bac_pro/features/exams/exam_engine_service.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,6 +75,83 @@ void main() {
       expect(result, hasLength(1));
       expect(result.first.subjectId, 1);
       expect(result.first.priority, 4);
+    });
+  });
+
+  group('exam engine invariants', () {
+    test('clamps requested question counts to available questions', () {
+      expect(ExamEngineService.clampQuestionCount(0, 10), 1);
+      expect(ExamEngineService.clampQuestionCount(50, 10), 10);
+      expect(ExamEngineService.clampQuestionCount(5, 0), 0);
+    });
+
+    test('adaptive selection never duplicates questions', () {
+      final source = [
+        Question(
+          id: 1,
+          question: 'س1',
+          answer: 'أ',
+          optionsJson: null,
+          explanation: null,
+          subjectId: null,
+          lessonId: null,
+          source: null,
+          difficulty: 3,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        Question(
+          id: 2,
+          question: 'س2',
+          answer: 'ب',
+          optionsJson: null,
+          explanation: null,
+          subjectId: null,
+          lessonId: null,
+          source: null,
+          difficulty: 1,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        Question(
+          id: 3,
+          question: 'س3',
+          answer: 'ج',
+          optionsJson: null,
+          explanation: null,
+          subjectId: null,
+          lessonId: null,
+          source: null,
+          difficulty: 2,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ];
+
+      final selected = ExamEngineService.selectAdaptive(
+        source,
+        count: 10,
+        seed: 42,
+      );
+
+      expect(selected, hasLength(3));
+      expect(selected.map((q) => q.id).toSet(), hasLength(3));
+    });
+
+    test('score and result invariants are bounded', () {
+      expect(
+        ExamEngineService.scorePercent(correct: 99, answered: 2, total: 4),
+        50,
+      );
+      expect(
+        ExamEngineService.scorePercent(correct: -1, answered: -1, total: 4),
+        0,
+      );
+      expect(
+        ExamEngineService.isConsistentResult(
+          correct: 3,
+          answered: 2,
+          total: 5,
+        ),
+        isFalse,
+      );
     });
   });
 
