@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_database.dart';
 import '../core/services/study_intelligence/study_intelligence.dart';
+import '../core/services/study_intelligence/adaptive_study_engine.dart';
+import '../features/mistakes/mistakes_repository.dart';
 import 'database_provider.dart';
 
 final subjectsProvider = StreamProvider<List<Subject>>((ref) {
@@ -351,21 +353,34 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
   final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
   final sessions =
       ref.watch(studySessionsProvider).value ?? const <StudySession>[];
+  final mistakes = ref.watch(mistakesProvider).value ?? const <Mistake>[];
+  final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
+  final now = DateTime.now();
 
   return subjects.map((subject) {
-    final subjectLessons = lessons
-        .where((l) => l.subjectId == subject.id)
-        .toList();
+    final subjectLessons =
+        lessons.where((l) => l.subjectId == subject.id).toList();
     final mastery = subjectLessons.isEmpty
         ? 0
         : (subjectLessons.fold<int>(0, (sum, lesson) => sum + lesson.mastery) /
                   subjectLessons.length)
               .round()
               .clamp(0, 100);
-
     final minutes = sessions
         .where((s) => s.subjectId == subject.id && s.isFocusSession)
         .fold<int>(0, (sum, s) => sum + s.durationMinutes);
+    final subjectMistakes = mistakes.where((m) => m.subjectId == subject.id);
+    final dueReviews = reviews.where(
+      (review) =>
+          review.completedAt == null &&
+          !review.scheduledAt.isAfter(now) &&
+          review.mistakeId != null &&
+          mistakes.any(
+            (mistake) =>
+                mistake.id == review.mistakeId &&
+                mistake.subjectId == subject.id,
+          ),
+    ).length;
 
     return SubjectSignal(
       subjectId: subject.id,
@@ -374,12 +389,44 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
       targetMastery: subject.targetMastery,
       studyMinutes: minutes,
       lessonCount: subjectLessons.length,
+      recentErrors: subjectMistakes.where((m) => m.repetitions == 0).length,
+      dueReviews: dueReviews,
     );
   }).toList();
 });
 
-final smartRecommendationsProvider = Provider<List<StudyRecommendation>>((ref) {
-  return StudyRecommendationService.buildRecommendations(
-    ref.watch(subjectSignalsProvider),
+final smartRecommendationsProvider =
+    Provider<List<StudyRecommendation>>((ref) {
+  final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
+  final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
+  final mistakes = ref.watch(mistakesProvider).value ?? const <Mistake>[];
+  final sessions =
+      ref.watch(studySessionsProvider).value ?? const <StudySession>[];
+  final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
+  final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
+  final exams = ref.watch(examPapersProvider).value ?? const <ExamPaper>[];
+
+  final adaptive = AdaptiveStudyEngine.build(
+    subjects: subjects,
+    lessons: lessons,
+    mistakes: mistakes,
+    sessions: sessions,
+    tasks: tasks,
+    reviews: reviews,
+    exams: exams,
+    availableMinutes: 60,
   );
+
+  return adaptive
+      .map(
+        (item) => StudyRecommendation(
+          subjectId: item.subjectId,
+          title: item.title,
+          reason: item.reason,
+          recommendedMinutes: item.minutes,
+          priority: item.priority,
+          action: item.dueReviews > 0 ? 'مراجعة متباعدة' : 'تعلم ثم تدريب',
+        ),
+      )
+      .toList(growable: false);
 });
