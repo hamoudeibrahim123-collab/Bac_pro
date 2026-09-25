@@ -160,6 +160,8 @@ class DatabaseActions {
     int coefficient = 1,
     int targetMastery = 80,
   }) {
+    final safeTargetMastery = targetMastery.clamp(0, 100);
+    final safeCoefficient = coefficient.clamp(1, 100);
     return db
         .into(db.subjects)
         .insert(
@@ -167,8 +169,8 @@ class DatabaseActions {
             name: name,
             colorHex: Value(colorHex),
             icon: Value(icon),
-            coefficient: Value(coefficient),
-            targetMastery: Value(targetMastery),
+            coefficient: Value(safeCoefficient),
+            targetMastery: Value(safeTargetMastery),
           ),
         );
   }
@@ -200,6 +202,8 @@ class DatabaseActions {
     int priority = 2,
     int estimatedMinutes = 30,
   }) {
+    final safePriority = priority.clamp(1, 5);
+    final safeEstimatedMinutes = estimatedMinutes.clamp(1, 1440);
     return db
         .into(db.tasks)
         .insert(
@@ -209,8 +213,8 @@ class DatabaseActions {
             subjectId: Value(subjectId),
             lessonId: Value(lessonId),
             dueDate: Value(dueDate),
-            priority: Value(priority),
-            estimatedMinutes: Value(estimatedMinutes),
+            priority: Value(safePriority),
+            estimatedMinutes: Value(safeEstimatedMinutes),
           ),
         );
   }
@@ -224,6 +228,7 @@ class DatabaseActions {
     bool isFocusSession = true,
     String sessionType = 'study',
   }) {
+    final safeDurationMinutes = durationMinutes.clamp(0, 24 * 60);
     return db
         .into(db.studySessions)
         .insert(
@@ -232,7 +237,7 @@ class DatabaseActions {
             lessonId: Value(lessonId),
             startedAt: startedAt,
             endedAt: Value(endedAt),
-            durationMinutes: durationMinutes,
+            durationMinutes: safeDurationMinutes,
             isFocusSession: Value(isFocusSession),
             sessionType: Value(sessionType),
           ),
