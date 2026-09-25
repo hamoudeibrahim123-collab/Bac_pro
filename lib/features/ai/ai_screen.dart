@@ -35,46 +35,18 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     final llm = ref.read(localLLMServiceProvider);
     if (llm.isLoaded) return true;
 
-    setState(() {
-      _busy = true;
-      _status = 'جاري تجهيز نموذج الذكاء المحلي...';
-      _output = '';
-    });
-
     try {
-      if (await llm.loadAnyStoredModel()) {
-        return llm.isLoaded;
-      }
-
-      await llm.downloadRecommendedModel(
-        onProgress: (progress) {
-          if (!mounted) return;
-          setState(() {
-            _status =
-                'جاري تنزيل النموذج المجاني: ' +
-                (progress * 100).toStringAsFixed(0) +
-                '%';
-          });
-        },
-      );
-      return llm.isLoaded;
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _output =
-              'تعذر تجهيز النموذج. يمكنك إعادة المحاولة أو اختيار ملف GGUF متوافق من هاتفك.\n\n' +
-              error.toString();
-        });
-      }
-      return false;
-    } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          if (_output.isEmpty) _status = '';
-        });
-      }
+      await llm.loadAnyStoredModel();
+    } catch (_) {
+      // Cloud AI remains available even when the local model cannot load.
     }
+
+    if (mounted && !llm.isLoaded) {
+      setState(() {
+        _status = 'لا يوجد نموذج محلي جاهز. سيتم استخدام الذكاء السحابي عند توفر الخادم.';
+      });
+    }
+    return true;
   }
 
   Future<void> _restoreModel() async {
@@ -183,7 +155,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
       final context = retrieval.buildContext(hits);
       final answer = await ref
-          .read(localAIEngineProvider)
+          .read(aiEngineProvider)
           .answerFromCurriculum(
             question,
             context,
@@ -437,14 +409,14 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'يعمل على الهاتف نفسه. عند أول استخدام يمكن تنزيل نموذج Qwen مفتوح المصدر بحجم يقارب 1 جيجابايت، ثم يصبح التوليد محلياً دون خدمة AI مدفوعة.',
+                    'إذا كان لديك نموذج GGUF محفوظ سيعمل محلياً. وإذا لم تكن لديك مساحة كافية، يعمل المعلّم أونلاين عبر الخادم بدون تنزيل نموذج على الهاتف.',
                   ),
                   if (!llm.isLoaded) ...[
                     const SizedBox(height: 14),
                     FilledButton.icon(
                       onPressed: _busy ? null : _ensureModel,
                       icon: const Icon(Icons.download_rounded),
-                      label: const Text('تجهيز النموذج المجاني'),
+                      label: const Text('تنزيل نموذج محلي (اختياري)'),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
