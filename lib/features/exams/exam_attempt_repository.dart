@@ -140,7 +140,8 @@ class ExamAttemptRepository {
         db.examAttempts.finishedAt.isNull() &
             db.examPapers.examType.equals('smart'),
       )
-      ..orderBy([OrderingTerm.desc(db.examAttempts.startedAt)]);
+      ..orderBy([OrderingTerm.desc(db.examAttempts.startedAt)])
+      ..limit(1);
     final row = await query.getSingleOrNull();
     return row?.readTable(db.examAttempts);
   }
