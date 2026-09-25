@@ -52,13 +52,6 @@ class ExamPaperRepository {
     required ExamPapersCompanion paper,
     required List<ExamQuestionsCompanion Function(int paperId)> questions,
   }) async {
-    if (questions.isEmpty) {
-      throw ArgumentError.value(
-        questions,
-        'questions',
-        'An exam paper with an active attempt must contain at least one question.',
-      );
-    }
     return db.transaction(() async {
       final paperId = await db.into(db.examPapers).insert(paper);
       for (final buildQuestion in questions) {
@@ -73,6 +66,13 @@ class ExamPaperRepository {
     required List<ExamQuestionsCompanion Function(int paperId)> questions,
     required String attemptTitle,
   }) async {
+    if (questions.isEmpty) {
+      throw ArgumentError.value(
+        questions,
+        'questions',
+        'An exam paper with an active attempt must contain at least one question.',
+      );
+    }
     return db.transaction(() async {
       final paperId = await db.into(db.examPapers).insert(paper);
       for (final buildQuestion in questions) {
