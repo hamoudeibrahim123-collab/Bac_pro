@@ -69,6 +69,71 @@ class MistakesActions {
     );
   }
 
+  Future<void> recordExamQuestionOutcome({
+    required ExamQuestion question,
+    required int paperId,
+    required bool correct,
+  }) async {
+    final now = DateTime.now();
+    final key = 'exam:$paperId:${question.questionNumber}';
+    await db.transaction(() async {
+      final existing = await (db.select(db.mistakes)
+            ..where(
+              (t) =>
+                  t.category.equals('exam_question') &
+                  t.note.equals(key),
+            )
+            ..limit(1))
+          .getSingleOrNull();
+
+      if (correct) {
+        if (existing != null) {
+          await _updateMistake(
+            existing,
+            correct: true,
+            difficulty: question.difficulty,
+            now: now,
+          );
+        }
+        return;
+      }
+
+      if (existing == null) {
+        final update = AdaptiveMasteryEngine.update(
+          currentMastery: 0,
+          correct: false,
+          difficulty: question.difficulty,
+        );
+        final mistakeId = await db.into(db.mistakes).insert(
+              MistakesCompanion.insert(
+                subjectId: const Value(null),
+                lessonId: Value(question.lessonId),
+                category: const Value('exam_question'),
+                note: Value(key),
+                mastery: Value(update.mastery),
+                repetitions: const Value(0),
+                nextReviewAt:
+                    Value(now.add(Duration(days: update.nextReviewDays))),
+              ),
+            );
+        await db.into(db.reviews).insert(
+              ReviewsCompanion.insert(
+                mistakeId: Value(mistakeId),
+                scheduledAt: now.add(Duration(days: update.nextReviewDays)),
+                intervalDays: Value(update.nextReviewDays),
+              ),
+            );
+      } else {
+        await _updateMistake(
+          existing,
+          correct: false,
+          difficulty: question.difficulty,
+          now: now,
+        );
+      }
+    });
+  }
+
   Future<void> recordQuestionOutcome({
     required Question question,
     required bool correct,
