@@ -16,12 +16,12 @@ class LocalNotificationService {
     tz.setLocalLocation(tz.getLocation(zone.identifier));
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const settings = InitializationSettings(android: android);
-    await _plugin.initialize(settings);
+    await _plugin.initialize(settings: settings);
     await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
   }
 
   Future<void> scheduleDailyStudyReminder({int hour = 19, int minute = 0}) async {
-    await _plugin.cancel(_dailyId);
+    await _plugin.cancel(id: _dailyId);
     final now = tz.TZDateTime.now(tz.local);
     var next = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
     if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
@@ -43,5 +43,5 @@ class LocalNotificationService {
     );
   }
 
-  Future<void> cancelDailyStudyReminder() => _plugin.cancel(_dailyId);
+  Future<void> cancelDailyStudyReminder() => _plugin.cancel(id: _dailyId);
 }
