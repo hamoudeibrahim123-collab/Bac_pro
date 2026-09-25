@@ -81,6 +81,27 @@ class Mistakes extends Table {
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+class Notes extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
+  IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
+  TextColumn get title => text()();
+  TextColumn get content => text()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class Formulas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get subjectId => integer().nullable().references(Subjects, #id)();
+  IntColumn get lessonId => integer().nullable().references(Lessons, #id)();
+  TextColumn get name => text()();
+  TextColumn get expression => text()();
+  TextColumn get description => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 class Reviews extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get flashcardId =>
@@ -199,6 +220,8 @@ class StudySessions extends Table {
     Questions,
     Mistakes,
     Reviews,
+    Notes,
+    Formulas,
     StudySessions,
     CurriculumDocuments,
     CurriculumChunks,
@@ -212,7 +235,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -264,6 +287,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 10) {
         await migrator.addColumn(examQuestions, examQuestions.sourceQuestionId);
+      }
+      if (from < 12) {
+        await migrator.createTable(notes);
+      }
+      if (from < 13) {
+        await migrator.createTable(formulas);
       }
       if (from < 11) {
         await customStatement(
