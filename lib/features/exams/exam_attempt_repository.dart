@@ -127,6 +127,22 @@ class ExamAttemptRepository {
     return query.getSingleOrNull();
   }
 
+  Future<ExamAttempt?> findActiveSmart() async {
+    final query = db.select(db.examAttempts).join([
+      innerJoin(
+        db.examPapers,
+        db.examPapers.id.equalsExp(db.examAttempts.paperId),
+      ),
+    ])
+      ..where(
+        db.examAttempts.finishedAt.isNull() &
+            db.examPapers.examType.equals('smart'),
+      )
+      ..orderBy([OrderingTerm.desc(db.examAttempts.startedAt)]);
+    final row = await query.getSingleOrNull();
+    return row?.readTable(db.examAttempts);
+  }
+
   Stream<List<ExamAttempt>> watchAll() =>
       (db.select(db.examAttempts)
             ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
