@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,7 +27,7 @@ void main() {
 
     var mistakes = await db.select(db.mistakes).get();
     expect(mistakes, hasLength(1));
-    expect(mistakes.single.mastery, lessThan(0 + 100));
+    expect(mistakes.single.mastery, 0);
     expect(mistakes.single.nextReviewAt, isNotNull);
     expect(await db.select(db.reviews).get(), hasLength(1));
 
