@@ -22,8 +22,8 @@ class GamificationService {
     if (s.studyMinutes >= 600) 'دراسة 10 ساعات',
     if (s.completedTasks >= 10) 'منجز المهام',
     if (s.examAttempts >= 3) 'محاكي الامتحانات',
-    if (s.currentStreak >= 7) 'سلسلة 7 أيام',
-    if (s.currentStreak >= 30) 'سلسلة 30 يومًا',
+    if (s.longestStreak >= 7) 'سلسلة 7 أيام',
+    if (s.longestStreak >= 30) 'سلسلة 30 يومًا',
     if ((s.accuracy ?? 0) >= .8 && s.answeredAnswers >= 20) 'دقة 80%',
   ];
 }
