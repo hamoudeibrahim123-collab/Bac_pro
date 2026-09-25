@@ -29,6 +29,7 @@ class AdaptiveStudyEngine {
     List<Task> tasks = const [],
     List<Review> reviews = const [],
     List<ExamPaper> exams = const [],
+    List<ExamAttempt> examAttempts = const [],
     required int availableMinutes,
     DateTime? now,
   }) {
@@ -78,6 +79,36 @@ class AdaptiveStudyEngine {
         return score + (days <= 7 ? 30 : days <= 21 ? 15 : 0);
       });
 
+      final subjectPaperIds = exams
+          .where((e) => e.subjectId == subject.id)
+          .map((e) => e.id)
+          .toSet();
+      final subjectAttempts = examAttempts.where(
+        (attempt) =>
+            attempt.paperId != null &&
+            subjectPaperIds.contains(attempt.paperId) &&
+            attempt.finishedAt != null,
+      );
+      final answered = subjectAttempts.fold<int>(
+        0,
+        (sum, attempt) => sum + attempt.answeredQuestions,
+      );
+      final correct = subjectAttempts.fold<int>(
+        0,
+        (sum, attempt) => sum + attempt.correctQuestions,
+      );
+      final examAccuracyPenalty = answered >= 5
+          ? (((1 - (correct / answered).clamp(0, 1)) * 30).round())
+          : 0;
+      final recentStudy = sessions.where(
+        (s) =>
+            s.subjectId == subject.id &&
+            s.isFocusSession &&
+            !s.startedAt.isBefore(
+              current.subtract(const Duration(days: 14)),
+            ),
+      ).fold<int>(0, (sum, s) => sum + s.durationMinutes);
+
       final gap = (subject.targetMastery - mastery).clamp(0, 100);
       final score = gap * 2 +
           subjectMistakes.length * 8 +
@@ -85,6 +116,8 @@ class AdaptiveStudyEngine {
           dueReviews * 5 +
           dueTasks * 4 +
           examPressure +
+          examAccuracyPenalty +
+          (recentStudy == 0 ? 15 : 0) +
           (studyMinutes == 0 ? 20 : 0);
       if (score <= 0) continue;
 
