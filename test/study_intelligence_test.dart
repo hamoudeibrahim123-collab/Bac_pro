@@ -63,4 +63,24 @@ void main() {
     expect(plan.items.first.subjectId, 1);
     expect(plan.items.first.action, 'مراجعة متباعدة');
   });
+
+  test('streak continues from yesterday when there is no session today', () {
+    final now = DateTime(2026, 9, 24, 10);
+    final sessions = [
+      StudySessionAggregate(
+        durationMinutes: 25,
+        isFocusSession: true,
+        startedAt: now.subtract(const Duration(days: 1)),
+      ),
+      StudySessionAggregate(
+        durationMinutes: 25,
+        isFocusSession: true,
+        startedAt: now.subtract(const Duration(days: 2)),
+      ),
+    ];
+    expect(
+      StudyIntelligenceService.currentStreak(sessions, now: now),
+      2,
+    );
+  });
 }
