@@ -243,6 +243,13 @@ class MistakesActions {
         updatedAt: Value(now),
       ),
     );
+    await (db.update(db.reviews)
+          ..where(
+            (t) =>
+                t.mistakeId.equals(mistake.id) &
+                t.completedAt.isNull(),
+          ))
+        .write(ReviewsCompanion(completedAt: Value(now)));
     await db.into(db.reviews).insert(
       ReviewsCompanion.insert(
         mistakeId: Value(mistake.id),
