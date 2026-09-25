@@ -6,6 +6,10 @@ import 'core/services/notifications/local_notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await LocalNotificationService.instance.initialize();
+  try {
+    await LocalNotificationService.instance.initialize();
+  } catch (_) {
+    // Notification support must never prevent the offline study app from starting.
+  }
   runApp(const ProviderScope(child: BacProApp()));
 }
