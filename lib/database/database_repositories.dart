@@ -417,6 +417,7 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
         .where((s) => s.subjectId == subject.id && s.isFocusSession)
         .fold<int>(0, (sum, s) => sum + s.durationMinutes);
     final subjectMistakes = mistakes.where((m) => m.subjectId == subject.id);
+    final recentCutoff = now.subtract(const Duration(days: 14));
     final dueReviews = reviews.where(
       (review) =>
           review.completedAt == null &&
@@ -436,7 +437,7 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
       targetMastery: subject.targetMastery,
       studyMinutes: minutes,
       lessonCount: subjectLessons.length,
-      recentErrors: subjectMistakes.where((m) => m.repetitions == 0).length,
+      recentErrors: subjectMistakes.where((m) => m.updatedAt.isAfter(recentCutoff)).length,
       dueReviews: dueReviews,
     );
   }).toList();
