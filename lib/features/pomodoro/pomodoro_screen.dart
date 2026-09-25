@@ -73,7 +73,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               subjectId: _subjectId,
               startedAt: started,
               endedAt: DateTime.now(),
-              durationMinutes: (_focusedElapsedSeconds / 60).round().clamp(1, _focusMinutes),
+              durationMinutes: (_focusedElapsedSeconds / 60).round().clamp(1, _focusMinutes).toInt(),
             );
         _focusedElapsedSeconds = 0;
       }
