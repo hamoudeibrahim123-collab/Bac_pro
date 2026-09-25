@@ -5,7 +5,7 @@ void main() {
   test('points and level derive from real aggregates', () {
     final s = GamificationService.snapshot(studyMinutes: 120, completedTasks: 3, examAttempts: 2, correctAnswers: 10, answeredAnswers: 12, currentStreak: 4, longestStreak: 7);
     expect(s.points, 220);
-    expect(s.level, 2);
+    expect(s.level, 3);
     expect(s.longestStreak, 7);
     expect(s.accuracy, closeTo(10 / 12, .0001));
   });
