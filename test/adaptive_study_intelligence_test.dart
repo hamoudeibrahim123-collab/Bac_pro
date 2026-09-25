@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:drift/native.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/core/services/study_intelligence/adaptive_study_engine.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
