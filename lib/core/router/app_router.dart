@@ -14,6 +14,8 @@ import '../../features/exams/exam_papers_screen.dart';
 import '../../features/statistics_screen.dart';
 import '../../features/gpa_screen.dart';
 import '../../features/goals_screen.dart';
+import '../../features/notes/notes_screen.dart';
+import '../../features/formulas/formulas_screen.dart';
 import '../../features/calendar_screen.dart';
 import '../../features/study/smart_study_screen.dart';
 import '../../features/ai/smart_tutor_screen.dart';
@@ -48,6 +50,8 @@ class AppRoutes {
   static const security = '/security';
   static const smartExam = '/smart-exam';
   static const gamification = '/gamification';
+  static const notes = '/notes';
+  static const formulas = '/formulas';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -175,6 +179,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.smartExam,
         builder: (context, state) => const SmartExamScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notes,
+        builder: (context, state) => const NotesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.formulas,
+        builder: (context, state) => const FormulasScreen(),
       ),
       GoRoute(
         path: AppRoutes.gamification,
