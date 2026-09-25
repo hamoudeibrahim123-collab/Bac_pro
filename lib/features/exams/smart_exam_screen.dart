@@ -122,6 +122,16 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
 
   Future<void> generate(List<Question> all) async {
     if (loading || all.isEmpty) return;
+
+    // Never create a second active smart attempt if one already exists.
+    // This protects against rapid taps and against the restore operation
+    // racing with the start action after app launch.
+    final active = await ref.read(examAttemptRepositoryProvider).findActiveSmart();
+    if (active != null) {
+      await _restoreActiveAttempt();
+      return;
+    }
+
     final target = ExamEngineService.clampQuestionCount(count, all.length);
     if (target == 0) return;
 
