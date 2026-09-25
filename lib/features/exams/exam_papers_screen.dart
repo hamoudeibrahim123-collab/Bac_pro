@@ -377,6 +377,12 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
     } catch (error) {
       _finished = false;
       if (mounted) {
+        final elapsedNow = DateTime.now()
+            .difference(_startedAt ?? DateTime.now())
+            .inSeconds
+            .clamp(0, _durationSeconds);
+        setState(() => _remaining = _durationSeconds - elapsedNow);
+        _startTimer();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('تعذر إنهاء الامتحان: $error')),
         );
