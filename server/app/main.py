@@ -494,17 +494,17 @@ def my_audit(request: Request, user: User = Depends(current_user), session: Sess
     rows = session.scalars(select(LoginAudit).where(LoginAudit.user_id == user.id).order_by(LoginAudit.occurred_at.desc()).limit(50)).all()
     return [AuditResponse(occurred_at=row.occurred_at, email=row.email, result=row.result, app_version=row.app_version, ip_hash=row.ip_hash) for row in rows]
 
+def require_admin(user: User = Depends(current_user)) -> User:
+    if user.email.lower() not in ADMIN_EMAILS:
+        raise HTTPException(status_code=403, detail="ADMIN_ONLY")
+    return user
+
+
 @app.get("/v1/admin/login-audits", response_model=list[AuditResponse])
 @limiter.limit("30/minute")
 def login_audits(request: Request, user: User = Depends(require_admin), session: Session = Depends(db)):
     rows = session.scalars(select(LoginAudit).order_by(LoginAudit.occurred_at.desc()).limit(200)).all()
     return [AuditResponse(occurred_at=row.occurred_at, email=row.email, result=row.result, app_version=row.app_version, ip_hash=row.ip_hash) for row in rows]
-
-
-def require_admin(user: User = Depends(current_user)) -> User:
-    if user.email.lower() not in ADMIN_EMAILS:
-        raise HTTPException(status_code=403, detail="ADMIN_ONLY")
-    return user
 
 
 @app.get("/v1/admin/users", response_model=list[AdminUserResponse])
