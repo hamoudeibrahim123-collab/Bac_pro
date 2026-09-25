@@ -222,6 +222,10 @@ class AppDatabase extends _$AppDatabase {
         'CREATE UNIQUE INDEX IF NOT EXISTS exam_attempt_answers_attempt_question_idx '
         'ON exam_attempt_answers (attempt_id, question_id)',
       );
+      await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS curriculum_documents_sha256_idx '
+        'ON curriculum_documents (sha256)',
+      );
     },
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
