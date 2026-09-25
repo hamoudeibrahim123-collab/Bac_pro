@@ -113,6 +113,7 @@ void main() {
     expect(plan.single.subjectId, 1);
     expect(plan.single.minutes, 30);
     expect(plan.single.reason, contains('دقة الاختبارات'));
+    expect(plan.single.action, AdaptiveStudyAction.practiceQuestions);
   });
 
 }
