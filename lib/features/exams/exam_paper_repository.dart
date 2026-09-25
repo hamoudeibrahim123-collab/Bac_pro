@@ -61,6 +61,28 @@ class ExamPaperRepository {
     });
   }
 
+  Future<({int paperId, int attemptId})> createPaperWithAttempt({
+    required ExamPapersCompanion paper,
+    required List<ExamQuestionsCompanion Function(int paperId)> questions,
+    required String attemptTitle,
+  }) async {
+    return db.transaction(() async {
+      final paperId = await db.into(db.examPapers).insert(paper);
+      for (final buildQuestion in questions) {
+        await db.into(db.examQuestions).insert(buildQuestion(paperId));
+      }
+      final attemptId = await db.into(db.examAttempts).insert(
+        ExamAttemptsCompanion.insert(
+          paperId: Value(paperId),
+          title: attemptTitle,
+          totalQuestions: questions.length,
+          startedAt: DateTime.now(),
+        ),
+      );
+      return (paperId: paperId, attemptId: attemptId);
+    });
+  }
+
   Future<List<ExamQuestion>> getQuestions(int paperId) {
     return (db.select(db.examQuestions)
           ..where((t) => t.paperId.equals(paperId))
