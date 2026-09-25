@@ -96,7 +96,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
         _results
           ..clear()
           ..addEntries(
-            answers.map((answer) MapEntry(answer.questionId, answer.correct)),
+            answers.map((answer) => MapEntry(answer.questionId, answer.correct)),
           );
 
         final elapsed = DateTime.now().difference(active.startedAt).inSeconds;
