@@ -263,7 +263,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
                   spacing: 8,
                   children: [
                     OutlinedButton(
-                      onPressed: _finished || _savingAnswer
+                      onPressed: _finished || _savingAnswer || hasResult
                           ? null
                           : () => _setAnswer(q, false),
                       child: Text(
@@ -273,7 +273,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
                       ),
                     ),
                     FilledButton(
-                      onPressed: _finished || _savingAnswer
+                      onPressed: _finished || _savingAnswer || hasResult
                           ? null
                           : () => _setAnswer(q, true),
                       child: Text(
