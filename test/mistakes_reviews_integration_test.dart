@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,7 +15,7 @@ void main() {
       QuestionsCompanion.insert(
         question: 'سؤال',
         answer: 'جواب',
-        difficulty: const Value(2),
+        difficulty: const drift.Value(2),
       ),
     );
     final question = await (db.select(db.questions)
@@ -51,7 +51,7 @@ void main() {
       FlashcardsCompanion.insert(
         front: 'سؤال',
         back: 'جواب',
-        nextReviewAt: Value(DateTime.now().subtract(const Duration(days: 1))),
+        nextReviewAt: drift.Value(DateTime.now().subtract(const Duration(days: 1))),
       ),
     );
     final card = await (db.select(db.flashcards)
