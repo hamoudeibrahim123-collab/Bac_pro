@@ -37,25 +37,25 @@ class AIPromptTemplates {
   static String summarize(String input) => '''لخّص المحتوى التالي للطالب مع الحفاظ على المعلومات المهمة.
 أخرج: الفكرة العامة، أهم النقاط، المصطلحات، القوانين/العلاقات، وما يجب حفظه.
 المحتوى:
-$input''';
+${clipContext(input)}''';
 
   static String generateQuestions(String subject) => '''أنشئ 5 أسئلة تدريبية من المحتوى التالي حصراً.
 لكل سؤال: الإجابة الصحيحة + شرح مختصر.
 وزّع الصعوبة بين 1 و2 و3.
 لا تضف معلومة خارج المحتوى.
 المحتوى:
-$subject''';
+${clipContext(subject)}''';
 
   static String generateFlashcards(String subject) => '''أنشئ بطاقات مراجعة عربية من المحتوى التالي حصراً.
 ركز على التعاريف والقوانين والعلاقات والأفكار التي يكثر نسيانها.
 المحتوى:
-$subject''';
+${clipContext(subject)}''';
 
   static String explainMistake(String mistake) => '''حلّل الخطأ التالي تعليمياً.
 اذكر: سبب الخطأ المحتمل، التصحيح، القاعدة التي يجب تذكرها، وسؤالاً قصيراً للتأكد من الفهم.
 لا تخترع تفاصيل غير موجودة.
 الخطأ:
-$mistake''';
+${clipContext(mistake, maxChars: 9000)}''';
 
   static String adaptDifficulty(String performanceSummary) => '''حلّل أداء الطالب وحدد المستوى المناسب للسؤال التالي: 1 سهل، 2 متوسط، 3 صعب.
 أعط سبباً مختصراً ومهارة يجب تدريبها.
@@ -90,7 +90,7 @@ ${clipContext(content)}''';
 difficulty رقم من 1 إلى 3.
 إذا لم توجد معلومات كافية، أخرج [].
 المحتوى:
-$content''';
+${clipContext(content)}''';
 }
 
 class LocalAIEngine implements AIEngine {
