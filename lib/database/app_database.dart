@@ -294,6 +294,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         await migrator.createTable(formulas);
       }
+      if (from < 12) {
+        await migrator.createTable(notes);
+      }
+      if (from < 13) {
+        await migrator.createTable(formulas);
+      }
       if (from < 11) {
         await customStatement(
           'UPDATE exam_papers '
