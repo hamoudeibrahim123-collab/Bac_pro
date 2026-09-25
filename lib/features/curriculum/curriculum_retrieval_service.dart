@@ -139,15 +139,15 @@ class CurriculumRetrievalService {
     return hits.take(limit).toList();
   }
 
-  String buildContext(List<CurriculumHit> hits) {
-    final limited = hits.take(8).toList();
+  /// Builds a bounded, deduplicated context for the local AI prompt.\n  /// Adjacent chunks from the same document/page are merged to reduce prompt bloat.\n  String buildContext(List<CurriculumHit> hits, {int maxCharacters = 24000}) {
+    final limited = hits.take(8).toList();\n    final buffer = StringBuffer();
     return limited
         .asMap()
         .entries
         .map((entry) {
           final index = entry.key + 1;
           final hit = entry.value;
-          return '[المصدر ' +
+          final source = '[المصدر ' +
               index.toString() +
               ': ' +
               hit.title +
