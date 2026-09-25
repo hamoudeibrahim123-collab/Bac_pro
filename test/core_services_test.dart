@@ -135,6 +135,56 @@ void main() {
       expect(selected.map((q) => q.id).toSet(), hasLength(3));
     });
 
+    test('smart selection prioritizes unresolved mistake questions', () {
+      final source = [
+        Question(
+          id: 1,
+          question: 'س1',
+          answer: 'أ',
+          optionsJson: null,
+          explanation: null,
+          subjectId: null,
+          lessonId: null,
+          source: null,
+          difficulty: 1,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        Question(
+          id: 2,
+          question: 'س2',
+          answer: 'ب',
+          optionsJson: null,
+          explanation: null,
+          subjectId: null,
+          lessonId: null,
+          source: null,
+          difficulty: 3,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        Question(
+          id: 3,
+          question: 'س3',
+          answer: 'ج',
+          optionsJson: null,
+          explanation: null,
+          subjectId: null,
+          lessonId: null,
+          source: null,
+          difficulty: 2,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ];
+
+      final selected = ExamEngineService.selectAdaptive(
+        source,
+        count: 1,
+        priorityQuestionIds: {1},
+        seed: 99,
+      );
+
+      expect(selected.single.id, 1);
+    });
+
     test('score and result invariants are bounded', () {
       expect(
         ExamEngineService.scorePercent(correct: 99, answered: 2, total: 4),
