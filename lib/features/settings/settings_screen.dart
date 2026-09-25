@@ -7,6 +7,8 @@ import '../../core/auth/auth_repository.dart';
 import '../../core/security/secure_file_guard.dart';
 import '../../database/database_provider.dart';
 import '../../core/services/backup/backup_service.dart';
+import '../../core/services/notifications/local_notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/ai_screen.dart';
 import '../auth/auth_screen.dart';
 import '../curriculum/curriculum_screen.dart';
@@ -233,6 +235,31 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => context.push('/formulas'),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: FutureBuilder<bool>(
+              future: SharedPreferences.getInstance().then((p) => p.getBool('study_reminders_enabled') ?? false),
+              builder: (context, snapshot) {
+                final enabled = snapshot.data ?? false;
+                return SwitchListTile(
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('تذكير الدراسة اليومي'),
+                  subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
+                  value: enabled,
+                  onChanged: (value) async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('study_reminders_enabled', value);
+                    if (value) {
+                      await LocalNotificationService.instance.scheduleDailyStudyReminder();
+                    } else {
+                      await LocalNotificationService.instance.cancelDailyStudyReminder();
+                    }
+                    if (context.mounted) (context as Element).markNeedsBuild();
+                  },
+                );
+              },
             ),
           ),
           const SizedBox(height: 12),
