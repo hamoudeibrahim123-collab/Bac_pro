@@ -296,6 +296,10 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       setState(() {
         started = false;
         finished = false;
+        attemptId = null;
+        startedAt = null;
+        selected = const [];
+        examQuestionIds = const [];
       });
     }
   }
@@ -311,14 +315,14 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     _remaining = examDuration;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final started = startedAt;
-      if (started == null || finished) return;
+      if (started == null || finished || !mounted) return;
       final elapsed = DateTime.now().difference(started);
       final remaining = examDuration - elapsed;
       if (remaining <= Duration.zero) {
         _timer?.cancel();
         _timer = null;
         setState(() => _remaining = Duration.zero);
-        _finish(timeout: true);
+        unawaited(_finish(timeout: true));
         return;
       }
       if (mounted) setState(() => _remaining = remaining);
