@@ -23,6 +23,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
   DateTime? _runStartedAt;
   int _focusedElapsedSeconds = 0;
   int? _subjectId;
+  int? _lessonId;
   Timer? _timer;
 
   @override
@@ -71,6 +72,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
             .read(pomodoroUseCaseProvider)
             .completeFocusSession(
               subjectId: _subjectId,
+              lessonId: _lessonId,
               startedAt: started,
               endedAt: DateTime.now(),
               durationMinutes: (_focusedElapsedSeconds / 60).round().clamp(1, _focusMinutes).toInt(),
@@ -117,11 +119,24 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
   @override
   Widget build(BuildContext context) {
     final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
+    final allLessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
+    final lessons = _subjectId == null
+        ? const <Lesson>[]
+        : allLessons.where((lesson) => lesson.subjectId == _subjectId).toList();
+    final todayMinutes = ref.watch(todayStudyMinutesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('جلسة التركيز')),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.insights),
+              title: const Text('دراسة اليوم'),
+              subtitle: Text('$todayMinutes دقيقة تركيز مسجلة'),
+            ),
+          ),
+          const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
             initialValue: _subjectId,
             decoration: const InputDecoration(labelText: 'المادة (اختياري)'),
@@ -134,8 +149,34 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                 (s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name)),
               ),
             ],
-            onChanged: _running ? null : (v) => setState(() => _subjectId = v),
+            onChanged: _running
+                ? null
+                : (v) => setState(() {
+                      _subjectId = v;
+                      _lessonId = null;
+                    }),
           ),
+          if (_subjectId != null) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int?>(
+              initialValue: _lessonId,
+              decoration: const InputDecoration(labelText: 'الدرس (اختياري)'),
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('بدون درس محدد'),
+                ),
+                ...lessons.map(
+                  (lesson) => DropdownMenuItem<int?>(
+                    value: lesson.id,
+                    child: Text(lesson.title),
+                  ),
+                ),
+              ],
+              onChanged:
+                  _running ? null : (v) => setState(() => _lessonId = v),
+            ),
+          ],
           const SizedBox(height: 24),
           Center(
             child: Icon(
