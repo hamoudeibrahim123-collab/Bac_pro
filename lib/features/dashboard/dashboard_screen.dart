@@ -22,6 +22,7 @@ class DashboardScreen extends ConsumerWidget {
     final recommendations = ref.watch(smartRecommendationsProvider);
     final dueCards = ref.watch(dueFlashcardsCountProvider);
     final openMistakes = ref.watch(openMistakesCountProvider);
+    final examAccuracy = ref.watch(completedExamAccuracyProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -140,6 +141,13 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 _StatCard(
+                  icon: Icons.fact_check_outlined,
+                  title: 'دقة الامتحانات',
+                  value: examAccuracy == null
+                      ? '—'
+                      : (examAccuracy * 100).round().toString() + '%',
+                ),
+                _StatCard(
                   icon: Icons.pending_actions,
                   title: 'مهام غير مكتملة',
                   value: pending.when(
@@ -175,7 +183,7 @@ class DashboardScreen extends ConsumerWidget {
                     const SizedBox(height: 12),
                     if (recommendations.isEmpty)
                       const Text(
-                        'لا توجد مادة ضعيفة حاليًا. حافظ على المراجعة المنتظمة.',
+                        'لا توجد توصية جديدة الآن. أكمل الدراسة وسجّل نتائجك لتصبح الخطة أدق.',
                       )
                     else
                       ...recommendations
