@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class GPAScreen extends StatefulWidget {
   const GPAScreen({super.key});
@@ -8,7 +11,85 @@ class GPAScreen extends StatefulWidget {
 }
 
 class _GPAScreenState extends State<GPAScreen> {
+  static const _storageKey = 'gpa_rows_v1';
   final rows = <_RowData>[_RowData()];
+  bool _loaded = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final restored = decoded
+              .whereType<Map>()
+              .map(
+                (item) => _RowData.fromMap(Map<String, dynamic>.from(item)),
+              )
+              .toList();
+          if (restored.isNotEmpty) {
+            for (final row in rows) {
+              row.dispose();
+            }
+            rows
+              ..clear()
+              ..addAll(restored);
+          }
+        }
+      } on FormatException {
+        await prefs.remove(_storageKey);
+      }
+    }
+    if (mounted) setState(() => _loaded = true);
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _storageKey,
+        jsonEncode(rows.map((row) => row.toMap()).toList()),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم حفظ علامات المعدل على الجهاز.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر حفظ بيانات المعدل. حاول مجدداً.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _addRow() {
+    setState(() => rows.add(_RowData()));
+  }
+
+  void _removeRow(int index) {
+    if (rows.length == 1) {
+      rows.first.clear();
+      setState(() {});
+      return;
+    }
+    final row = rows.removeAt(index);
+    row.dispose();
+    setState(() {});
+  }
 
   double? _weighted(bool projected) {
     double weighted = 0;
@@ -27,6 +108,7 @@ class _GPAScreenState extends State<GPAScreen> {
           coefficient <= 0) {
         continue;
       }
+      if (score < 0 || score > max) continue;
       weighted += (score / max * 100) * coefficient;
       coefficients += coefficient;
     }
@@ -49,83 +131,115 @@ class _GPAScreenState extends State<GPAScreen> {
     final currentValue = current;
     final projectedValue = projected;
     return Scaffold(
-      appBar: AppBar(title: const Text('حاسبة المعدل')),
+      appBar: AppBar(
+        title: const Text('حاسبة المعدل'),
+        actions: [
+          IconButton(
+            tooltip: 'حفظ',
+            onPressed: _loaded && !_saving ? _save : null,
+            icon: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.save_outlined),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
-            'المعدل الحالي يعتمد على العلامات المدخلة. المعدل المتوقع يستخدم خانة التوقعات، والخانات الفارغة لا تدخل بالحساب.',
+            'المعدل الحالي يعتمد على العلامات المدخلة. المعدل المتوقع يستخدم خانة التوقعات، والخانات الفارغة لا تدخل بالحساب. تُحفظ البيانات محلياً على الجهاز.',
           ),
           const SizedBox(height: 12),
-          ...rows.map(
-            (row) => Card(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: row.name,
-                      decoration: const InputDecoration(labelText: 'المادة'),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: row.score,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'علامتي',
+          ...rows.asMap().entries.map(
+            (entry) {
+              final index = entry.key;
+              final row = entry.value;
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: row.name,
+                              decoration: const InputDecoration(
+                                labelText: 'المادة',
+                              ),
                             ),
-                            onChanged: (_) => setState(() {}),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: row.expected,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'المتوقعة',
+                          IconButton(
+                            tooltip: 'حذف المادة',
+                            onPressed: () => _removeRow(index),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: row.score,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'علامتي',
+                              ),
+                              onChanged: (_) => setState(() {}),
                             ),
-                            onChanged: (_) => setState(() {}),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 72,
-                          child: TextField(
-                            controller: row.max,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'العظمى',
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: row.expected,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'المتوقعة',
+                              ),
+                              onChanged: (_) => setState(() {}),
                             ),
-                            onChanged: (_) => setState(() {}),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 72,
-                          child: TextField(
-                            controller: row.coefficient,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'المعامل',
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 72,
+                            child: TextField(
+                              controller: row.max,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'العظمى',
+                              ),
+                              onChanged: (_) => setState(() {}),
                             ),
-                            onChanged: (_) => setState(() {}),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 72,
+                            child: TextField(
+                              controller: row.coefficient,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'المعامل',
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
           Row(
             children: [
               OutlinedButton.icon(
-                onPressed: () => setState(() => rows.add(_RowData())),
+                onPressed: _addRow,
                 icon: const Icon(Icons.add),
                 label: const Text('مادة'),
               ),
@@ -142,9 +256,9 @@ class _GPAScreenState extends State<GPAScreen> {
               child: ListTile(
                 title: const Text('المعدل الحالي الموزون'),
                 subtitle: const Text(
-                  'يستبعد المواد التي لا تحتوي علامة حالية.',
+                  'يستبعد المواد التي لا تحتوي علامة حالية أو علامة خارج المجال.',
                 ),
-                trailing: Text(currentValue.toStringAsFixed(2) + '%'),
+                trailing: Text('${currentValue.toStringAsFixed(2)}%'),
               ),
             ),
           if (projectedValue != null)
@@ -154,7 +268,7 @@ class _GPAScreenState extends State<GPAScreen> {
                 subtitle: const Text(
                   'محاكاة باستخدام العلامات المتوقعة المدخلة.',
                 ),
-                trailing: Text(projectedValue.toStringAsFixed(2) + '%'),
+                trailing: Text('${projectedValue.toStringAsFixed(2)}%'),
               ),
             ),
         ],
@@ -164,11 +278,47 @@ class _GPAScreenState extends State<GPAScreen> {
 }
 
 class _RowData {
-  final name = TextEditingController();
-  final score = TextEditingController();
-  final expected = TextEditingController();
-  final max = TextEditingController(text: '100');
-  final coefficient = TextEditingController(text: '1');
+  _RowData({
+    String name = '',
+    String score = '',
+    String expected = '',
+    String max = '100',
+    String coefficient = '1',
+  })  : name = TextEditingController(text: name),
+        score = TextEditingController(text: score),
+        expected = TextEditingController(text: expected),
+        max = TextEditingController(text: max),
+        coefficient = TextEditingController(text: coefficient);
+
+  factory _RowData.fromMap(Map<String, dynamic> map) => _RowData(
+        name: map['name'] as String? ?? '',
+        score: map['score'] as String? ?? '',
+        expected: map['expected'] as String? ?? '',
+        max: map['max'] as String? ?? '100',
+        coefficient: map['coefficient'] as String? ?? '1',
+      );
+
+  final TextEditingController name;
+  final TextEditingController score;
+  final TextEditingController expected;
+  final TextEditingController max;
+  final TextEditingController coefficient;
+
+  Map<String, String> toMap() => {
+        'name': name.text,
+        'score': score.text,
+        'expected': expected.text,
+        'max': max.text,
+        'coefficient': coefficient.text,
+      };
+
+  void clear() {
+    name.clear();
+    score.clear();
+    expected.clear();
+    max.text = '100';
+    coefficient.text = '1';
+  }
 
   void dispose() {
     name.dispose();
