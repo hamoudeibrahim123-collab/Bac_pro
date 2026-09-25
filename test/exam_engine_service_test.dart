@@ -177,6 +177,32 @@ void main() {
     );
   });
 
+  test('selection prioritizes open-mistake questions before general difficulty', () {
+    final questions = List.generate(
+      6,
+      (id) => Question(
+        id: id + 1,
+        subjectId: null,
+        lessonId: null,
+        question: 'س$id',
+        answer: 'ج$id',
+        optionsJson: null,
+        explanation: null,
+        source: null,
+        difficulty: id < 2 ? 1 : 3,
+        createdAt: DateTime(2026),
+      ),
+    );
+    final selected = ExamEngineService.selectAdaptive(
+      questions,
+      count: 3,
+      seed: 7,
+      priorityQuestionIds: {1, 2},
+    );
+    expect(selected.take(2).map((q) => q.id), {1, 2});
+    expect(selected.map((q) => q.id).toSet(), hasLength(3));
+  });
+
   test('selection prefers harder questions when enough are available', () {
     final questions = List.generate(
       6,
