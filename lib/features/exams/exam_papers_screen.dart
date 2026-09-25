@@ -66,27 +66,55 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
   int? _attemptId;
   DateTime? _startedAt;
   bool _finished = false;
+  bool _initializing = true;
 
   @override
   void initState() {
     super.initState();
     _remaining = (widget.paper.durationMinutes ?? 180) * 60;
-    _startedAt = DateTime.now();
-    _startAttempt();
-    _startTimer();
+    unawaited(_initializeAttempt());
   }
 
-  Future<void> _startAttempt() async {
+  Future<void> _initializeAttempt() async {
     final repo = ref.read(examAttemptRepositoryProvider);
     final questions = await repo.db.select(repo.db.examQuestions).get();
-    final count = questions.where((q) => q.paperId == widget.paper.id).length;
-    if (count == 0) return;
+    final paperQuestions = questions.where((q) => q.paperId == widget.paper.id).toList();
+    if (paperQuestions.isEmpty) {
+      if (mounted) setState(() => _initializing = false);
+      return;
+    }
+
+    final active = await repo.findActive(paperId: widget.paper.id);
+    if (active != null) {
+      final answers = await repo.watchAnswers(active.id).first;
+      for (final answer in answers) {
+        _results[answer.questionId] = answer.correct;
+        _savedAnswers.add(answer.questionId);
+      }
+      if (mounted) {
+        setState(() {
+          _attemptId = active.id;
+          _startedAt = active.startedAt;
+          _initializing = false;
+        });
+        _startTimer();
+      }
+      return;
+    }
+
     final id = await repo.start(
       paperId: widget.paper.id,
       title: widget.paper.title,
-      totalQuestions: count,
+      totalQuestions: paperQuestions.length,
     );
-    if (mounted && !_finished) setState(() => _attemptId = id);
+    if (mounted && !_finished) {
+      setState(() {
+        _attemptId = id;
+        _startedAt = DateTime.now();
+        _initializing = false;
+      });
+      _startTimer();
+    }
   }
 
   void _startTimer() {
@@ -137,6 +165,8 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
           final items = snapshot.data ?? const <ExamQuestion>[];
           if (snapshot.hasError)
             return Center(child: Text('تعذر تحميل الأسئلة: ${snapshot.error}'));
+          if (_initializing)
+            return const Center(child: CircularProgressIndicator());
           if (items.isEmpty)
             return const Center(
               child: Text('هذه الورقة لا تحتوي أسئلة مستوردة بعد.'),
@@ -231,8 +261,20 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
 
   Future<void> _saveAnswer(int questionId, bool correct) async {
     if (_attemptId == null || _savedAnswers.contains(questionId)) return;
+    final saved = await ref.read(examAttemptRepositoryProvider).addAnswer(
+      attemptId: _attemptId!,
+      questionId: questionId,
+      correct: correct,
+    );
+    if (!saved) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر حفظ الإجابة.')),
+        );
+      }
+      return;
+    }
     _savedAnswers.add(questionId);
-    await ref.read(examAttemptRepositoryProvider).addAnswer(attemptId: _attemptId!, questionId: questionId, correct: correct);
   }
 
   Future<void> _finishCurrent() async {
@@ -248,7 +290,7 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
     final correct = _results.values.where((v) => v).length;
     if (_attemptId != null) {
       final elapsed = DateTime.now().difference(_startedAt ?? DateTime.now()).inSeconds;
-      await ref.read(examAttemptRepositoryProvider).finish(_attemptId!, answered: answered, correct: correct, durationSeconds: elapsed);
+      await ref.read(examAttemptRepositoryProvider).finish(_attemptId!, durationSeconds: elapsed);
     }
     await showDialog<void>(
       context: context,
