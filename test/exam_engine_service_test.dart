@@ -1,0 +1,82 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:bac_pro/features/exams/exam_engine_service.dart';
+
+void main() {
+  test('clamps requested exam size to available questions', () {
+    expect(ExamEngineService.clampQuestionCount(20, 7), 7);
+    expect(ExamEngineService.clampQuestionCount(0, 7), 1);
+    expect(ExamEngineService.clampQuestionCount(10, 0), 0);
+  });
+
+  test('selection is unique and deterministic for a seed', () {
+    final questions = List.generate(
+      8,
+      (id) => Question(
+        id: id + 1,
+        subjectId: null,
+        lessonId: null,
+        question: 'س$id',
+        answer: 'ج$id',
+        optionsJson: null,
+        explanation: null,
+        source: null,
+        difficulty: id.isEven ? 3 : 1,
+        createdAt: DateTime(2026),
+      ),
+    );
+    final first = ExamEngineService.selectAdaptive(
+      questions,
+      count: 5,
+      seed: 11,
+    );
+    final second = ExamEngineService.selectAdaptive(
+      questions,
+      count: 5,
+      seed: 11,
+    );
+    expect(first.map((q) => q.id), second.map((q) => q.id));
+    expect(first.map((q) => q.id).toSet(), hasLength(5));
+  });
+
+  test('score never exceeds 100 and respects answer bounds', () {
+    expect(
+      ExamEngineService.scorePercent(correct: 12, answered: 10, total: 10),
+      100,
+    );
+    expect(
+      ExamEngineService.scorePercent(correct: -1, answered: 2, total: 10),
+      0,
+    );
+    expect(
+      ExamEngineService.scorePercent(correct: 3, answered: 5, total: 0),
+      0,
+    );
+  });
+
+  test('exam result consistency rejects impossible states', () {
+    expect(
+      ExamEngineService.isConsistentResult(
+        correct: 3,
+        answered: 5,
+        total: 10,
+      ),
+      isTrue,
+    );
+    expect(
+      ExamEngineService.isConsistentResult(
+        correct: 6,
+        answered: 5,
+        total: 10,
+      ),
+      isFalse,
+    );
+    expect(
+      ExamEngineService.isConsistentResult(
+        correct: 2,
+        answered: 11,
+        total: 10,
+      ),
+      isFalse,
+    );
+  });
+}
