@@ -44,6 +44,20 @@ class LocalLLMService {
     description: 'الخيار الأقوى للتفسير والاستدلال، ويحتاج مساحة وذاكرة أكبر.',
   );
 
+  // Experimental low-storage build: keeps the 4B model family while reducing the GGUF file to ~1.53 GB.
+  // Keep this opt-in until the curriculum benchmark confirms acceptable quality.
+  static const compressedStrongModel = LocalAIModelSpec(
+    id: 'qwen3-4b-iq2_m',
+    name: 'Qwen3 4B • IQ2_M (Experimental)',
+    fileName: 'Qwen3-4B-128K-UD-IQ2_M.gguf',
+    url:
+        'https://huggingface.co/unsloth/Qwen3-4B-128K-GGUF/resolve/main/Qwen3-4B-128K-UD-IQ2_M.gguf?download=true',
+    sha256:
+        '120d2f0f11d5fa5b95984cf627515aac576fa34025beea2e55d18273fcfd4204',
+    sizeLabel: '1.53 GB',
+    description: 'نسخة مضغوطة تجريبية من Qwen3 4B لتقليل التخزين؛ لا تعتمد كخيار افتراضي قبل اختبار الجودة.',
+  );
+
   static const compactModel = LocalAIModelSpec(
     id: 'qwen2.5-1.5b-q4_k_m',
     name: 'Qwen2.5 1.5B • Q4_K_M',
@@ -167,6 +181,12 @@ class LocalLLMService {
       compact ? compactModel : strongModel,
       onProgress: onProgress,
     );
+  }
+
+  Future<String> downloadCompressedStrongModel({
+    void Function(double progress)? onProgress,
+  }) {
+    return downloadModel(compressedStrongModel, onProgress: onProgress);
   }
 
   Future<String> downloadCompactModel({
