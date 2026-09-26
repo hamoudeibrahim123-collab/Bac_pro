@@ -159,6 +159,33 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     }
   }
 
+  Future<void> _cleanupUnusedModels() async {
+    final llm = ref.read(localLLMServiceProvider);
+    if (_busy) return;
+
+    setState(() {
+      _busy = true;
+      _status = 'جاري تنظيف النماذج غير المستخدمة...';
+    });
+
+    try {
+      final freed = await llm.cleanupUnusedModels();
+      if (!mounted) return;
+      final mb = (freed / (1024 * 1024)).round();
+      setState(() {
+        _status = mb == 0
+            ? 'لا توجد نماذج إضافية للحذف.'
+            : 'تم تحرير نحو ' + mb.toString() + 'MB من التخزين.';
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() => _output = 'تعذر تنظيف النماذج: ' + error.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _pickModel() async {
     final llm = ref.read(localLLMServiceProvider);
     setState(() {
@@ -471,6 +498,22 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   const Text(
                     'يعمل على الهاتف نفسه. الخيار المتوازن يستخدم نموذج 4B مضغوطاً بحجم يقارب 1.53GB، والخيار الخفيف يقارب 1.12GB. بعد التحميل يصبح التوليد محلياً.',
                   ),
+                  if (llm.isLoaded) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      (llm.loadedModel?.name ?? 'نموذج GGUF مخصص') +
+                          (llm.loadedModel == null
+                              ? ''
+                              : ' • ' + llm.loadedModel!.sizeLabel),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _cleanupUnusedModels,
+                      icon: const Icon(Icons.cleaning_services_outlined),
+                      label: const Text('تنظيف النماذج غير المستخدمة'),
+                    ),
+                  ],
                   if (!llm.isLoaded) ...[
                     const SizedBox(height: 14),
                     FilledButton.icon(
