@@ -71,8 +71,9 @@ class LocalLLMService {
   );
 
   static const models = <LocalAIModelSpec>[
-    strongModel,
+    compressedStrongModel,
     compactModel,
+    strongModel,
   ];
 
   LlamaController _controller = LlamaController();
@@ -113,12 +114,16 @@ class LocalLLMService {
   }
 
   Future<bool> loadAnyStoredModel() async {
-    if (await hasStoredModel(strongModel)) {
-      await loadStoredModel(strongModel);
+    if (await hasStoredModel(compressedStrongModel)) {
+      await loadStoredModel(compressedStrongModel);
       return true;
     }
     if (await hasStoredModel(compactModel)) {
       await loadStoredModel(compactModel);
+      return true;
+    }
+    if (await hasStoredModel(strongModel)) {
+      await loadStoredModel(strongModel);
       return true;
     }
     final directory = await getApplicationDocumentsDirectory();
@@ -176,9 +181,11 @@ class LocalLLMService {
     void Function(double progress)? onProgress,
   }) async {
     final gpu = await _controller.detectGpu();
-    final compact = gpu.freeRamBytes < 5 * 1024 * 1024 * 1024;
+    // Prefer the 1.53 GB 4B build on capable phones; fall back to the 1.12 GB
+    // compact model when free RAM is low. The 2.5 GB build remains opt-in.
+    final lowMemory = gpu.freeRamBytes < 4 * 1024 * 1024 * 1024;
     return downloadModel(
-      compact ? compactModel : strongModel,
+      lowMemory ? compactModel : compressedStrongModel,
       onProgress: onProgress,
     );
   }
