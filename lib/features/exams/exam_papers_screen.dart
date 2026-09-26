@@ -39,10 +39,9 @@ class ExamPapersScreen extends ConsumerWidget {
                         '${paper.year} • ${paper.branch} • ${paper.session}',
                       ),
                       trailing: const Icon(Icons.play_circle_outline),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => _ExamSessionScreen(paper: paper),
-                        ),
+                      onTap: () => context.push(
+                        AppRoutes.examSession,
+                        extra: paper,
                       ),
                     ),
                   );
@@ -53,9 +52,9 @@ class ExamPapersScreen extends ConsumerWidget {
   }
 }
 
-class _ExamSessionScreen extends ConsumerStatefulWidget {
+class ExamSessionScreen extends ConsumerStatefulWidget {
   final ExamPaper paper;
-  const _ExamSessionScreen({required this.paper});
+  const ExamSessionScreen({required this.paper});
   @override
   ConsumerState<_ExamSessionScreen> createState() => _ExamSessionScreenState();
 }
