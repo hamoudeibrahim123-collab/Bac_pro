@@ -50,6 +50,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
     _runStartedAt = DateTime.now();
     setState(() => _running = true);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) async {
+      if (!mounted || !_running) return;
       if (_seconds > 1) {
         setState(() => _seconds--);
         return;
