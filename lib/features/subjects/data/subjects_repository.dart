@@ -92,7 +92,52 @@ class SubjectsRepository {
 
   Future<void> deleteSubject(int id) async {
     await db.transaction(() async {
-      await (db.delete(db.lessons)..where((t) => t.subjectId.equals(id))).go();
+      final lessonRows = await (db.select(db.lessons)..where((t) => t.subjectId.equals(id))).get();
+      final lessonIds = lessonRows.map((x) => x.id).toSet();
+
+      final mistakeRows = await (db.select(db.mistakes)..where((t) => t.subjectId.equals(id))).get();
+      final mistakeIds = mistakeRows.map((x) => x.id).toSet();
+      if (mistakeIds.isNotEmpty) {
+        await (db.delete(db.reviews)..where((t) => t.mistakeId.isIn(mistakeIds))).go();
+      }
+
+      final flashcardRows = await (db.select(db.flashcards)..where((t) => t.subjectId.equals(id))).get();
+      final flashcardIds = flashcardRows.map((x) => x.id).toSet();
+      if (flashcardIds.isNotEmpty) {
+        await (db.delete(db.reviews)..where((t) => t.flashcardId.isIn(flashcardIds))).go();
+      }
+
+      await (db.delete(db.mistakes)..where((t) => t.subjectId.equals(id))).go();
+      await (db.delete(db.flashcards)..where((t) => t.subjectId.equals(id))).go();
+      await (db.delete(db.questions)..where((t) => t.subjectId.equals(id))).go();
+      await (db.delete(db.notes)..where((t) => t.subjectId.equals(id))).go();
+      await (db.delete(db.formulas)..where((t) => t.subjectId.equals(id))).go();
+      await (db.delete(db.tasks)..where((t) => t.subjectId.equals(id))).go();
+      await (db.delete(db.studySessions)..where((t) => t.subjectId.equals(id))).go();
+
+      final papers = await (db.select(db.examPapers)..where((t) => t.subjectId.equals(id))).get();
+      final paperIds = papers.map((x) => x.id).toSet();
+      if (paperIds.isNotEmpty) {
+        final examQuestions = await (db.select(db.examQuestions)..where((t) => t.paperId.isIn(paperIds))).get();
+        final examQuestionIds = examQuestions.map((x) => x.id).toSet();
+        if (examQuestionIds.isNotEmpty) {
+          await (db.delete(db.examAttemptAnswers)..where((t) => t.questionId.isIn(examQuestionIds))).go();
+          await (db.delete(db.examQuestions)..where((t) => t.id.isIn(examQuestionIds))).go();
+        }
+        await (db.delete(db.examAttempts)..where((t) => t.paperId.isIn(paperIds))).go();
+        await (db.delete(db.examPapers)..where((t) => t.id.isIn(paperIds))).go();
+      }
+
+      final docs = await (db.select(db.curriculumDocuments)..where((t) => t.subjectId.equals(id))).get();
+      final docIds = docs.map((x) => x.id).toSet();
+      if (docIds.isNotEmpty) {
+        await (db.delete(db.curriculumChunks)..where((t) => t.documentId.isIn(docIds))).go();
+        await (db.delete(db.curriculumDocuments)..where((t) => t.id.isIn(docIds))).go();
+      }
+
+      if (lessonIds.isNotEmpty) {
+        await (db.delete(db.lessons)..where((t) => t.id.isIn(lessonIds))).go();
+      }
       await (db.delete(db.subjects)..where((t) => t.id.equals(id))).go();
     });
   }
