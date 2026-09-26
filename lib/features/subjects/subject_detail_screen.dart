@@ -39,6 +39,11 @@ class SubjectDetailScreen extends ConsumerWidget {
             ),
             orElse: () => null,
           ),
+          IconButton(
+            tooltip: 'حذف المادة',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _deleteSubject(context, ref),
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -188,6 +193,31 @@ class SubjectDetailScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _deleteSubject(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف المادة وكل محتوياتها؟'),
+        content: const Text(
+          'سيتم حذف الدروس والأسئلة والبطاقات والأخطاء والمهام والجلسات والملفات المرتبطة بهذه المادة. هذا الإجراء لا يمكن التراجع عنه.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف نهائي'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await ref.read(subjectsUseCaseProvider).deleteSubject(subjectId);
+    if (context.mounted) Navigator.pop(context);
   }
 
   Future<void> _editSubject(
