@@ -6,7 +6,8 @@ import '../../database/database_repositories.dart';
 import 'flashcards_repository.dart';
 
 class FlashcardsScreen extends ConsumerStatefulWidget {
-  const FlashcardsScreen({super.key});
+  const FlashcardsScreen({super.key, this.initialSubjectId});
+  final int? initialSubjectId;
 
   @override
   ConsumerState<FlashcardsScreen> createState() => _FlashcardsScreenState();
@@ -14,6 +15,12 @@ class FlashcardsScreen extends ConsumerStatefulWidget {
 
 class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
   int? _subjectFilter;
+
+  @override
+  void initState() {
+    super.initState();
+    _subjectFilter = widget.initialSubjectId;
+  }
 
   Future<void> _editCard(
     BuildContext context,
