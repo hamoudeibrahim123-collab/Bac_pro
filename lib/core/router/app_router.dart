@@ -42,6 +42,7 @@ class AppRoutes {
   static const curriculum = '/dashboard/curriculum';
   static const ai = '/dashboard/ai';
   static const exams = '/dashboard/exams';
+  static const examSession = '/dashboard/exams/session';
   static const statistics = '/dashboard/statistics';
   static const gpa = '/dashboard/gpa';
   static const goals = '/dashboard/goals';
@@ -93,7 +94,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(path: 'mistakes', builder: (context, state) => const MistakesScreen()),
                   GoRoute(path: 'curriculum', builder: (context, state) => const CurriculumScreen()),
-                  GoRoute(path: 'exams', builder: (context, state) => const ExamPapersScreen()),
+                  GoRoute(
+                    path: 'exams',
+                    builder: (context, state) => const ExamPapersScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'session',
+                        builder: (context, state) {
+                          final paper = state.extra;
+                          if (paper is! ExamPaper) {
+                            return const ExamPapersScreen();
+                          }
+                          return ExamSessionScreen(paper: paper);
+                        },
+                      ),
+                    ],
+                  ),
                   GoRoute(path: 'statistics', builder: (context, state) => const StatisticsScreen()),
                   GoRoute(path: 'gpa', builder: (context, state) => const GPAScreen()),
                   GoRoute(path: 'goals', builder: (context, state) => const GoalsScreen()),
