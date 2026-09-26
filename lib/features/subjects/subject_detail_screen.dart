@@ -213,39 +213,25 @@ class SubjectDetailScreen extends ConsumerWidget {
                 else
                   ...items.map(
                     (lesson) => Card(
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          child: Text(lesson.mastery.toString() + '%'),
-                        ),
-                        title: Text(
-                          lesson.title,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        subtitle: Text(
-                          lesson.estimatedMinutes.toString() +
-                              ' دقيقة' +
-                              (lesson.description == null
-                                  ? ''
-                                  : ' • ' + lesson.description!),
-                        ),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (v) {
-                            if (v == 'edit') {
-                              _lessonDialog(context, ref, lesson: lesson);
-                            } else {
-                              _deleteLesson(context, ref, lesson);
-                            }
-                          },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Text('تعديل'),
-                            ),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text('حذف'),
-                            ),
-                          ],
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _lessonActions(context, ref, lesson),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            child: Text(lesson.mastery.toString() + '%'),
+                          ),
+                          title: Text(
+                            lesson.title,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(
+                            lesson.estimatedMinutes.toString() +
+                                ' دقيقة' +
+                                (lesson.description == null
+                                    ? ''
+                                    : ' • ' + lesson.description!),
+                          ),
+                          trailing: const Icon(Icons.chevron_left_rounded),
                         ),
                       ),
                     ),
@@ -253,6 +239,111 @@ class SubjectDetailScreen extends ConsumerWidget {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _lessonActions(
+    BuildContext context,
+    WidgetRef ref,
+    Lesson lesson,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Text(
+              lesson.title,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            if (lesson.description?.trim().isNotEmpty == true) ...[
+              const SizedBox(height: 8),
+              Text(lesson.description!),
+            ],
+            const SizedBox(height: 12),
+            LinearProgressIndicator(value: lesson.mastery / 100),
+            const SizedBox(height: 6),
+            Text(
+              'الإتقان ' +
+                  lesson.mastery.toString() +
+                  '% • المدة ' +
+                  lesson.estimatedMinutes.toString() +
+                  ' دقيقة',
+            ),
+            const SizedBox(height: 14),
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: const Text('ابدأ جلسة لهذا الدرس'),
+              subtitle: const Text('سيُحفظ وقت التركيز تحت المادة والدرس.'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(
+                  Uri(
+                    path: AppRoutes.pomodoro,
+                    queryParameters: {
+                      'subjectId': subjectId.toString(),
+                      'lessonId': lesson.id.toString(),
+                    },
+                  ).toString(),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.quiz_outlined),
+              title: const Text('تدريب على أسئلة الدرس'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(
+                  Uri(
+                    path: AppRoutes.questions,
+                    queryParameters: {
+                      'subjectId': subjectId.toString(),
+                      'lessonId': lesson.id.toString(),
+                    },
+                  ).toString(),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.task_alt_outlined),
+              title: const Text('أنشئ مهمة لهذا الدرس'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(
+                  Uri(
+                    path: AppRoutes.tasks,
+                    queryParameters: {
+                      'subjectId': subjectId.toString(),
+                      'lessonId': lesson.id.toString(),
+                    },
+                  ).toString(),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('تعديل الدرس'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _lessonDialog(context, ref, lesson: lesson);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('حذف الدرس'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _deleteLesson(context, ref, lesson);
+              },
+            ),
+          ],
         ),
       ),
     );
