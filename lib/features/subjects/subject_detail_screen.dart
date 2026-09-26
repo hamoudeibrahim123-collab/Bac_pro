@@ -169,9 +169,16 @@ class SubjectDetailScreen extends ConsumerWidget {
                               label: const Text('مهام المادة'),
                             ),
                             OutlinedButton.icon(
-                              onPressed: () => context.push(AppRoutes.ai),
+                              onPressed: () => context.push(
+                                Uri(
+                                  path: AppRoutes.ai,
+                                  queryParameters: {
+                                    'subjectId': subjectId.toString(),
+                                  },
+                                ).toString(),
+                              ),
                               icon: const Icon(Icons.auto_awesome_outlined),
-                              label: const Text('اسأل الذكاء'),
+                              label: const Text('اسأل الذكاء عن المادة'),
                             ),
                           ],
                         ),
