@@ -109,10 +109,18 @@ class SubjectsRepository {
 
       await (db.delete(db.mistakes)..where((t) => t.subjectId.equals(id))).go();
       await (db.delete(db.flashcards)..where((t) => t.subjectId.equals(id))).go();
-      await (db.update(db.examQuestions)..where((t) => t.sourceQuestionId.isNotNull() & t.sourceQuestionId.isIn(
-        (await (db.select(db.questions)..where((q) => q.subjectId.equals(id))).get()).map((q) => q.id).toSet(),
-      ))).write(const ExamQuestionsCompanion(sourceQuestionId: Value(null)));
-      await (db.delete(db.questions)..where((t) => t.subjectId.equals(id))).go();
+      final subjectQuestions = await (db.select(db.questions)
+            ..where((q) => q.subjectId.equals(id)))
+          .get();
+      final subjectQuestionIds = subjectQuestions.map((q) => q.id).toSet();
+      if (subjectQuestionIds.isNotEmpty) {
+        await (db.update(db.examQuestions)
+              ..where((t) => t.sourceQuestionId.isIn(subjectQuestionIds)))
+            .write(const ExamQuestionsCompanion(sourceQuestionId: Value(null)));
+        await (db.delete(db.questions)
+              ..where((t) => t.id.isIn(subjectQuestionIds)))
+            .go();
+      }
       await (db.delete(db.notes)..where((t) => t.subjectId.equals(id))).go();
       await (db.delete(db.formulas)..where((t) => t.subjectId.equals(id))).go();
       await (db.delete(db.tasks)..where((t) => t.subjectId.equals(id))).go();
