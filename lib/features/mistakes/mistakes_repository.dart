@@ -96,6 +96,25 @@ class MistakesActions {
     final now = DateTime.now();
     final key = 'exam:$paperId:${question.questionNumber}';
     await db.transaction(() async {
+      if (question.lessonId != null) {
+        final lesson = await (db.select(db.lessons)
+              ..where((t) => t.id.equals(question.lessonId!)))
+            .getSingleOrNull();
+        if (lesson != null) {
+          final lessonUpdate = AdaptiveMasteryEngine.update(
+            currentMastery: lesson.mastery,
+            correct: correct,
+            difficulty: question.difficulty,
+          );
+          await (db.update(db.lessons)..where((t) => t.id.equals(lesson.id))).write(
+            LessonsCompanion(
+              mastery: Value(lessonUpdate.mastery),
+              updatedAt: Value(now),
+            ),
+          );
+        }
+      }
+
       final existing = await (db.select(db.mistakes)
             ..where(
               (t) =>
