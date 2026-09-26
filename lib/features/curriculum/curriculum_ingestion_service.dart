@@ -82,7 +82,9 @@ class CurriculumIngestionService {
     try {
       documentId = await repository.insertDocument(
         CurriculumDocumentsCompanion.insert(
-          subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
+          subjectId: subjectId == null
+              ? const Value.absent()
+              : Value(subjectId),
           lessonId: lessonId == null ? const Value.absent() : Value(lessonId),
           title: _titleFromName(originalName),
           fileName: originalName,

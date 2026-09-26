@@ -9,6 +9,7 @@ import '../../core/security/secure_file_guard.dart';
 import '../../database/database_provider.dart';
 import '../../core/services/backup/backup_service.dart';
 import '../../core/services/notifications/local_notification_service.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 final reminderEnabledProvider = FutureProvider<bool>((ref) async {
@@ -223,7 +224,9 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.note_alt_outlined),
                   title: const Text('ملاحظاتي'),
-                  subtitle: const Text('حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.'),
+                  subtitle: const Text(
+                    'حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.',
+                  ),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => context.push(AppRoutes.notes),
                 ),
@@ -239,34 +242,39 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Card(
-            child: ref.watch(reminderEnabledProvider).when(
-              loading: () => const ListTile(
-                leading: Icon(Icons.notifications_active_outlined),
-                title: Text('تذكير الدراسة اليومي'),
-                subtitle: Text('جاري تحميل إعداد التذكير...'),
-              ),
-              error: (error, _) => ListTile(
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('تذكير الدراسة اليومي'),
-                subtitle: Text('تعذر تحميل الإعداد: ' + error.toString()),
-              ),
-              data: (enabled) => SwitchListTile(
-                  secondary: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('تذكير الدراسة اليومي'),
-                  subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
-                  value: enabled,
-                  onChanged: (value) async {
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.setBool('study_reminders_enabled', value);
-                    if (value) {
-                      await LocalNotificationService.instance.scheduleDailyStudyReminder();
-                    } else {
-                      await LocalNotificationService.instance.cancelDailyStudyReminder();
-                    }
-                    if (context.mounted) ref.invalidate(reminderEnabledProvider);
-                  },
-              ),
-            ),
+            child: ref
+                .watch(reminderEnabledProvider)
+                .when(
+                  loading: () => const ListTile(
+                    leading: Icon(Icons.notifications_active_outlined),
+                    title: Text('تذكير الدراسة اليومي'),
+                    subtitle: Text('جاري تحميل إعداد التذكير...'),
+                  ),
+                  error: (error, _) => ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('تذكير الدراسة اليومي'),
+                    subtitle: Text('تعذر تحميل الإعداد: ' + error.toString()),
+                  ),
+                  data: (enabled) => SwitchListTile(
+                    secondary: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('تذكير الدراسة اليومي'),
+                    subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
+                    value: enabled,
+                    onChanged: (value) async {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setBool('study_reminders_enabled', value);
+                      if (value) {
+                        await LocalNotificationService.instance
+                            .scheduleDailyStudyReminder();
+                      } else {
+                        await LocalNotificationService.instance
+                            .cancelDailyStudyReminder();
+                      }
+                      if (context.mounted)
+                        ref.invalidate(reminderEnabledProvider);
+                    },
+                  ),
+                ),
           ),
           const SizedBox(height: 12),
           const Card(

@@ -22,9 +22,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     context.push(
       Uri(
         path: AppRoutes.tasks,
-        queryParameters: <String, String>{
-          'date': date.toIso8601String(),
-        },
+        queryParameters: <String, String>{'date': date.toIso8601String()},
       ).toString(),
     );
   }

@@ -15,11 +15,7 @@ class NotesScreen extends ConsumerStatefulWidget {
 class _NotesScreenState extends ConsumerState<NotesScreen> {
   int? _subjectFilter;
 
-  Future<void> _edit(
-    BuildContext context,
-    WidgetRef ref, {
-    Note? note,
-  }) async {
+  Future<void> _edit(BuildContext context, WidgetRef ref, {Note? note}) async {
     final title = TextEditingController(text: note?.title ?? '');
     final content = TextEditingController(text: note?.content ?? '');
     final subjects = ref.read(subjectsProvider).value ?? const <Subject>[];
@@ -85,7 +81,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                     DropdownButtonFormField<int?>(
                       initialValue: lessonId,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'ربط بالدرس'),
+                      decoration: const InputDecoration(
+                        labelText: 'ربط بالدرس',
+                      ),
                       items: [
                         const DropdownMenuItem<int?>(
                           value: null,
@@ -98,8 +96,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                           ),
                         ),
                       ],
-                      onChanged: (value) =>
-                          setLocal(() => lessonId = value),
+                      onChanged: (value) => setLocal(() => lessonId = value),
                     ),
                   ],
                 ],
@@ -134,7 +131,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     if (ok != true || titleValue.isEmpty || contentValue.isEmpty) return;
 
     try {
-      await ref.read(notesRepositoryProvider).save(
+      await ref
+          .read(notesRepositoryProvider)
+          .save(
             id: note?.id,
             subjectId: subjectId,
             lessonId: lessonId,
@@ -258,9 +257,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
-                            (subjectName == null
-                                    ? ''
-                                    : subjectName + ' • ') +
+                            (subjectName == null ? '' : subjectName + ' • ') +
                                 note.content,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,

@@ -34,8 +34,9 @@ class TasksScreen extends ConsumerWidget {
     DateTime? initialDueDate,
   }) async {
     final titleController = TextEditingController(text: task?.title ?? '');
-    final descriptionController =
-        TextEditingController(text: task?.description ?? '');
+    final descriptionController = TextEditingController(
+      text: task?.description ?? '',
+    );
     final subjects =
         ref.read(db_repos.subjectsProvider).value ?? const <Subject>[];
     final lessons =
@@ -75,9 +76,7 @@ class TasksScreen extends ConsumerWidget {
                     controller: descriptionController,
                     maxLines: 2,
                     textDirection: TextDirection.rtl,
-                    decoration: const InputDecoration(
-                      labelText: 'وصف اختياري',
-                    ),
+                    decoration: const InputDecoration(labelText: 'وصف اختياري'),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int?>(
@@ -119,8 +118,7 @@ class TasksScreen extends ConsumerWidget {
                           ),
                         ),
                       ],
-                      onChanged: (value) =>
-                          setLocal(() => lessonId = value),
+                      onChanged: (value) => setLocal(() => lessonId = value),
                     ),
                   ],
                   const SizedBox(height: 10),
@@ -132,14 +130,14 @@ class TasksScreen extends ConsumerWidget {
                       DropdownMenuItem(value: 2, child: Text('متوسطة')),
                       DropdownMenuItem(value: 3, child: Text('منخفضة')),
                     ],
-                    onChanged: (value) =>
-                        setLocal(() => priority = value ?? 2),
+                    onChanged: (value) => setLocal(() => priority = value ?? 2),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int>(
                     initialValue: minutes,
-                    decoration:
-                        const InputDecoration(labelText: 'المدة التقديرية'),
+                    decoration: const InputDecoration(
+                      labelText: 'المدة التقديرية',
+                    ),
                     items: const [
                       DropdownMenuItem(value: 15, child: Text('15 دقيقة')),
                       DropdownMenuItem(value: 30, child: Text('30 دقيقة')),
@@ -148,8 +146,7 @@ class TasksScreen extends ConsumerWidget {
                       DropdownMenuItem(value: 90, child: Text('90 دقيقة')),
                       DropdownMenuItem(value: 120, child: Text('120 دقيقة')),
                     ],
-                    onChanged: (value) =>
-                        setLocal(() => minutes = value ?? 30),
+                    onChanged: (value) => setLocal(() => minutes = value ?? 30),
                   ),
                   const SizedBox(height: 6),
                   ListTile(
@@ -159,10 +156,10 @@ class TasksScreen extends ConsumerWidget {
                       dueDate == null
                           ? 'بدون موعد'
                           : dueDate!.day.toString() +
-                              '/' +
-                              dueDate!.month.toString() +
-                              '/' +
-                              dueDate!.year.toString(),
+                                '/' +
+                                dueDate!.month.toString() +
+                                '/' +
+                                dueDate!.year.toString(),
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.calendar_today_outlined),
@@ -170,8 +167,9 @@ class TasksScreen extends ConsumerWidget {
                         final picked = await showDatePicker(
                           context: context,
                           firstDate: DateTime(2020),
-                          lastDate:
-                              DateTime.now().add(const Duration(days: 3650)),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 3650),
+                          ),
                           initialDate: dueDate ?? DateTime.now(),
                         );
                         if (picked != null) {
@@ -239,7 +237,9 @@ class TasksScreen extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(task == null ? 'تمت إضافة المهمة.' : 'تم تحديث المهمة.'),
+            content: Text(
+              task == null ? 'تمت إضافة المهمة.' : 'تم تحديث المهمة.',
+            ),
           ),
         );
       }
@@ -281,9 +281,8 @@ class TasksScreen extends ConsumerWidget {
           children: [
             Text(
               task.title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             if (task.description?.isNotEmpty == true) ...[
               const SizedBox(height: 8),
@@ -306,7 +305,9 @@ class TasksScreen extends ConsumerWidget {
                     ? Icons.undo_rounded
                     : Icons.check_circle_outline,
               ),
-              title: Text(task.completed ? 'إعادة فتح المهمة' : 'تحديد كمكتملة'),
+              title: Text(
+                task.completed ? 'إعادة فتح المهمة' : 'تحديد كمكتملة',
+              ),
               subtitle: Text(
                 task.completed
                     ? 'إرجاعها إلى المهام النشطة.'
@@ -372,9 +373,9 @@ class TasksScreen extends ConsumerWidget {
           initialDueDate == null
               ? 'المهام'
               : 'مهام ' +
-                  initialDueDate!.day.toString() +
-                  '/' +
-                  initialDueDate!.month.toString(),
+                    initialDueDate!.day.toString() +
+                    '/' +
+                    initialDueDate!.month.toString(),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -406,8 +407,7 @@ class TasksScreen extends ConsumerWidget {
                 task.subjectId != initialSubjectId) {
               return false;
             }
-            if (initialLessonId != null &&
-                task.lessonId != initialLessonId) {
+            if (initialLessonId != null && task.lessonId != initialLessonId) {
               return false;
             }
             return true;
@@ -419,8 +419,8 @@ class TasksScreen extends ConsumerWidget {
                 initialDueDate != null
                     ? 'لا توجد مهام في اليوم المحدد.'
                     : initialSubjectId != null
-                        ? 'لا توجد مهام للمادة المحددة.'
-                        : 'لا توجد مهام.',
+                    ? 'لا توجد مهام للمادة المحددة.'
+                    : 'لا توجد مهام.',
               ),
             );
           }

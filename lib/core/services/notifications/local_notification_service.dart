@@ -6,7 +6,8 @@ import 'package:timezone/timezone.dart' as tz;
 class LocalNotificationService {
   LocalNotificationService._();
   static final instance = LocalNotificationService._();
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   static const _channelId = 'bac_pro_study_reminders';
   static const _dailyId = 7001;
 
@@ -17,13 +18,27 @@ class LocalNotificationService {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const settings = InitializationSettings(android: android);
     await _plugin.initialize(settings: settings);
-    await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.requestNotificationsPermission();
   }
 
-  Future<void> scheduleDailyStudyReminder({int hour = 19, int minute = 0}) async {
+  Future<void> scheduleDailyStudyReminder({
+    int hour = 19,
+    int minute = 0,
+  }) async {
     await _plugin.cancel(id: _dailyId);
     final now = tz.TZDateTime.now(tz.local);
-    var next = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    var next = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
     if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
     await _plugin.zonedSchedule(
       id: _dailyId,

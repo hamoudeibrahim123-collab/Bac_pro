@@ -97,21 +97,34 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                     FilledButton.tonalIcon(
                       onPressed: () async {
                         final remaining = target - minutes;
-                        final tasks = ref.read(tasksProvider).value ?? const <Task>[];
-                        final exists = tasks.any((task) => !task.completed && task.title == 'إكمال هدف الدراسة اليومي');
+                        final tasks =
+                            ref.read(tasksProvider).value ?? const <Task>[];
+                        final exists = tasks.any(
+                          (task) =>
+                              !task.completed &&
+                              task.title == 'إكمال هدف الدراسة اليومي',
+                        );
                         if (!exists) {
-                          await ref.read(tasksUseCaseProvider).addTask(
-                            title: 'إكمال هدف الدراسة اليومي',
-                            description: 'مهمة أنشأها الهدف اليومي لربط الهدف بالتنفيذ.',
-                            dueDate: DateTime.now(),
-                            priority: 1,
-                            estimatedMinutes: remaining.clamp(5, 600).toInt(),
-                          );
+                          await ref
+                              .read(tasksUseCaseProvider)
+                              .addTask(
+                                title: 'إكمال هدف الدراسة اليومي',
+                                description: 'مهمة أنشأها الهدف اليومي لربط الهدف بالتنفيذ.',
+                                dueDate: DateTime.now(),
+                                priority: 1,
+                                estimatedMinutes: remaining
+                                    .clamp(5, 600)
+                                    .toInt(),
+                              );
                         }
                         if (context.mounted) context.go(AppRoutes.tasks);
                       },
                       icon: const Icon(Icons.playlist_add_check),
-                      label: Text('حوّل المتبقي إلى مهمة (' + (target - minutes).toString() + ' د)'),
+                      label: Text(
+                        'حوّل المتبقي إلى مهمة (' +
+                            (target - minutes).toString() +
+                            ' د)',
+                      ),
                     ),
                   ],
                 ],

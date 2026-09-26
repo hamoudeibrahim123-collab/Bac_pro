@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 class WebSearchResult {
@@ -25,10 +26,7 @@ class WebSearchResult {
 }
 
 class WebSearchResponse {
-  const WebSearchResponse({
-    required this.results,
-    required this.configured,
-  });
+  const WebSearchResponse({required this.results, required this.configured});
 
   final List<WebSearchResult> results;
   final bool configured;
@@ -45,12 +43,15 @@ class WebSearchService {
     if (base.isEmpty) {
       return const WebSearchResponse(results: [], configured: false);
     }
-    final uri = Uri.parse('$base/v1/web/search').replace(
-      queryParameters: {'q': query.trim(), 'count': '$count'},
-    );
-    final response = await _client.get(uri).timeout(const Duration(seconds: 12));
+    final uri = Uri.parse('$base/v1/web/search')
+        .replace(queryParameters: {'q': query.trim(), 'count': '$count'});
+    final response = await _client
+        .get(uri)
+        .timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) {
-      throw Exception('تعذر الوصول إلى البحث الموثوق (${response.statusCode}).');
+      throw Exception(
+        'تعذر الوصول إلى البحث الموثوق (${response.statusCode}).',
+      );
     }
     final json = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
     final rows = json['results'] is List ? json['results'] as List : const [];
@@ -58,7 +59,10 @@ class WebSearchService {
       results: rows
           .whereType<Map>()
           .map((e) => WebSearchResult.fromJson(Map<String, dynamic>.from(e)))
-          .where((e) => e.title.isNotEmpty && e.url.isNotEmpty && e.snippet.isNotEmpty)
+          .where(
+            (e) =>
+                e.title.isNotEmpty && e.url.isNotEmpty && e.snippet.isNotEmpty,
+          )
           .toList(),
       configured: json['configured'] == true,
     );

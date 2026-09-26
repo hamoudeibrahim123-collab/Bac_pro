@@ -66,7 +66,6 @@ class DailyStudyPlan {
   bool get fitsBudget => totalMinutes <= availableMinutes;
 }
 
-
 class MasteryUpdate {
   final int mastery;
   final int confidence;
@@ -91,16 +90,12 @@ class AdaptiveMasteryEngine {
     final mastery = currentMastery.clamp(0, 100);
     final level = difficulty.clamp(1, 5);
     final speedPenalty = responseTimeSeconds > 90 ? 4 : 0;
-    final delta = correct
-        ? (4 + level * 2 - speedPenalty)
-        : -(7 + level * 2);
+    final delta = correct ? (4 + level * 2 - speedPenalty) : -(7 + level * 2);
     final next = (mastery + delta).clamp(0, 100);
     final confidence = correct
         ? (60 + next ~/ 3).clamp(0, 100)
         : (35 + next ~/ 4).clamp(0, 100);
-    final days = correct
-        ? math.max(1, (next / (level + 1)).round())
-        : 1;
+    final days = correct ? math.max(1, (next / (level + 1)).round()) : 1;
     return MasteryUpdate(
       mastery: next,
       confidence: confidence,
@@ -137,11 +132,20 @@ class StudyIntelligenceService {
   }
 
   static int aggregateStudyMinutes(List<StudySessionAggregate> sessions) =>
-      sessions.where((s) => s.isFocusSession).fold<int>(0, (total, s) => total + math.max(0, s.durationMinutes));
+      sessions
+          .where((s) => s.isFocusSession)
+          .fold<int>(0, (total, s) => total + math.max(0, s.durationMinutes));
 
-  static int currentStreak(List<StudySessionAggregate> sessions, {DateTime? now}) {
-    final days = sessions.where((s) => s.isFocusSession && s.durationMinutes > 0)
-        .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day)).toSet();
+  static int currentStreak(
+    List<StudySessionAggregate> sessions, {
+    DateTime? now,
+  }) {
+    final days = sessions
+        .where((s) => s.isFocusSession && s.durationMinutes > 0)
+        .map(
+          (s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day),
+        )
+        .toSet();
     var cursor = now ?? DateTime.now();
     cursor = DateTime(cursor.year, cursor.month, cursor.day);
     if (!days.contains(cursor)) {
@@ -180,11 +184,27 @@ class WeakSubjectDetector {
     weak.sort((a, b) {
       final aGap = math.max(0, a.targetMastery - a.mastery);
       final bGap = math.max(0, b.targetMastery - b.mastery);
-      final aScore = aGap * 3 + a.recentErrors * 4 + a.dueReviews * 2 + (a.studyMinutes == 0 ? 15 : 0);
-      final bScore = bGap * 3 + b.recentErrors * 4 + b.dueReviews * 2 + (b.studyMinutes == 0 ? 15 : 0);
+      final aScore =
+          aGap * 3 +
+          a.recentErrors * 4 +
+          a.dueReviews * 2 +
+          (a.studyMinutes == 0 ? 15 : 0);
+      final bScore =
+          bGap * 3 +
+          b.recentErrors * 4 +
+          b.dueReviews * 2 +
+          (b.studyMinutes == 0 ? 15 : 0);
       return bScore.compareTo(aScore);
     });
-    return weak.where((s) => s.mastery < s.targetMastery || s.recentErrors > 0 || s.dueReviews > 0 || s.studyMinutes == 0).toList();
+    return weak
+        .where(
+          (s) =>
+              s.mastery < s.targetMastery ||
+              s.recentErrors > 0 ||
+              s.dueReviews > 0 ||
+              s.studyMinutes == 0,
+        )
+        .toList();
   }
 }
 
@@ -201,27 +221,34 @@ class StudyRecommendationService {
     for (final signal in WeakSubjectDetector.detect(signals)) {
       if (remaining <= 0) break;
       final gap = math.max(0, signal.targetMastery - signal.mastery);
-      final desired = 20 + gap ~/ 3 + signal.recentErrors * 3 + signal.dueReviews * 2;
+      final desired =
+          20 + gap ~/ 3 + signal.recentErrors * 3 + signal.dueReviews * 2;
       final minutes = math.min(remaining, math.min(90, math.max(15, desired)));
       final action = signal.dueReviews > 0
           ? 'مراجعة متباعدة'
           : signal.recentErrors > 0
-              ? 'إعادة حل الأخطاء'
-              : 'تعلم ثم تدريب';
+          ? 'إعادة حل الأخطاء'
+          : 'تعلم ثم تدريب';
       final reasons = <String>[
         if (gap > 0) 'فجوة إتقان ' + gap.toString() + ' نقطة',
-        if (signal.recentErrors > 0) signal.recentErrors.toString() + ' أخطاء حديثة',
-        if (signal.dueReviews > 0) signal.dueReviews.toString() + ' مراجعات مستحقة',
+        if (signal.recentErrors > 0)
+          signal.recentErrors.toString() + ' أخطاء حديثة',
+        if (signal.dueReviews > 0)
+          signal.dueReviews.toString() + ' مراجعات مستحقة',
         if (signal.studyMinutes == 0) 'لا توجد دراسة مسجلة مؤخراً',
       ];
-      result.add(StudyRecommendation(
-        subjectId: signal.subjectId,
-        title: 'مراجعة ' + signal.subjectName,
-        reason: reasons.isEmpty ? 'المادة تحتاج تعزيزاً إضافياً.' : reasons.join(' • '),
-        recommendedMinutes: minutes,
-        priority: _priority(gap, signal.recentErrors, signal.dueReviews),
-        action: action,
-      ));
+      result.add(
+        StudyRecommendation(
+          subjectId: signal.subjectId,
+          title: 'مراجعة ' + signal.subjectName,
+          reason: reasons.isEmpty
+              ? 'المادة تحتاج تعزيزاً إضافياً.'
+              : reasons.join(' • '),
+          recommendedMinutes: minutes,
+          priority: _priority(gap, signal.recentErrors, signal.dueReviews),
+          action: action,
+        ),
+      );
       remaining -= minutes;
     }
     return result;
@@ -231,10 +258,16 @@ class StudyRecommendationService {
     List<SubjectSignal> signals, {
     int availableMinutes = 60,
   }) {
-    final items = buildRecommendations(signals, availableMinutes: availableMinutes);
+    final items = buildRecommendations(
+      signals,
+      availableMinutes: availableMinutes,
+    );
     return DailyStudyPlan(
       items: items,
-      totalMinutes: items.fold(0, (total, item) => total + item.recommendedMinutes),
+      totalMinutes: items.fold(
+        0,
+        (total, item) => total + item.recommendedMinutes,
+      ),
       availableMinutes: math.max(0, availableMinutes),
     );
   }

@@ -22,12 +22,9 @@ class _FormulasScreenState extends ConsumerState<FormulasScreen> {
   }) async {
     final name = TextEditingController(text: formula?.name ?? '');
     final expression = TextEditingController(text: formula?.expression ?? '');
-    final description =
-        TextEditingController(text: formula?.description ?? '');
-    final subjects =
-        ref.read(subjectsProvider).value ?? const <Subject>[];
-    final lessons =
-        ref.read(lessonsProvider).value ?? const <Lesson>[];
+    final description = TextEditingController(text: formula?.description ?? '');
+    final subjects = ref.read(subjectsProvider).value ?? const <Subject>[];
+    final lessons = ref.read(lessonsProvider).value ?? const <Lesson>[];
     var subjectId = formula?.subjectId;
     var lessonId = formula?.lessonId;
 
@@ -114,8 +111,7 @@ class _FormulasScreenState extends ConsumerState<FormulasScreen> {
                           ),
                         ),
                       ],
-                      onChanged: (value) =>
-                          setLocal(() => lessonId = value),
+                      onChanged: (value) => setLocal(() => lessonId = value),
                     ),
                   ],
                 ],
@@ -152,14 +148,15 @@ class _FormulasScreenState extends ConsumerState<FormulasScreen> {
     if (ok != true || nameValue.isEmpty || expressionValue.isEmpty) return;
 
     try {
-      await ref.read(formulasRepositoryProvider).save(
+      await ref
+          .read(formulasRepositoryProvider)
+          .save(
             id: formula?.id,
             subjectId: subjectId,
             lessonId: lessonId,
             name: nameValue,
             expression: expressionValue,
-            description:
-                descriptionValue.isEmpty ? null : descriptionValue,
+            description: descriptionValue.isEmpty ? null : descriptionValue,
           );
     } catch (error) {
       if (context.mounted) {
@@ -200,8 +197,7 @@ class _FormulasScreenState extends ConsumerState<FormulasScreen> {
   @override
   Widget build(BuildContext context) {
     final formulas = ref.watch(formulasProvider);
-    final subjects =
-        ref.watch(subjectsProvider).value ?? const <Subject>[];
+    final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
 
     return Scaffold(
       appBar: AppBar(title: const Text('القوانين والصيغ')),
@@ -262,8 +258,7 @@ class _FormulasScreenState extends ConsumerState<FormulasScreen> {
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 8),
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final formula = filtered[index];
                       String? subjectName;
@@ -281,14 +276,10 @@ class _FormulasScreenState extends ConsumerState<FormulasScreen> {
                           ),
                           title: Text(
                             formula.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
-                            (subjectName == null
-                                    ? ''
-                                    : subjectName + ' • ') +
+                            (subjectName == null ? '' : subjectName + ' • ') +
                                 formula.expression +
                                 (formula.description == null
                                     ? ''
@@ -296,12 +287,10 @@ class _FormulasScreenState extends ConsumerState<FormulasScreen> {
                             maxLines: 4,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          onTap: () =>
-                              _edit(context, ref, formula: formula),
+                          onTap: () => _edit(context, ref, formula: formula),
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline),
-                            onPressed: () =>
-                                _delete(context, ref, formula),
+                            onPressed: () => _delete(context, ref, formula),
                           ),
                         ),
                       );

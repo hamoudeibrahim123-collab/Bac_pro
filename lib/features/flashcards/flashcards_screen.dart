@@ -114,8 +114,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                           ),
                         ),
                       ],
-                      onChanged: (value) =>
-                          setLocal(() => lessonId = value),
+                      onChanged: (value) => setLocal(() => lessonId = value),
                     ),
                   ],
                   const SizedBox(height: 10),
@@ -149,8 +148,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
               ),
               FilledButton(
                 onPressed: () {
-                  if (front.text.trim().isEmpty ||
-                      back.text.trim().isEmpty) {
+                  if (front.text.trim().isEmpty || back.text.trim().isEmpty) {
                     return;
                   }
                   Navigator.pop(dialogContext, true);
@@ -387,18 +385,14 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                                 const SizedBox(height: 8),
                                 Text(
                                   card.front,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleLarge
+                                  style: Theme.of(context).textTheme.titleLarge
                                       ?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                                 if (shown) ...[
                                   const Divider(height: 24),
                                   Text(
                                     card.back,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge
+                                    style: Theme.of(context).textTheme.bodyLarge
                                         ?.copyWith(height: 1.65),
                                   ),
                                   const SizedBox(height: 12),

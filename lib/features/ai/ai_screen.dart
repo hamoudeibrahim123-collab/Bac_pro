@@ -134,8 +134,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       }
     } catch (error) {
       if (mounted) {
-        setState(() =>
-            _output = 'فشل تجهيز النموذج المتوازن: ' + error.toString());
+        setState(
+          () => _output = 'فشل تجهيز النموذج المتوازن: ' + error.toString(),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -163,7 +164,10 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       );
       if (mounted) setState(() => _status = 'تم تجهيز النموذج الخفيف.');
     } catch (error) {
-      if (mounted) setState(() => _output = 'فشل تجهيز النموذج الخفيف: ' + error.toString());
+      if (mounted)
+        setState(
+          () => _output = 'فشل تجهيز النموذج الخفيف: ' + error.toString(),
+        );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -248,8 +252,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
       if (hits.isEmpty) {
         setState(() {
-          _output =
-              'لا توجد مقتطفات مطابقة في المنهاج المحلي. انتقل إلى «المعلّم الذكي» للبحث في المصادر الموثوقة على الويب عند توفر الخادم.';
+          _output = 'لا توجد مقتطفات مطابقة في المنهاج المحلي. انتقل إلى «المعلّم الذكي» للبحث في المصادر الموثوقة على الويب عند توفر الخادم.';
         });
         return;
       }
@@ -261,10 +264,11 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             question,
             context,
             onToken: (token) {
-              if (mounted) setState(() {
-            _output += token;
-            _status = 'يكتب الآن...';
-          });
+              if (mounted)
+                setState(() {
+                  _output += token;
+                  _status = 'يكتب الآن...';
+                });
             },
           );
 
@@ -290,7 +294,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     Future<String> Function(
       String input, {
       void Function(String token)? onToken,
-    }) action,
+    })
+    action,
   ) async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
@@ -314,7 +319,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       setState(() => _output = result);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _output = 'تعذر تشغيل الذكاء الاصطناعي: ' + error.toString());
+      setState(
+        () => _output = 'تعذر تشغيل الذكاء الاصطناعي: ' + error.toString(),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -335,7 +342,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _status = 'تعذر إيقاف التوليد: ' + error.toString());
+      if (mounted)
+        setState(() => _status = 'تعذر إيقاف التوليد: ' + error.toString());
     }
   }
 
@@ -379,7 +387,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             : 'تم حفظ ' + saved.toString() + ' أسئلة حقيقية في بنك الأسئلة.';
       });
     } catch (error) {
-      if (mounted) setState(() => _output = 'لم يتم حفظ أي سؤال: ' + error.toString());
+      if (mounted)
+        setState(() => _output = 'لم يتم حفظ أي سؤال: ' + error.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -428,7 +437,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             : 'تم حفظ ' + saved.toString() + ' بطاقات مراجعة حقيقية.';
       });
     } catch (error) {
-      if (mounted) setState(() => _output = 'لم يتم حفظ أي بطاقة: ' + error.toString());
+      if (mounted)
+        setState(() => _output = 'لم يتم حفظ أي بطاقة: ' + error.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -443,7 +453,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   Widget build(BuildContext context) {
     final llm = ref.watch(localLLMServiceProvider);
     final engine = ref.watch(localAIEngineProvider);
-    final subjects = ref.watch(subjects_ui.subjectsProvider).value ?? const <Subject>[];
+    final subjects =
+        ref.watch(subjects_ui.subjectsProvider).value ?? const <Subject>[];
     final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
     final filteredLessons = _subjectId == null
         ? const <Lesson>[]
@@ -487,9 +498,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                       Expanded(
                         child: Text(
                           'ذكاء محلي حقيقي',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
+                          style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -598,10 +607,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 child: Text('كل المواد'),
               ),
               ...subjects.map(
-                (s) => DropdownMenuItem<int?>(
-                  value: s.id,
-                  child: Text(s.name),
-                ),
+                (s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name)),
               ),
             ],
             onChanged: _busy
@@ -673,8 +679,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               _PromptChip(
                 label: 'اختبرني',
                 icon: Icons.quiz_outlined,
-                onTap: () => _input.text =
-                    'اختبرني بهذا المحتوى بثلاثة أسئلة متدرجة، ثم صحح لي إجاباتي.',
+                onTap: () => _input.text = 'اختبرني بهذا المحتوى بثلاثة أسئلة متدرجة، ثم صحح لي إجاباتي.',
                 enabled: !_busy,
               ),
             ],
@@ -718,9 +723,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(engine.explainMistake),
+                  onPressed: _busy ? null : () => _run(engine.explainMistake),
                   icon: const Icon(Icons.error_outline),
                   label: const Text('شرح خطأ'),
                 ),
@@ -739,9 +742,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 child: SelectableText(
                   _output,
                   textDirection: TextDirection.rtl,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    height: 1.7,
-                  ),
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(height: 1.7),
                 ),
               ),
             ),
@@ -756,9 +758,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   children: [
                     Text(
                       'مصادر الإجابة',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
+                      style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),

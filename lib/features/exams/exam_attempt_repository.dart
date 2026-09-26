@@ -26,31 +26,32 @@ class ExamAttemptRepository {
     }
     return db.transaction(() async {
       final query = db.select(db.examAttempts)
-        ..where((t) =>
-            t.finishedAt.isNull() &
-            (paperId == null
-                ? t.paperId.isNull()
-                : t.paperId.equals(paperId)))
+        ..where(
+          (t) =>
+              t.finishedAt.isNull() &
+              (paperId == null
+                  ? t.paperId.isNull()
+                  : t.paperId.equals(paperId)),
+        )
         ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
         ..limit(1);
       final existing = await query.getSingleOrNull();
       if (existing != null) return existing.id;
 
-      return db.into(db.examAttempts).insert(
-        ExamAttemptsCompanion.insert(
-          paperId: Value(paperId),
-          title: title,
-          totalQuestions: totalQuestions,
-          startedAt: DateTime.now(),
-        ),
-      );
+      return db
+          .into(db.examAttempts)
+          .insert(
+            ExamAttemptsCompanion.insert(
+              paperId: Value(paperId),
+              title: title,
+              totalQuestions: totalQuestions,
+              startedAt: DateTime.now(),
+            ),
+          );
     });
   }
 
-  Future<int> finish(
-    int id, {
-    required int durationSeconds,
-  }) async {
+  Future<int> finish(int id, {required int durationSeconds}) async {
     return db.transaction(() async {
       final existing = await (db.select(
         db.examAttempts,
@@ -106,17 +107,21 @@ class ExamAttemptRepository {
         return false;
       }
 
-      final existing = await (db.select(
-        db.examAttemptAnswers,
-      )..where(
-        (t) => t.attemptId.equals(attemptId) & t.questionId.equals(questionId),
-      )).getSingleOrNull();
+      final existing =
+          await (db.select(db.examAttemptAnswers)..where(
+                (t) =>
+                    t.attemptId.equals(attemptId) &
+                    t.questionId.equals(questionId),
+              ))
+              .getSingleOrNull();
 
       if (existing != null) {
         return false;
       }
 
-      await db.into(db.examAttemptAnswers).insert(
+      await db
+          .into(db.examAttemptAnswers)
+          .insert(
             ExamAttemptAnswersCompanion.insert(
               attemptId: attemptId,
               questionId: questionId,
@@ -140,29 +145,28 @@ class ExamAttemptRepository {
   }
 
   Future<ExamAttempt?> findActiveSmart() async {
-    final query = db.select(db.examAttempts).join([
-      innerJoin(
-        db.examPapers,
-        db.examPapers.id.equalsExp(db.examAttempts.paperId),
-      ),
-    ])
-      ..where(
-        db.examAttempts.finishedAt.isNull() &
-            db.examPapers.examType.equals('smart'),
-      )
-      ..orderBy([OrderingTerm.desc(db.examAttempts.startedAt)])
-      ..limit(1);
+    final query =
+        db.select(db.examAttempts).join([
+            innerJoin(
+              db.examPapers,
+              db.examPapers.id.equalsExp(db.examAttempts.paperId),
+            ),
+          ])
+          ..where(
+            db.examAttempts.finishedAt.isNull() &
+                db.examPapers.examType.equals('smart'),
+          )
+          ..orderBy([OrderingTerm.desc(db.examAttempts.startedAt)])
+          ..limit(1);
     final row = await query.getSingleOrNull();
     return row?.readTable(db.examAttempts);
   }
 
-  Stream<List<ExamAttempt>> watchAll() =>
-      (db.select(db.examAttempts)
-            ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
-          .watch();
+  Stream<List<ExamAttempt>> watchAll() => (db.select(
+    db.examAttempts,
+  )..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
 
-  Stream<List<ExamAttemptAnswer>> watchAnswers(int attemptId) =>
-      (db.select(db.examAttemptAnswers)
-            ..where((t) => t.attemptId.equals(attemptId)))
-          .watch();
+  Stream<List<ExamAttemptAnswer>> watchAnswers(int attemptId) => (db.select(
+    db.examAttemptAnswers,
+  )..where((t) => t.attemptId.equals(attemptId))).watch();
 }

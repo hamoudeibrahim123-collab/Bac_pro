@@ -49,18 +49,21 @@ class TasksRepository {
     required int priority,
     required int estimatedMinutes,
   }) async {
-    final changed = await (db.update(db.tasks)..where((t) => t.id.equals(id))).write(
-      TasksCompanion(
-        title: Value(title.trim()),
-        description: Value(description?.trim().isEmpty == true ? null : description?.trim()),
-        subjectId: Value(subjectId),
-        lessonId: Value(lessonId),
-        dueDate: Value(dueDate),
-        priority: Value(priority.clamp(1, 3)),
-        estimatedMinutes: Value(estimatedMinutes.clamp(5, 600)),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final changed = await (db.update(db.tasks)..where((t) => t.id.equals(id)))
+        .write(
+          TasksCompanion(
+            title: Value(title.trim()),
+            description: Value(
+              description?.trim().isEmpty == true ? null : description?.trim(),
+            ),
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            dueDate: Value(dueDate),
+            priority: Value(priority.clamp(1, 3)),
+            estimatedMinutes: Value(estimatedMinutes.clamp(5, 600)),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
     if (changed == 0) throw StateError('المهمة غير موجودة.');
   }
 

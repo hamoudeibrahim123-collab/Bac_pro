@@ -167,7 +167,8 @@ class ExamPapers extends Table {
 class ExamQuestions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get paperId => integer().references(ExamPapers, #id)();
-  IntColumn get sourceQuestionId => integer().nullable().references(Questions, #id)();
+  IntColumn get sourceQuestionId =>
+      integer().nullable().references(Questions, #id)();
   IntColumn get questionNumber => integer()();
   TextColumn get content => text().named('text')();
   TextColumn get answer => text().nullable()();

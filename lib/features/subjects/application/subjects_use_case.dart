@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../data/subjects_repository.dart';
 import '../../../database/database_provider.dart';
 
@@ -16,27 +17,25 @@ class SubjectsUseCase {
     String? icon,
     int coefficient = 1,
     int targetMastery = 80,
-  }) =>
-      repository.addSubject(
-        name: name,
-        colorHex: colorHex,
-        icon: icon,
-        coefficient: coefficient,
-        targetMastery: targetMastery,
-      );
+  }) => repository.addSubject(
+    name: name,
+    colorHex: colorHex,
+    icon: icon,
+    coefficient: coefficient,
+    targetMastery: targetMastery,
+  );
 
   Future<void> updateSubject({
     required int id,
     required String name,
     required int coefficient,
     required int targetMastery,
-  }) =>
-      repository.updateSubject(
-        id: id,
-        name: name,
-        coefficient: coefficient,
-        targetMastery: targetMastery,
-      );
+  }) => repository.updateSubject(
+    id: id,
+    name: name,
+    coefficient: coefficient,
+    targetMastery: targetMastery,
+  );
 
   Future<int> addLesson({
     required int subjectId,
@@ -44,14 +43,13 @@ class SubjectsUseCase {
     String? description,
     int estimatedMinutes = 30,
     int mastery = 0,
-  }) =>
-      repository.addLesson(
-        subjectId: subjectId,
-        title: title,
-        description: description,
-        estimatedMinutes: estimatedMinutes,
-        mastery: mastery,
-      );
+  }) => repository.addLesson(
+    subjectId: subjectId,
+    title: title,
+    description: description,
+    estimatedMinutes: estimatedMinutes,
+    mastery: mastery,
+  );
 
   Future<void> updateLesson({
     required int id,
@@ -59,14 +57,13 @@ class SubjectsUseCase {
     String? description,
     required int estimatedMinutes,
     required int mastery,
-  }) =>
-      repository.updateLesson(
-        id: id,
-        title: title,
-        description: description,
-        estimatedMinutes: estimatedMinutes,
-        mastery: mastery,
-      );
+  }) => repository.updateLesson(
+    id: id,
+    title: title,
+    description: description,
+    estimatedMinutes: estimatedMinutes,
+    mastery: mastery,
+  );
 
   Future<void> deleteLesson(int id) => repository.deleteLesson(id);
   Future<void> deleteSubject(int id) => repository.deleteSubject(id);

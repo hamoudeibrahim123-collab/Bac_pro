@@ -34,19 +34,24 @@ final tasksProvider = StreamProvider<List<Task>>((ref) {
 
 final examAttemptsProvider = StreamProvider<List<ExamAttempt>>((ref) {
   final db = ref.watch(databaseProvider);
-  return (db.select(db.examAttempts)..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
+  return (db.select(
+    db.examAttempts,
+  )..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
 });
 
 final completedExamAccuracyProvider = Provider<double?>((ref) {
-  final attempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+  final attempts =
+      ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
   final completed = attempts.where((attempt) => attempt.finishedAt != null);
   final answered = completed.fold<int>(
     0,
-    (sum, attempt) => sum + attempt.answeredQuestions.clamp(0, attempt.totalQuestions),
+    (sum, attempt) =>
+        sum + attempt.answeredQuestions.clamp(0, attempt.totalQuestions),
   );
   final correct = completed.fold<int>(
     0,
-    (sum, attempt) => sum + attempt.correctQuestions.clamp(0, attempt.answeredQuestions),
+    (sum, attempt) =>
+        sum + attempt.correctQuestions.clamp(0, attempt.answeredQuestions),
   );
   if (answered == 0) return null;
   return (correct / answered).clamp(0, 1);
@@ -54,12 +59,16 @@ final completedExamAccuracyProvider = Provider<double?>((ref) {
 
 final examPapersDataProvider = StreamProvider<List<ExamPaper>>((ref) {
   final db = ref.watch(databaseProvider);
-  return (db.select(db.examPapers)..orderBy([(t) => OrderingTerm.desc(t.year)])).watch();
+  return (db.select(
+    db.examPapers,
+  )..orderBy([(t) => OrderingTerm.desc(t.year)])).watch();
 });
 
 final reviewsProvider = StreamProvider<List<Review>>((ref) {
   final db = ref.watch(databaseProvider);
-  return (db.select(db.reviews)..orderBy([(t) => OrderingTerm.desc(t.scheduledAt)])).watch();
+  return (db.select(
+    db.reviews,
+  )..orderBy([(t) => OrderingTerm.desc(t.scheduledAt)])).watch();
 });
 
 final studySessionsProvider = StreamProvider<List<StudySession>>((ref) {
@@ -315,7 +324,9 @@ final studyStreakProvider = Provider<int>((ref) {
       ref.watch(studySessionsProvider).value ?? const <StudySession>[];
   final days = sessions
       .where((s) => s.isFocusSession && s.durationMinutes > 0)
-      .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day))
+      .map(
+        (s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day),
+      )
       .toSet();
   var cursor = DateTime.now();
   cursor = DateTime(cursor.year, cursor.month, cursor.day);
@@ -334,12 +345,16 @@ final studyStreakProvider = Provider<int>((ref) {
 final longestStudyStreakProvider = Provider<int>((ref) {
   final sessions =
       ref.watch(studySessionsProvider).value ?? const <StudySession>[];
-  final days = sessions
-      .where((s) => s.isFocusSession && s.durationMinutes > 0)
-      .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day))
-      .toSet()
-      .toList()
-    ..sort();
+  final days =
+      sessions
+          .where((s) => s.isFocusSession && s.durationMinutes > 0)
+          .map(
+            (s) =>
+                DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day),
+          )
+          .toSet()
+          .toList()
+        ..sort();
   if (days.isEmpty) return 0;
 
   var longest = 1;
@@ -405,8 +420,9 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
   final now = DateTime.now();
 
   return subjects.map((subject) {
-    final subjectLessons =
-        lessons.where((l) => l.subjectId == subject.id).toList();
+    final subjectLessons = lessons
+        .where((l) => l.subjectId == subject.id)
+        .toList();
     final mastery = subjectLessons.isEmpty
         ? 0
         : (subjectLessons.fold<int>(0, (sum, lesson) => sum + lesson.mastery) /
@@ -418,17 +434,19 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
         .fold<int>(0, (sum, s) => sum + s.durationMinutes);
     final subjectMistakes = mistakes.where((m) => m.subjectId == subject.id);
     final recentCutoff = now.subtract(const Duration(days: 14));
-    final dueReviews = reviews.where(
-      (review) =>
-          review.completedAt == null &&
-          !review.scheduledAt.isAfter(now) &&
-          review.mistakeId != null &&
-          mistakes.any(
-            (mistake) =>
-                mistake.id == review.mistakeId &&
-                mistake.subjectId == subject.id,
-          ),
-    ).length;
+    final dueReviews = reviews
+        .where(
+          (review) =>
+              review.completedAt == null &&
+              !review.scheduledAt.isAfter(now) &&
+              review.mistakeId != null &&
+              mistakes.any(
+                (mistake) =>
+                    mistake.id == review.mistakeId &&
+                    mistake.subjectId == subject.id,
+              ),
+        )
+        .length;
 
     return SubjectSignal(
       subjectId: subject.id,
@@ -437,14 +455,15 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
       targetMastery: subject.targetMastery,
       studyMinutes: minutes,
       lessonCount: subjectLessons.length,
-      recentErrors: subjectMistakes.where((m) => m.updatedAt.isAfter(recentCutoff)).length,
+      recentErrors: subjectMistakes
+          .where((m) => m.updatedAt.isAfter(recentCutoff))
+          .length,
       dueReviews: dueReviews,
     );
   }).toList();
 });
 
-final smartRecommendationsProvider =
-    Provider<List<StudyRecommendation>>((ref) {
+final smartRecommendationsProvider = Provider<List<StudyRecommendation>>((ref) {
   final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
   final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
   final mistakes = ref.watch(mistakesProvider).value ?? const <Mistake>[];
@@ -453,7 +472,8 @@ final smartRecommendationsProvider =
   final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
   final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
   final exams = ref.watch(examPapersDataProvider).value ?? const <ExamPaper>[];
-  final examAttempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+  final examAttempts =
+      ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
 
   final adaptive = AdaptiveStudyEngine.build(
     subjects: subjects,
@@ -475,7 +495,9 @@ final smartRecommendationsProvider =
           reason: item.reason,
           recommendedMinutes: item.minutes,
           priority: item.priority,
-          action: item.reason.contains('مراجعة') ? 'مراجعة متباعدة' : 'تعلم ثم تدريب',
+          action: item.reason.contains('مراجعة')
+              ? 'مراجعة متباعدة'
+              : 'تعلم ثم تدريب',
         ),
       )
       .toList(growable: false);

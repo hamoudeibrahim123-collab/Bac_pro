@@ -80,10 +80,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       ),
                     ),
                   ),
-                  GoRoute(path: 'smart-study', builder: (context, state) => const SmartStudyScreen()),
-                  GoRoute(path: 'smart-tutor', builder: (context, state) => const SmartTutorScreen()),
-                  GoRoute(path: 'smart-exam', builder: (context, state) => const SmartExamScreen()),
-                  GoRoute(path: 'reviews', builder: (context, state) => const ReviewsScreen()),
+                  GoRoute(
+                    path: 'smart-study',
+                    builder: (context, state) => const SmartStudyScreen(),
+                  ),
+                  GoRoute(
+                    path: 'smart-tutor',
+                    builder: (context, state) => const SmartTutorScreen(),
+                  ),
+                  GoRoute(
+                    path: 'smart-exam',
+                    builder: (context, state) => const SmartExamScreen(),
+                  ),
+                  GoRoute(
+                    path: 'reviews',
+                    builder: (context, state) => const ReviewsScreen(),
+                  ),
                   GoRoute(
                     path: 'flashcards',
                     builder: (context, state) => FlashcardsScreen(
@@ -100,8 +112,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       ),
                     ),
                   ),
-                  GoRoute(path: 'mistakes', builder: (context, state) => const MistakesScreen()),
-                  GoRoute(path: 'curriculum', builder: (context, state) => const CurriculumScreen()),
+                  GoRoute(
+                    path: 'mistakes',
+                    builder: (context, state) => const MistakesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'curriculum',
+                    builder: (context, state) => const CurriculumScreen(),
+                  ),
                   GoRoute(
                     path: 'exams',
                     builder: (context, state) => const ExamPapersScreen(),
@@ -118,13 +136,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       ),
                     ],
                   ),
-                  GoRoute(path: 'statistics', builder: (context, state) => const StatisticsScreen()),
-                  GoRoute(path: 'gpa', builder: (context, state) => const GPAScreen()),
-                  GoRoute(path: 'goals', builder: (context, state) => const GoalsScreen()),
-                  GoRoute(path: 'calendar', builder: (context, state) => const CalendarScreen()),
-                  GoRoute(path: 'gamification', builder: (context, state) => const GamificationScreen()),
-                  GoRoute(path: 'notes', builder: (context, state) => const NotesScreen()),
-                  GoRoute(path: 'formulas', builder: (context, state) => const FormulasScreen()),
+                  GoRoute(
+                    path: 'statistics',
+                    builder: (context, state) => const StatisticsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'gpa',
+                    builder: (context, state) => const GPAScreen(),
+                  ),
+                  GoRoute(
+                    path: 'goals',
+                    builder: (context, state) => const GoalsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'calendar',
+                    builder: (context, state) => const CalendarScreen(),
+                  ),
+                  GoRoute(
+                    path: 'gamification',
+                    builder: (context, state) => const GamificationScreen(),
+                  ),
+                  GoRoute(
+                    path: 'notes',
+                    builder: (context, state) => const NotesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'formulas',
+                    builder: (context, state) => const FormulasScreen(),
+                  ),
                 ],
               ),
             ],
@@ -138,7 +177,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: ':subjectId',
                     builder: (context, state) {
-                      final id = int.tryParse(state.pathParameters['subjectId'] ?? '');
+                      final id = int.tryParse(
+                        state.pathParameters['subjectId'] ?? '',
+                      );
                       if (id == null) return const SubjectsScreen();
                       return SubjectDetailScreen(subjectId: id);
                     },
@@ -153,7 +194,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.tasks,
                 builder: (context, state) {
                   final rawDate = state.uri.queryParameters['date'];
-                  final date = rawDate == null ? null : DateTime.tryParse(rawDate);
+                  final date = rawDate == null
+                      ? null
+                      : DateTime.tryParse(rawDate);
                   return TasksScreen(
                     initialDueDate: date,
                     initialSubjectId: int.tryParse(
@@ -172,8 +215,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.pomodoro,
                 builder: (context, state) {
-                  final subjectId = int.tryParse(state.uri.queryParameters['subjectId'] ?? '');
-                  final lessonId = int.tryParse(state.uri.queryParameters['lessonId'] ?? '');
+                  final subjectId = int.tryParse(
+                    state.uri.queryParameters['subjectId'] ?? '',
+                  );
+                  final lessonId = int.tryParse(
+                    state.uri.queryParameters['lessonId'] ?? '',
+                  );
                   return PomodoroScreen(
                     initialSubjectId: subjectId,
                     initialLessonId: lessonId,
@@ -188,7 +235,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
                 routes: [
-                  GoRoute(path: 'security', builder: (context, state) => const SecurityScreen()),
+                  GoRoute(
+                    path: 'security',
+                    builder: (context, state) => const SecurityScreen(),
+                  ),
                 ],
               ),
             ],

@@ -12,10 +12,10 @@ final subjectByIdProvider = StreamProvider.family.autoDispose<Subject, int>(
   (ref, id) => ref.watch(subjectsRepositoryProvider).watchById(id),
 );
 
-final subjectLessonsProvider =
-    StreamProvider.family.autoDispose<List<Lesson>, int>(
-  (ref, id) => ref.watch(subjectsRepositoryProvider).watchLessons(id),
-);
+final subjectLessonsProvider = StreamProvider.family
+    .autoDispose<List<Lesson>, int>(
+      (ref, id) => ref.watch(subjectsRepositoryProvider).watchLessons(id),
+    );
 
 class SubjectDetailScreen extends ConsumerWidget {
   const SubjectDetailScreen({super.key, required this.subjectId});
@@ -56,7 +56,8 @@ class SubjectDetailScreen extends ConsumerWidget {
       ),
       body: subject.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('تعذر تحميل المادة\n' + e.toString())),
+        error: (e, _) =>
+            Center(child: Text('تعذر تحميل المادة\n' + e.toString())),
         data: (s) => lessons.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) =>
@@ -65,9 +66,9 @@ class SubjectDetailScreen extends ConsumerWidget {
             final mastery = items.isEmpty
                 ? 0
                 : (items.fold<int>(0, (sum, l) => sum + l.mastery) /
-                        items.length)
-                    .round()
-                    .clamp(0, 100);
+                          items.length)
+                      .round()
+                      .clamp(0, 100);
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
@@ -90,9 +91,7 @@ class SubjectDetailScreen extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 s.name,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall
+                                style: Theme.of(context).textTheme.headlineSmall
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
                             ),
@@ -104,14 +103,25 @@ class SubjectDetailScreen extends ConsumerWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
-                        LinearProgressIndicator(value: mastery / 100, minHeight: 8),
+                        LinearProgressIndicator(
+                          value: mastery / 100,
+                          minHeight: 8,
+                        ),
                         const SizedBox(height: 12),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            Chip(label: Text('الهدف ' + s.targetMastery.toString() + '%')),
-                            Chip(label: Text('المعامل ' + s.coefficient.toString())),
+                            Chip(
+                              label: Text(
+                                'الهدف ' + s.targetMastery.toString() + '%',
+                              ),
+                            ),
+                            Chip(
+                              label: Text(
+                                'المعامل ' + s.coefficient.toString(),
+                              ),
+                            ),
                             Chip(label: Text(items.length.toString() + ' درس')),
                           ],
                         ),
@@ -189,9 +199,7 @@ class SubjectDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 Text(
                   'دروس المادة',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
+                  style: Theme.of(context).textTheme.titleLarge
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
@@ -266,9 +274,8 @@ class SubjectDetailScreen extends ConsumerWidget {
           children: [
             Text(
               lesson.title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             if (lesson.description?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 8),
@@ -431,7 +438,8 @@ class SubjectDetailScreen extends ConsumerWidget {
               child: const Text('إلغاء'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, name.text.trim().isNotEmpty),
+              onPressed: () =>
+                  Navigator.pop(context, name.text.trim().isNotEmpty),
               child: const Text('حفظ'),
             ),
           ],
@@ -443,7 +451,9 @@ class SubjectDetailScreen extends ConsumerWidget {
     name.dispose();
     if (ok != true || value.isEmpty || !context.mounted) return;
 
-    await ref.read(subjectsUseCaseProvider).updateSubject(
+    await ref
+        .read(subjectsUseCaseProvider)
+        .updateSubject(
           id: subject.id,
           name: value,
           coefficient: coefficient,
@@ -457,8 +467,7 @@ class SubjectDetailScreen extends ConsumerWidget {
     Lesson? lesson,
   }) async {
     final title = TextEditingController(text: lesson?.title ?? '');
-    final description =
-        TextEditingController(text: lesson?.description ?? '');
+    final description = TextEditingController(text: lesson?.description ?? '');
     var minutes = lesson?.estimatedMinutes ?? 30;
     var mastery = lesson?.mastery ?? 0;
 
@@ -490,7 +499,9 @@ class SubjectDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
                   initialValue: minutes,
-                  decoration: const InputDecoration(labelText: 'المدة المتوقعة'),
+                  decoration: const InputDecoration(
+                    labelText: 'المدة المتوقعة',
+                  ),
                   items: [
                     for (final v in [15, 30, 45, 60, 90, 120])
                       DropdownMenuItem(
@@ -503,10 +514,15 @@ class SubjectDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
                   initialValue: mastery,
-                  decoration: const InputDecoration(labelText: 'مستوى الإتقان الحالي'),
+                  decoration: const InputDecoration(
+                    labelText: 'مستوى الإتقان الحالي',
+                  ),
                   items: [
                     for (final v in [0, 20, 40, 60, 70, 80, 90, 100])
-                      DropdownMenuItem(value: v, child: Text(v.toString() + '%')),
+                      DropdownMenuItem(
+                        value: v,
+                        child: Text(v.toString() + '%'),
+                      ),
                   ],
                   onChanged: (v) => setState(() => mastery = v ?? 0),
                 ),
@@ -519,7 +535,8 @@ class SubjectDetailScreen extends ConsumerWidget {
               child: const Text('إلغاء'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, title.text.trim().isNotEmpty),
+              onPressed: () =>
+                  Navigator.pop(context, title.text.trim().isNotEmpty),
               child: const Text('حفظ'),
             ),
           ],

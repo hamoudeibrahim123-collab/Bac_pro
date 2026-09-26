@@ -79,7 +79,9 @@ Future<QuestionEditorResult?> showQuestionEditor(
                     controller: answer,
                     maxLines: 2,
                     textDirection: TextDirection.rtl,
-                    decoration: const InputDecoration(labelText: 'الإجابة الصحيحة'),
+                    decoration: const InputDecoration(
+                      labelText: 'الإجابة الصحيحة',
+                    ),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int?>(

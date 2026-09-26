@@ -6,8 +6,9 @@ import '../../database/database_provider.dart';
 
 final questionsProvider = StreamProvider<List<Question>>((ref) {
   final db = ref.watch(databaseProvider);
-  return (db.select(db.questions)
-        ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)]))
+  return (db.select(db.questions)..orderBy([
+        (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+      ]))
       .watch();
 });
 
@@ -28,7 +29,9 @@ class QuestionsActions {
     String? source,
     String? optionsJson,
     int difficulty = 2,
-  }) => db.into(db.questions).insert(
+  }) => db
+      .into(db.questions)
+      .insert(
         QuestionsCompanion.insert(
           subjectId: Value(subjectId),
           lessonId: Value(lessonId),
@@ -68,14 +71,20 @@ class QuestionsActions {
 
   Future<void> delete(int id) async {
     await db.transaction(() async {
-      final mistakes = await (db.select(db.mistakes)..where((t) => t.questionId.equals(id))).get();
+      final mistakes = await (db.select(
+        db.mistakes,
+      )..where((t) => t.questionId.equals(id))).get();
       for (final mistake in mistakes) {
-        await (db.delete(db.reviews)..where((t) => t.mistakeId.equals(mistake.id))).go();
-        await (db.delete(db.mistakes)..where((t) => t.id.equals(mistake.id))).go();
+        await (db.delete(
+          db.reviews,
+        )..where((t) => t.mistakeId.equals(mistake.id))).go();
+        await (db.delete(
+          db.mistakes,
+        )..where((t) => t.id.equals(mistake.id))).go();
       }
-      await (db.update(db.examQuestions)..where((t) => t.sourceQuestionId.equals(id))).write(
-        const ExamQuestionsCompanion(sourceQuestionId: Value(null)),
-      );
+      await (db.update(db.examQuestions)
+            ..where((t) => t.sourceQuestionId.equals(id)))
+          .write(const ExamQuestionsCompanion(sourceQuestionId: Value(null)));
       await (db.delete(db.questions)..where((t) => t.id.equals(id))).go();
     });
   }

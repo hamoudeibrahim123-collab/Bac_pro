@@ -78,14 +78,16 @@ class ExamPaperRepository {
       for (final buildQuestion in questions) {
         await db.into(db.examQuestions).insert(buildQuestion(paperId));
       }
-      final attemptId = await db.into(db.examAttempts).insert(
-        ExamAttemptsCompanion.insert(
-          paperId: Value(paperId),
-          title: attemptTitle,
-          totalQuestions: questions.length,
-          startedAt: DateTime.now(),
-        ),
-      );
+      final attemptId = await db
+          .into(db.examAttempts)
+          .insert(
+            ExamAttemptsCompanion.insert(
+              paperId: Value(paperId),
+              title: attemptTitle,
+              totalQuestions: questions.length,
+              startedAt: DateTime.now(),
+            ),
+          );
       return (paperId: paperId, attemptId: attemptId);
     });
   }

@@ -45,16 +45,18 @@ class FlashcardsActions {
     if (front.trim().isEmpty || back.trim().isEmpty) {
       throw ArgumentError('السؤال والجواب مطلوبان.');
     }
-    return db.into(db.flashcards).insert(
-      FlashcardsCompanion.insert(
-        subjectId: Value(subjectId),
-        lessonId: Value(lessonId),
-        front: front.trim(),
-        back: back.trim(),
-        tags: Value(tags.trim()),
-        difficulty: Value(difficulty.clamp(1, 3)),
-      ),
-    );
+    return db
+        .into(db.flashcards)
+        .insert(
+          FlashcardsCompanion.insert(
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            front: front.trim(),
+            back: back.trim(),
+            tags: Value(tags.trim()),
+            difficulty: Value(difficulty.clamp(1, 3)),
+          ),
+        );
   }
 
   Future<void> update({
@@ -69,22 +71,25 @@ class FlashcardsActions {
     if (front.trim().isEmpty || back.trim().isEmpty) {
       throw ArgumentError('السؤال والجواب مطلوبان.');
     }
-    final changed = await (db.update(db.flashcards)..where((t) => t.id.equals(id))).write(
-      FlashcardsCompanion(
-        subjectId: Value(subjectId),
-        lessonId: Value(lessonId),
-        front: Value(front.trim()),
-        back: Value(back.trim()),
-        tags: Value(tags.trim()),
-        difficulty: Value(difficulty.clamp(1, 3)),
-      ),
-    );
+    final changed =
+        await (db.update(db.flashcards)..where((t) => t.id.equals(id))).write(
+          FlashcardsCompanion(
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            front: Value(front.trim()),
+            back: Value(back.trim()),
+            tags: Value(tags.trim()),
+            difficulty: Value(difficulty.clamp(1, 3)),
+          ),
+        );
     if (changed == 0) throw StateError('البطاقة غير موجودة.');
   }
 
   Future<void> delete(int id) async {
     await db.transaction(() async {
-      await (db.delete(db.reviews)..where((t) => t.flashcardId.equals(id))).go();
+      await (db.delete(
+        db.reviews,
+      )..where((t) => t.flashcardId.equals(id))).go();
       await (db.delete(db.flashcards)..where((t) => t.id.equals(id))).go();
     });
   }
@@ -99,7 +104,9 @@ class FlashcardsActions {
     );
 
     await db.transaction(() async {
-      await (db.update(db.flashcards)..where((t) => t.id.equals(card.id))).write(
+      await (db.update(
+        db.flashcards,
+      )..where((t) => t.id.equals(card.id))).write(
         FlashcardsCompanion(
           repetitions: Value(reps),
           lastReviewedAt: Value(now),
@@ -108,16 +115,18 @@ class FlashcardsActions {
       );
 
       if (card.lessonId != null) {
-        final lesson = await (db.select(db.lessons)
-              ..where((t) => t.id.equals(card.lessonId!)))
-            .getSingleOrNull();
+        final lesson = await (db.select(
+          db.lessons,
+        )..where((t) => t.id.equals(card.lessonId!))).getSingleOrNull();
         if (lesson != null) {
           final update = AdaptiveMasteryEngine.update(
             currentMastery: lesson.mastery,
             correct: quality >= 3,
             difficulty: card.difficulty,
           );
-          await (db.update(db.lessons)..where((t) => t.id.equals(lesson.id))).write(
+          await (db.update(
+            db.lessons,
+          )..where((t) => t.id.equals(lesson.id))).write(
             LessonsCompanion(
               mastery: Value(update.mastery),
               updatedAt: Value(now),
@@ -126,15 +135,17 @@ class FlashcardsActions {
         }
       }
 
-      await db.into(db.reviews).insert(
-        ReviewsCompanion.insert(
-          flashcardId: Value(card.id),
-          scheduledAt: card.nextReviewAt ?? now,
-          completedAt: Value(now),
-          quality: Value(quality),
-          intervalDays: Value(next.difference(now).inDays.clamp(1, 365)),
-        ),
-      );
+      await db
+          .into(db.reviews)
+          .insert(
+            ReviewsCompanion.insert(
+              flashcardId: Value(card.id),
+              scheduledAt: card.nextReviewAt ?? now,
+              completedAt: Value(now),
+              quality: Value(quality),
+              intervalDays: Value(next.difference(now).inDays.clamp(1, 365)),
+            ),
+          );
     });
   }
 }

@@ -19,8 +19,10 @@ class StatisticsScreen extends ConsumerWidget {
     final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
     final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
     final mistakes = ref.watch(mistakesProvider).value ?? const <Mistake>[];
-    final attempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
-    final papers = ref.watch(examPapersDataProvider).value ?? const <ExamPaper>[];
+    final attempts =
+        ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+    final papers =
+        ref.watch(examPapersDataProvider).value ?? const <ExamPaper>[];
     final total = focus.fold<int>(0, (sum, s) => sum + s.durationMinutes);
     final completed = tasks.where((t) => t.completed).length;
     final now = DateTime.now();
@@ -47,15 +49,33 @@ class StatisticsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(child: _Stat('اليوم', '${today}د', onTap: () => context.go(AppRoutes.pomodoro))),
+              Expanded(
+                child: _Stat(
+                  'اليوم',
+                  '${today}د',
+                  onTap: () => context.go(AppRoutes.pomodoro),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _Stat('الجلسات', '${focus.length}', onTap: () => context.push(AppRoutes.smartStudy))),
+              Expanded(
+                child: _Stat(
+                  'الجلسات',
+                  '${focus.length}',
+                  onTap: () => context.push(AppRoutes.smartStudy),
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _Stat('المهام المكتملة', '${completed}', onTap: () => context.go(AppRoutes.tasks))),
+              Expanded(
+                child: _Stat(
+                  'المهام المكتملة',
+                  '${completed}',
+                  onTap: () => context.go(AppRoutes.tasks),
+                ),
+              ),
             ],
           ),
 
@@ -75,22 +95,25 @@ class StatisticsScreen extends ConsumerWidget {
                     const Text('أضف مواد ودروساً لتظهر المقارنة الفعلية.')
                   else
                     ...subjects.map((subject) {
-                      final subjectLessons =
-                          lessons.where((l) => l.subjectId == subject.id).toList();
+                      final subjectLessons = lessons
+                          .where((l) => l.subjectId == subject.id)
+                          .toList();
                       final mastery = subjectLessons.isEmpty
                           ? 0
                           : (subjectLessons.fold<int>(
-                                    0,
-                                    (sum, lesson) => sum + lesson.mastery,
-                                  ) /
-                                  subjectLessons.length)
-                              .round()
-                              .clamp(0, 100);
+                                      0,
+                                      (sum, lesson) => sum + lesson.mastery,
+                                    ) /
+                                    subjectLessons.length)
+                                .round()
+                                .clamp(0, 100);
                       final studyMinutes = focus
                           .where((s) => s.subjectId == subject.id)
                           .fold<int>(0, (sum, s) => sum + s.durationMinutes);
                       final openMistakes = mistakes
-                          .where((m) => m.subjectId == subject.id && m.mastery < 80)
+                          .where(
+                            (m) => m.subjectId == subject.id && m.mastery < 80,
+                          )
                           .length;
                       final subjectPaperIds = papers
                           .where((paper) => paper.subjectId == subject.id)
@@ -119,12 +142,13 @@ class StatisticsScreen extends ConsumerWidget {
                         child: Card(
                           clipBehavior: Clip.antiAlias,
                           child: ListTile(
-                            onTap: () => context.push(
-                              AppRoutes.subject(subject.id),
-                            ),
+                            onTap: () =>
+                                context.push(AppRoutes.subject(subject.id)),
                             title: Text(
                               subject.name,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,8 +164,8 @@ class StatisticsScreen extends ConsumerWidget {
                                       (examAccuracy == null
                                           ? ''
                                           : ' • دقة الامتحانات ' +
-                                              examAccuracy.toString() +
-                                              '%'),
+                                                examAccuracy.toString() +
+                                                '%'),
                                 ),
                                 const SizedBox(height: 5),
                                 LinearProgressIndicator(
@@ -224,14 +248,14 @@ class _Stat extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Text(value, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 4),
-          Text(title),
-        ],
-      ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text(value, style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 4),
+            Text(title),
+          ],
+        ),
       ),
     ),
   );

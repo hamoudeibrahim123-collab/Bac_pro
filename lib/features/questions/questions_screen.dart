@@ -23,6 +23,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
     super.initState();
     _subjectId = widget.initialSubjectId;
   }
+
   int? _subjectId;
   int? _lessonId;
   int? _difficulty;
@@ -37,7 +38,10 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
     try {
       final value = jsonDecode(raw);
       if (value is! List) return const [];
-      return value.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      return value
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
     } catch (_) {
       return const [];
     }
@@ -73,7 +77,9 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
           .difference(_questionStartedAt)
           .inSeconds
           .clamp(0, 3600);
-      await ref.read(mistakesActionsProvider).recordQuestionOutcome(
+      await ref
+          .read(mistakesActionsProvider)
+          .recordQuestionOutcome(
             question: q,
             correct: correct,
             responseTimeSeconds: responseTime,
@@ -86,7 +92,9 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
   Future<void> _createQuestion(BuildContext context) async {
     final result = await showQuestionEditor(context, ref);
     if (result == null || !mounted) return;
-    await ref.read(questionsActionsProvider).add(
+    await ref
+        .read(questionsActionsProvider)
+        .add(
           subjectId: result.subjectId,
           lessonId: result.lessonId,
           question: result.question,
@@ -102,7 +110,9 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
   Future<void> _editQuestion(BuildContext context, Question question) async {
     final result = await showQuestionEditor(context, ref, initial: question);
     if (result == null || !mounted) return;
-    await ref.read(questionsActionsProvider).update(
+    await ref
+        .read(questionsActionsProvider)
+        .update(
           id: question.id,
           subjectId: result.subjectId,
           lessonId: result.lessonId,
@@ -163,19 +173,22 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
       ),
       body: questions.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('تعذر تحميل الأسئلة: ' + e.toString())),
+        error: (e, _) =>
+            Center(child: Text('تعذر تحميل الأسئلة: ' + e.toString())),
         data: (items) {
           final filtered = items.where((q) {
             if (_subjectId != null && q.subjectId != _subjectId) return false;
             if (_lessonId != null && q.lessonId != _lessonId) return false;
-            if (_difficulty != null && q.difficulty != _difficulty) return false;
+            if (_difficulty != null && q.difficulty != _difficulty)
+              return false;
             return true;
           }).toList();
 
           if (_index >= filtered.length && filtered.isNotEmpty) _index = 0;
 
-          final availableLessons =
-              lessons.where((l) => l.subjectId == _subjectId).toList();
+          final availableLessons = lessons
+              .where((l) => l.subjectId == _subjectId)
+              .toList();
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
@@ -190,7 +203,9 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                           Expanded(
                             child: DropdownButtonFormField<int?>(
                               initialValue: _subjectId,
-                              decoration: const InputDecoration(labelText: 'المادة'),
+                              decoration: const InputDecoration(
+                                labelText: 'المادة',
+                              ),
                               items: [
                                 const DropdownMenuItem<int?>(
                                   value: null,
@@ -215,7 +230,9 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                           Expanded(
                             child: DropdownButtonFormField<int?>(
                               initialValue: _lessonId,
-                              decoration: const InputDecoration(labelText: 'الدرس'),
+                              decoration: const InputDecoration(
+                                labelText: 'الدرس',
+                              ),
                               items: [
                                 const DropdownMenuItem<int?>(
                                   value: null,
@@ -246,18 +263,12 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                             value: null,
                             child: Text('كل المستويات'),
                           ),
-                          DropdownMenuItem<int?>(
-                            value: 1,
-                            child: Text('سهل'),
-                          ),
+                          DropdownMenuItem<int?>(value: 1, child: Text('سهل')),
                           DropdownMenuItem<int?>(
                             value: 2,
                             child: Text('متوسط'),
                           ),
-                          DropdownMenuItem<int?>(
-                            value: 3,
-                            child: Text('صعب'),
-                          ),
+                          DropdownMenuItem<int?>(value: 3, child: Text('صعب')),
                         ],
                         onChanged: (value) => setState(() {
                           _difficulty = value;
@@ -309,7 +320,8 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                     final correctIndex = options.indexWhere(
                       (option) => option.trim() == question.answer.trim(),
                     );
-                    final correct = _selectedOption != null &&
+                    final correct =
+                        _selectedOption != null &&
                         _selectedOption == correctIndex;
                     setState(() {
                       _graded = true;
@@ -394,7 +406,11 @@ class _QuestionCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                Chip(label: Text('الصعوبة ' + question.difficulty.toString() + '/3')),
+                Chip(
+                  label: Text(
+                    'الصعوبة ' + question.difficulty.toString() + '/3',
+                  ),
+                ),
                 PopupMenuButton<String>(
                   onSelected: (value) {
                     if (value == 'edit') onEdit();
@@ -410,9 +426,7 @@ class _QuestionCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               question.question,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
+              style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700, height: 1.5),
             ),
             const SizedBox(height: 14),
@@ -429,8 +443,8 @@ class _QuestionCard extends StatelessWidget {
                           i == correctIndex
                               ? Icons.check_circle
                               : i == selectedOption
-                                  ? Icons.cancel
-                                  : Icons.radio_button_unchecked,
+                              ? Icons.cancel
+                              : Icons.radio_button_unchecked,
                         )
                       : null,
                 ),
@@ -484,13 +498,19 @@ class _QuestionCard extends StatelessWidget {
                     Text(question.answer),
                     if (question.explanation?.trim().isNotEmpty == true) ...[
                       const SizedBox(height: 12),
-                      const Text('الشرح', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const Text(
+                        'الشرح',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 4),
                       Text(question.explanation!),
                     ],
                     if (question.source?.trim().isNotEmpty == true) ...[
                       const SizedBox(height: 12),
-                      const Text('المصدر', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const Text(
+                        'المصدر',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 4),
                       Text(question.source!),
                     ],

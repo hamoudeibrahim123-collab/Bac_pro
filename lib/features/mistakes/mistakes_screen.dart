@@ -39,13 +39,16 @@ class MistakesScreen extends ConsumerWidget {
           if (due > 0)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 12),
-              child: Center(child: Chip(label: Text('للمراجعة ' + due.toString()))),
+              child: Center(
+                child: Chip(label: Text('للمراجعة ' + due.toString())),
+              ),
             ),
         ],
       ),
       body: items.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('تعذر تحميل الأخطاء: ' + e.toString())),
+        error: (e, _) =>
+            Center(child: Text('تعذر تحميل الأخطاء: ' + e.toString())),
         data: (list) {
           if (list.isEmpty) {
             return const Center(
@@ -56,22 +59,34 @@ class MistakesScreen extends ConsumerWidget {
                   children: [
                     Icon(Icons.check_circle_outline, size: 58),
                     SizedBox(height: 12),
-                    Text('دفتر الأخطاء فارغ', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    Text(
+                      'دفتر الأخطاء فارغ',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     SizedBox(height: 8),
-                    Text('حل الأسئلة وسجّل الأخطاء حتى يبني التطبيق مراجعة مخصصة لنقاط ضعفك.', textAlign: TextAlign.center),
+                    Text(
+                      'حل الأسئلة وسجّل الأخطاء حتى يبني التطبيق مراجعة مخصصة لنقاط ضعفك.',
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                 ),
               ),
             );
           }
 
-          final sorted = [...list]..sort((a, b) {
-            final ad = _isDue(a);
-            final bd = _isDue(b);
-            if (ad != bd) return ad ? -1 : 1;
-            return (a.nextReviewAt ?? DateTime.fromMillisecondsSinceEpoch(0))
-                .compareTo(b.nextReviewAt ?? DateTime.fromMillisecondsSinceEpoch(0));
-          });
+          final sorted = [...list]
+            ..sort((a, b) {
+              final ad = _isDue(a);
+              final bd = _isDue(b);
+              if (ad != bd) return ad ? -1 : 1;
+              return (a.nextReviewAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+                  .compareTo(
+                    b.nextReviewAt ?? DateTime.fromMillisecondsSinceEpoch(0),
+                  );
+            });
 
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -95,14 +110,20 @@ class MistakesScreen extends ConsumerWidget {
                         Row(
                           children: [
                             Icon(
-                              dueNow ? Icons.priority_high_rounded : Icons.history,
-                              color: dueNow ? Theme.of(context).colorScheme.error : null,
+                              dueNow
+                                  ? Icons.priority_high_rounded
+                                  : Icons.history,
+                              color: dueNow
+                                  ? Theme.of(context).colorScheme.error
+                                  : null,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 subject,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                             Chip(label: Text(mistake.mastery.toString() + '%')),
@@ -110,7 +131,10 @@ class MistakesScreen extends ConsumerWidget {
                         ),
                         if (lesson.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text(lesson, style: Theme.of(context).textTheme.bodySmall),
+                          Text(
+                            lesson,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ],
                         const SizedBox(height: 8),
                         if (mistake.note?.trim().isNotEmpty == true)
@@ -127,10 +151,13 @@ class MistakesScreen extends ConsumerWidget {
                             Text(
                               dueNow
                                   ? 'حان وقت المراجعة'
-                                  : 'المراجعة القادمة ' + _dateLabel(mistake.nextReviewAt!),
+                                  : 'المراجعة القادمة ' +
+                                        _dateLabel(mistake.nextReviewAt!),
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
-                                color: dueNow ? Theme.of(context).colorScheme.error : null,
+                                color: dueNow
+                                    ? Theme.of(context).colorScheme.error
+                                    : null,
                               ),
                             ),
                           ],
@@ -184,7 +211,9 @@ class MistakesScreen extends ConsumerWidget {
               const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: () async {
-                  await ref.read(mistakesActionsProvider).resolve(mistake, understood: true);
+                  await ref
+                      .read(mistakesActionsProvider)
+                      .resolve(mistake, understood: true);
                   if (sheetContext.mounted) Navigator.pop(sheetContext);
                 },
                 icon: const Icon(Icons.check),
@@ -193,7 +222,9 @@ class MistakesScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () async {
-                  await ref.read(mistakesActionsProvider).resolve(mistake, understood: false);
+                  await ref
+                      .read(mistakesActionsProvider)
+                      .resolve(mistake, understood: false);
                   if (sheetContext.mounted) Navigator.pop(sheetContext);
                 },
                 icon: const Icon(Icons.refresh),
