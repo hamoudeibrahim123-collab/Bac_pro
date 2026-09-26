@@ -268,7 +268,7 @@ class SubjectDetailScreen extends ConsumerWidget {
     final title = TextEditingController(text: lesson?.title ?? '');
     final description =
         TextEditingController(text: lesson?.description ?? '');
-    var minutes = lesson?.estimatedMinutes ?? 30;
+    var minutes = lesson?.estimatedMinutes ?? 30;\n    var mastery = lesson?.mastery ?? 0;
 
     final result = await showDialog<bool>(
       context: context,
@@ -307,6 +307,16 @@ class SubjectDetailScreen extends ConsumerWidget {
                       ),
                   ],
                   onChanged: (v) => setState(() => minutes = v ?? 30),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int>(
+                  initialValue: mastery,
+                  decoration: const InputDecoration(labelText: 'مستوى الإتقان الحالي'),
+                  items: [
+                    for (final v in [0, 20, 40, 60, 70, 80, 90, 100])
+                      DropdownMenuItem(value: v, child: Text(v.toString() + '%')),
+                  ],
+                  onChanged: (v) => setState(() => mastery = v ?? 0),
                 ),
               ],
             ),
