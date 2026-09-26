@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../database/database_repositories.dart';
+import '../core/router/app_router.dart';
+import 'tasks/application/tasks_use_case.dart';
 
 class GoalsScreen extends ConsumerStatefulWidget {
   const GoalsScreen({super.key});
@@ -87,6 +90,28 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                     icon: const Icon(Icons.tune),
                     label: const Text('تعديل الهدف'),
                   ),
+                  if (minutes < target) ...[
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: () async {
+                        final remaining = target - minutes;
+                        final tasks = ref.read(tasksProvider).value ?? const <Task>[];
+                        final exists = tasks.any((task) => !task.completed && task.title == 'إكمال هدف الدراسة اليومي');
+                        if (!exists) {
+                          await ref.read(tasksUseCaseProvider).addTask(
+                            title: 'إكمال هدف الدراسة اليومي',
+                            description: 'مهمة أنشأها الهدف اليومي لربط الهدف بالتنفيذ.',
+                            dueDate: DateTime.now(),
+                            priority: 1,
+                            estimatedMinutes: remaining.clamp(5, 600).toInt(),
+                          );
+                        }
+                        if (context.mounted) context.go(AppRoutes.tasks);
+                      },
+                      icon: const Icon(Icons.playlist_add_check),
+                      label: Text('حوّل المتبقي إلى مهمة (' + (target - minutes).toString() + ' د)'),
+                    ),
+                  ],
                 ],
               ),
             ),
