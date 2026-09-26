@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../reviews/review_engine.dart';
+import '../../core/services/study_intelligence/study_intelligence.dart';
 
 final flashcardsProvider = StreamProvider<List<Flashcard>>((ref) {
   final db = ref.watch(databaseProvider);
@@ -96,23 +97,44 @@ class FlashcardsActions {
       quality: quality,
       repetitions: reps,
     );
-    await (db.update(db.flashcards)..where((t) => t.id.equals(card.id))).write(
-      FlashcardsCompanion(
-        repetitions: Value(reps),
-        lastReviewedAt: Value(now),
-        nextReviewAt: Value(next),
-      ),
-    );
-    await db
-        .into(db.reviews)
-        .insert(
-          ReviewsCompanion.insert(
-            flashcardId: Value(card.id),
-            scheduledAt: card.nextReviewAt ?? now,
-            completedAt: Value(now),
-            quality: Value(quality),
-            intervalDays: Value(next.difference(now).inDays.clamp(1, 365)),
-          ),
-        );
+
+    await db.transaction(() async {
+      await (db.update(db.flashcards)..where((t) => t.id.equals(card.id))).write(
+        FlashcardsCompanion(
+          repetitions: Value(reps),
+          lastReviewedAt: Value(now),
+          nextReviewAt: Value(next),
+        ),
+      );
+
+      if (card.lessonId != null) {
+        final lesson = await (db.select(db.lessons)
+              ..where((t) => t.id.equals(card.lessonId!)))
+            .getSingleOrNull();
+        if (lesson != null) {
+          final update = AdaptiveMasteryEngine.update(
+            currentMastery: lesson.mastery,
+            correct: quality >= 3,
+            difficulty: card.difficulty,
+          );
+          await (db.update(db.lessons)..where((t) => t.id.equals(lesson.id))).write(
+            LessonsCompanion(
+              mastery: Value(update.mastery),
+              updatedAt: Value(now),
+            ),
+          );
+        }
+      }
+
+      await db.into(db.reviews).insert(
+        ReviewsCompanion.insert(
+          flashcardId: Value(card.id),
+          scheduledAt: card.nextReviewAt ?? now,
+          completedAt: Value(now),
+          quality: Value(quality),
+          intervalDays: Value(next.difference(now).inDays.clamp(1, 365)),
+        ),
+      );
+    });
   }
 }
