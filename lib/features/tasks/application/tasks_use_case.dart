@@ -32,6 +32,32 @@ class TasksUseCase {
     );
   }
 
+  Future<void> updateTask({
+    required int id,
+    required String title,
+    String? description,
+    int? subjectId,
+    int? lessonId,
+    DateTime? dueDate,
+    required int priority,
+    required int estimatedMinutes,
+  }) {
+    return repository.updateTask(
+      id: id,
+      title: title,
+      description: description,
+      subjectId: subjectId,
+      lessonId: lessonId,
+      dueDate: dueDate,
+      priority: priority,
+      estimatedMinutes: estimatedMinutes,
+    );
+  }
+
+  Future<void> setCompleted(int id, bool completed) {
+    return repository.setCompleted(id, completed);
+  }
+
   Future<void> completeTask(int id) {
     return repository.completeTask(id);
   }
