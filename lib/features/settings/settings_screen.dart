@@ -3,15 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app.dart';
+import '../../core/router/app_router.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../core/security/secure_file_guard.dart';
 import '../../database/database_provider.dart';
 import '../../core/services/backup/backup_service.dart';
 import '../../core/services/notifications/local_notification_service.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
-import '../ai/ai_screen.dart';
-import '../auth/auth_screen.dart';
-import '../curriculum/curriculum_screen.dart';
+
+final reminderEnabledProvider = FutureProvider<bool>((ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getBool('study_reminders_enabled') ?? false;
+});
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -135,8 +139,7 @@ class SettingsScreen extends ConsumerWidget {
                     : 'اختياري • لا يمنعك من استخدام التطبيق محلياً',
               ),
               trailing: const Icon(Icons.chevron_left),
-              onTap: () => Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const AuthScreen())),
+              onTap: () => context.push(AppRoutes.auth),
             ),
           ),
           if (auth.isAuthenticated)
@@ -160,6 +163,8 @@ class SettingsScreen extends ConsumerWidget {
                     (SecureFileGuard.maxPdfBytes ~/ (1024 * 1024)).toString() +
                     'MB.',
               ),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => context.push(AppRoutes.security),
             ),
           ),
           const SizedBox(height: 12),
@@ -173,9 +178,7 @@ class SettingsScreen extends ConsumerWidget {
                     'إدارة نموذج GGUF وتشغيل أدوات الذكاء المحلي.',
                   ),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const AIScreen())),
+                  onTap: () => context.push(AppRoutes.ai),
                 ),
                 ListTile(
                   leading: const Icon(Icons.menu_book_outlined),
@@ -184,9 +187,7 @@ class SettingsScreen extends ConsumerWidget {
                     'استيراد ملفات PDF وربطها بالمواد والدروس.',
                   ),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CurriculumScreen()),
-                  ),
+                  onTap: () => context.push(AppRoutes.curriculum),
                 ),
               ],
             ),
@@ -223,44 +224,57 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.note_alt_outlined),
                   title: const Text('ملاحظاتي'),
-                  subtitle: const Text('حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.'),
+                  subtitle: const Text(
+                    'حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.',
+                  ),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => context.push('/notes'),
+                  onTap: () => context.push(AppRoutes.notes),
                 ),
                 ListTile(
                   leading: const Icon(Icons.functions_outlined),
                   title: const Text('القوانين والصيغ'),
                   subtitle: const Text('حفظ القوانين والصيغ المهمة للمواد.'),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => context.push('/formulas'),
+                  onTap: () => context.push(AppRoutes.formulas),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
           Card(
-            child: FutureBuilder<bool>(
-              future: SharedPreferences.getInstance().then((p) => p.getBool('study_reminders_enabled') ?? false),
-              builder: (context, snapshot) {
-                final enabled = snapshot.data ?? false;
-                return SwitchListTile(
-                  secondary: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('تذكير الدراسة اليومي'),
-                  subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
-                  value: enabled,
-                  onChanged: (value) async {
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.setBool('study_reminders_enabled', value);
-                    if (value) {
-                      await LocalNotificationService.instance.scheduleDailyStudyReminder();
-                    } else {
-                      await LocalNotificationService.instance.cancelDailyStudyReminder();
-                    }
-                    if (context.mounted) (context as Element).markNeedsBuild();
-                  },
-                );
-              },
-            ),
+            child: ref
+                .watch(reminderEnabledProvider)
+                .when(
+                  loading: () => const ListTile(
+                    leading: Icon(Icons.notifications_active_outlined),
+                    title: Text('تذكير الدراسة اليومي'),
+                    subtitle: Text('جاري تحميل إعداد التذكير...'),
+                  ),
+                  error: (error, _) => ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('تذكير الدراسة اليومي'),
+                    subtitle: Text('تعذر تحميل الإعداد: ' + error.toString()),
+                  ),
+                  data: (enabled) => SwitchListTile(
+                    secondary: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('تذكير الدراسة اليومي'),
+                    subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
+                    value: enabled,
+                    onChanged: (value) async {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setBool('study_reminders_enabled', value);
+                      if (value) {
+                        await LocalNotificationService.instance
+                            .scheduleDailyStudyReminder();
+                      } else {
+                        await LocalNotificationService.instance
+                            .cancelDailyStudyReminder();
+                      }
+                      if (context.mounted)
+                        ref.invalidate(reminderEnabledProvider);
+                    },
+                  ),
+                ),
           ),
           const SizedBox(height: 12),
           const Card(

@@ -17,8 +17,9 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor:
-          brightness == Brightness.light ? backgroundLight : backgroundDark,
+      scaffoldBackgroundColor: brightness == Brightness.light
+          ? backgroundLight
+          : backgroundDark,
       fontFamily: 'sans',
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -45,9 +46,7 @@ class AppTheme {
         clipBehavior: Clip.antiAlias,
         color: scheme.surface,
         surfaceTintColor: scheme.surfaceTint,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -96,9 +95,7 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         linearTrackColor: scheme.surfaceContainerHighest,

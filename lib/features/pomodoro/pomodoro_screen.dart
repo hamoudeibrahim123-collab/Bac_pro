@@ -8,7 +8,14 @@ import '../../database/database_repositories.dart';
 import '../pomodoro/application/pomodoro_use_case.dart';
 
 class PomodoroScreen extends ConsumerStatefulWidget {
-  const PomodoroScreen({super.key});
+  const PomodoroScreen({
+    super.key,
+    this.initialSubjectId,
+    this.initialLessonId,
+  });
+
+  final int? initialSubjectId;
+  final int? initialLessonId;
   @override
   ConsumerState<PomodoroScreen> createState() => _PomodoroScreenState();
 }
@@ -25,6 +32,13 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
   int? _subjectId;
   int? _lessonId;
   Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _subjectId = widget.initialSubjectId;
+    _lessonId = widget.initialLessonId;
+  }
 
   @override
   void dispose() {
@@ -50,6 +64,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
     _runStartedAt = DateTime.now();
     setState(() => _running = true);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) async {
+      if (!mounted || !_running) return;
       if (_seconds > 1) {
         setState(() => _seconds--);
         return;
@@ -58,7 +73,9 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
       final started = _startedAt;
       final wasFocus = _focusMode;
       if (wasFocus && _runStartedAt != null) {
-        _focusedElapsedSeconds += DateTime.now().difference(_runStartedAt!).inSeconds;
+        _focusedElapsedSeconds += DateTime.now()
+            .difference(_runStartedAt!)
+            .inSeconds;
       }
       _runStartedAt = null;
       setState(() {
@@ -75,7 +92,10 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               lessonId: _lessonId,
               startedAt: started,
               endedAt: DateTime.now(),
-              durationMinutes: (_focusedElapsedSeconds / 60).round().clamp(1, _focusMinutes).toInt(),
+              durationMinutes: (_focusedElapsedSeconds / 60)
+                  .round()
+                  .clamp(1, _focusMinutes)
+                  .toInt(),
             );
         _focusedElapsedSeconds = 0;
       }
@@ -95,7 +115,9 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
   void _pause() {
     _timer?.cancel();
     if (_focusMode && _runStartedAt != null) {
-      _focusedElapsedSeconds += DateTime.now().difference(_runStartedAt!).inSeconds;
+      _focusedElapsedSeconds += DateTime.now()
+          .difference(_runStartedAt!)
+          .inSeconds;
     }
     _runStartedAt = null;
     setState(() => _running = false);
@@ -152,9 +174,9 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
             onChanged: _running
                 ? null
                 : (v) => setState(() {
-                      _subjectId = v;
-                      _lessonId = null;
-                    }),
+                    _subjectId = v;
+                    _lessonId = null;
+                  }),
           ),
           if (_subjectId != null) ...[
             const SizedBox(height: 12),
@@ -173,8 +195,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                   ),
                 ),
               ],
-              onChanged:
-                  _running ? null : (v) => setState(() => _lessonId = v),
+              onChanged: _running ? null : (v) => setState(() => _lessonId = v),
             ),
           ],
           const SizedBox(height: 24),

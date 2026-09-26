@@ -128,17 +128,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           const Text('الحد الأدنى لكلمة المرور: 8 محارف.'),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: auth.loading ? null : () async {
-              await ref.read(authProvider.notifier).setApiUrl(_server.text.trim());
-              final ok = await ref.read(authProvider.notifier).googleLogin();
-              if (!mounted) return;
-              final error = ref.read(authProvider).error;
-              if (ok) {
-                Navigator.of(context).pop();
-              } else if (error != null) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-              }
-            },
+            onPressed: auth.loading
+                ? null
+                : () async {
+                    await ref
+                        .read(authProvider.notifier)
+                        .setApiUrl(_server.text.trim());
+                    final ok = await ref
+                        .read(authProvider.notifier)
+                        .googleLogin();
+                    if (!mounted) return;
+                    final error = ref.read(authProvider).error;
+                    if (ok) {
+                      Navigator.of(context).pop();
+                    } else if (error != null) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(error)));
+                    }
+                  },
             icon: const Icon(Icons.account_circle_outlined),
             label: const Text('الدخول باستخدام Google'),
           ),

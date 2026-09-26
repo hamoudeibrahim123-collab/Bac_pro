@@ -164,9 +164,11 @@ void main() {
         correctQuestions: index >= 6 ? 10 : 0,
         durationSeconds: 1200,
         startedAt: DateTime(2026, 8, 1).add(Duration(days: index)),
-        finishedAt: DateTime(2026, 8, 1).add(
-          Duration(days: index, minutes: 20),
-        ),
+        finishedAt: DateTime(
+          2026,
+          8,
+          1,
+        ).add(Duration(days: index, minutes: 20)),
       ),
     );
     final plan = AdaptiveStudyEngine.build(

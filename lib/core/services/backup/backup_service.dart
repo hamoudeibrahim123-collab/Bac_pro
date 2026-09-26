@@ -237,15 +237,30 @@ class BackupService {
           )
           .toList(),
       'examAttempts': (await db.select(db.examAttempts).get())
-          .map((r) => {
-                'id': r.id, 'paperId': r.paperId, 'title': r.title,
-                'totalQuestions': r.totalQuestions, 'answeredQuestions': r.answeredQuestions,
-                'correctQuestions': r.correctQuestions, 'durationSeconds': r.durationSeconds,
-                'startedAt': dt(r.startedAt), 'finishedAt': dt(r.finishedAt),
-              })
+          .map(
+            (r) => {
+              'id': r.id,
+              'paperId': r.paperId,
+              'title': r.title,
+              'totalQuestions': r.totalQuestions,
+              'answeredQuestions': r.answeredQuestions,
+              'correctQuestions': r.correctQuestions,
+              'durationSeconds': r.durationSeconds,
+              'startedAt': dt(r.startedAt),
+              'finishedAt': dt(r.finishedAt),
+            },
+          )
           .toList(),
       'examAttemptAnswers': (await db.select(db.examAttemptAnswers).get())
-          .map((r) => {'id': r.id, 'attemptId': r.attemptId, 'questionId': r.questionId, 'correct': r.correct, 'answeredAt': dt(r.answeredAt)})
+          .map(
+            (r) => {
+              'id': r.id,
+              'attemptId': r.attemptId,
+              'questionId': r.questionId,
+              'correct': r.correct,
+              'answeredAt': dt(r.answeredAt),
+            },
+          )
           .toList(),
       'examQuestions': (await db.select(db.examQuestions).get())
           .map(
@@ -524,33 +539,42 @@ class BackupService {
             );
       }
 
-      for (final x in asMap<List<dynamic>>(p['examAttempts'] ?? const <dynamic>[])) {
+      for (final x in asMap<List<dynamic>>(
+        p['examAttempts'] ?? const <dynamic>[],
+      )) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.examAttempts).insert(
-          ExamAttemptsCompanion.insert(
-            id: Value(r['id'] as int),
-            paperId: Value(r['paperId'] as int?),
-            title: r['title'] as String,
-            totalQuestions: r['totalQuestions'] as int,
-            answeredQuestions: Value(r['answeredQuestions'] as int),
-            correctQuestions: Value(r['correctQuestions'] as int),
-            durationSeconds: Value(r['durationSeconds'] as int),
-            startedAt: req(r['startedAt'] as String),
-            finishedAt: Value(parse(r['finishedAt'] as String?)),
-          ),
-        );
+        await db
+            .into(db.examAttempts)
+            .insert(
+              ExamAttemptsCompanion.insert(
+                id: Value(r['id'] as int),
+                paperId: Value(r['paperId'] as int?),
+                title: r['title'] as String,
+                totalQuestions: r['totalQuestions'] as int,
+                answeredQuestions: Value(r['answeredQuestions'] as int),
+                correctQuestions: Value(r['correctQuestions'] as int),
+                durationSeconds: Value(r['durationSeconds'] as int),
+                startedAt: req(r['startedAt'] as String),
+                finishedAt: Value(parse(r['finishedAt'] as String?)),
+              ),
+            );
       }
-      for (final x in asMap<List<dynamic>>(p['examAttemptAnswers'] ?? const <dynamic>[])) {
+      for (final x in asMap<List<dynamic>>(
+        p['examAttemptAnswers'] ?? const <dynamic>[],
+      )) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.examAttemptAnswers).insert(
-          ExamAttemptAnswersCompanion.insert(
-            id: Value(r['id'] as int),
-            attemptId: r['attemptId'] as int,
-            questionId: r['questionId'] as int,
-            correct: r['correct'] as bool,
-            answeredAt: Value(req(r['answeredAt'] as String)),
-          ),
-        );
-      }    });
+        await db
+            .into(db.examAttemptAnswers)
+            .insert(
+              ExamAttemptAnswersCompanion.insert(
+                id: Value(r['id'] as int),
+                attemptId: r['attemptId'] as int,
+                questionId: r['questionId'] as int,
+                correct: r['correct'] as bool,
+                answeredAt: Value(req(r['answeredAt'] as String)),
+              ),
+            );
+      }
+    });
   }
 }

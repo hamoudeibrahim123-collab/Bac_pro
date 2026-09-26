@@ -13,7 +13,6 @@ import 'exam_engine_service.dart';
 import 'exam_paper_repository.dart';
 import '../mistakes/mistakes_repository.dart';
 
-
 class SmartExamScreen extends ConsumerStatefulWidget {
   const SmartExamScreen({super.key});
 
@@ -53,15 +52,22 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     if (!mounted || attempt == null || attempt.paperId == null) return;
     final examRepo = ref.read(examPaperRepositoryProvider);
     final examQuestions = await examRepo.getQuestions(attempt.paperId!);
-    final sourceIds = examQuestions.map((q) => q.sourceQuestionId).whereType<int>().toList();
+    final sourceIds = examQuestions
+        .map((q) => q.sourceQuestionId)
+        .whereType<int>()
+        .toList();
     if (sourceIds.length != examQuestions.length || sourceIds.isEmpty) return;
     final db = ref.read(databaseProvider);
-    final sourceQuestions = await (db.select(db.questions)..where((t) => t.id.isIn(sourceIds))).get();
+    final sourceQuestions = await (db.select(
+      db.questions,
+    )..where((t) => t.id.isIn(sourceIds))).get();
     final byId = {for (final q in sourceQuestions) q.id: q};
     final ordered = <Question>[];
     final orderedExamIds = <int>[];
     for (final eq in examQuestions) {
-      final source = eq.sourceQuestionId == null ? null : byId[eq.sourceQuestionId!];
+      final source = eq.sourceQuestionId == null
+          ? null
+          : byId[eq.sourceQuestionId!];
       if (source == null) return;
       ordered.add(source);
       orderedExamIds.add(eq.id);
@@ -70,14 +76,18 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     final answeredIds = <int>{};
     var correctCount = 0;
     for (final answer in answers) {
-      final eq = examQuestions.where((q) => q.id == answer.questionId).firstOrNull;
+      final eq = examQuestions
+          .where((q) => q.id == answer.questionId)
+          .firstOrNull;
       final sourceId = eq?.sourceQuestionId;
       if (sourceId != null) {
         answeredIds.add(sourceId);
         if (answer.correct) correctCount++;
       }
     }
-    final firstUnanswered = ordered.indexWhere((q) => !answeredIds.contains(q.id));
+    final firstUnanswered = ordered.indexWhere(
+      (q) => !answeredIds.contains(q.id),
+    );
     if (!mounted) return;
     setState(() {
       selected = ordered;
@@ -85,7 +95,9 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       current = firstUnanswered < 0 ? 0 : firstUnanswered;
       correct = correctCount;
       answeredCount = answeredIds.length;
-      answered..clear()..addAll(answeredIds);
+      answered
+        ..clear()
+        ..addAll(answeredIds);
       attemptId = attempt.id;
       startedAt = attempt.startedAt;
       started = true;
@@ -132,7 +144,9 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     // Never create a second active smart attempt if one already exists.
     // This protects against rapid taps and against the restore operation
     // racing with the start action after app launch.
-    final active = await ref.read(examAttemptRepositoryProvider).findActiveSmart();
+    final active = await ref
+        .read(examAttemptRepositoryProvider)
+        .findActiveSmart();
     if (active != null) {
       await _restoreActiveAttempt();
       return;
@@ -144,9 +158,9 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     setState(() => loading = true);
     try {
       final db = ref.read(databaseProvider);
-      final openMistakes = await (db.select(db.mistakes)
-            ..where((t) => t.mastery.isSmallerThanValue(80)))
-          .get();
+      final openMistakes = await (db.select(
+        db.mistakes,
+      )..where((t) => t.mastery.isSmallerThanValue(80))).get();
       final priorityQuestionIds = openMistakes
           .map((mistake) => mistake.questionId)
           .whereType<int>()
@@ -175,15 +189,15 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         questions: [
           for (var i = 0; i < chosen.length; i++)
             (id) => ExamQuestionsCompanion.insert(
-                  paperId: id,
-                  sourceQuestionId: Value(chosen[i].id),
-                  questionNumber: i + 1,
-                  content: chosen[i].question,
-                  answer: Value(chosen[i].answer),
-                  rubric: Value(chosen[i].explanation),
-                  lessonId: Value(chosen[i].lessonId),
-                  difficulty: Value(chosen[i].difficulty),
-                ),
+              paperId: id,
+              sourceQuestionId: Value(chosen[i].id),
+              questionNumber: i + 1,
+              content: chosen[i].question,
+              answer: Value(chosen[i].answer),
+              rubric: Value(chosen[i].explanation),
+              lessonId: Value(chosen[i].lessonId),
+              difficulty: Value(chosen[i].difficulty),
+            ),
         ],
       );
 
@@ -210,9 +224,8 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       _startTimer();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر بدء الامتحان: $error')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر بدء الامتحان: $error')));
       }
     } finally {
       if (mounted) setState(() => loading = false);
@@ -224,11 +237,13 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     if (current >= examQuestionIds.length) return;
 
     try {
-      final saved = await ref.read(examAttemptRepositoryProvider).addAnswer(
-        attemptId: attemptId!,
-        questionId: examQuestionIds[current],
-        correct: isCorrect,
-      );
+      final saved = await ref
+          .read(examAttemptRepositoryProvider)
+          .addAnswer(
+            attemptId: attemptId!,
+            questionId: examQuestionIds[current],
+            correct: isCorrect,
+          );
       if (!saved) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -238,10 +253,9 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         return;
       }
 
-      await ref.read(mistakesActionsProvider).recordQuestionOutcome(
-        question: q,
-        correct: isCorrect,
-      );
+      await ref
+          .read(mistakesActionsProvider)
+          .recordQuestionOutcome(question: q, correct: isCorrect);
 
       if (!mounted) return;
       setState(() {
@@ -286,10 +300,9 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         .clamp(0, examDuration.inSeconds);
 
     try {
-      final changed = await ref.read(examAttemptRepositoryProvider).finish(
-        localAttemptId,
-        durationSeconds: elapsed,
-      );
+      final changed = await ref
+          .read(examAttemptRepositoryProvider)
+          .finish(localAttemptId, durationSeconds: elapsed);
       final answers = await ref
           .read(examAttemptRepositoryProvider)
           .watchAnswers(localAttemptId)
@@ -298,8 +311,10 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         throw StateError('تعذر تثبيت نتيجة الامتحان.');
       }
       final finalAnswered = answers.length.clamp(0, selected.length);
-      final finalCorrect =
-          answers.where((answer) => answer.correct).length.clamp(0, finalAnswered);
+      final finalCorrect = answers
+          .where((answer) => answer.correct)
+          .length
+          .clamp(0, finalAnswered);
 
       if (!mounted) return;
       await showDialog<void>(
@@ -308,9 +323,17 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         builder: (_) => AlertDialog(
           title: Text(timeout ? 'انتهى وقت الامتحان' : 'نتيجة الامتحان الذكي'),
           content: Text(
-            'النتيجة: ' + finalCorrect.toString() + ' / ' + selected.length.toString() +
-            '\nالإجابات المصححة: ' + finalAnswered.toString() +
-            '\nالوقت: ' + (elapsed ~/ 60).toString() + 'د ' + (elapsed % 60).toString() + 'ث',
+            'النتيجة: ' +
+                finalCorrect.toString() +
+                ' / ' +
+                selected.length.toString() +
+                '\nالإجابات المصححة: ' +
+                finalAnswered.toString() +
+                '\nالوقت: ' +
+                (elapsed ~/ 60).toString() +
+                'د ' +
+                (elapsed % 60).toString() +
+                'ث',
           ),
           actions: [
             FilledButton(
@@ -339,11 +362,15 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
             .difference(startedAt ?? DateTime.now())
             .inSeconds
             .clamp(0, examDuration.inSeconds);
-        setState(() => _remaining = Duration(seconds: examDuration.inSeconds - elapsedNow));
-        _startTimer(reset: false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر إنهاء الامتحان: $error')),
+        setState(
+          () => _remaining = Duration(
+            seconds: examDuration.inSeconds - elapsedNow,
+          ),
         );
+        _startTimer(reset: false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('تعذر إنهاء الامتحان: $error')));
       }
     }
   }
@@ -376,7 +403,8 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
   String get _remainingLabel {
     final minutes = _remaining.inMinutes;
     final seconds = _remaining.inSeconds % 60;
-    return minutes.toString().padLeft(2, '0') + ':' +
+    return minutes.toString().padLeft(2, '0') +
+        ':' +
         seconds.toString().padLeft(2, '0');
   }
 
@@ -389,84 +417,76 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          if (!started)
-            ...[
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'محاكاة ذكية من بنكك الحقيقي',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'الأسئلة تُختار من البنك المحلي، مع أولوية للأسئلة المرتبطة بأخطاء لم تُتقن بعد. تبدأ الإجابة والتصحيح داخل الامتحان نفسه، ولا يوجد توليد وهمي للأسئلة.',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: count,
-                items: [5, 10, 15, 20]
-                    .map(
-                      (x) => DropdownMenuItem(
-                        value: x,
-                        child: Text(x.toString() + ' أسئلة'),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) => setState(() => count = v ?? 10),
-                decoration: const InputDecoration(labelText: 'حجم الامتحان'),
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: all.isEmpty ? null : () => generate(all),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(
-                  all.isEmpty ? 'أضف أسئلة أولاً' : 'ابدأ الامتحان',
-                ),
-              ),
-            ]
-          else if (selected.isNotEmpty)
-            ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'السؤال ' +
-                          (current + 1).toString() +
-                          ' من ' +
-                          selected.length.toString(),
+          if (!started) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'محاكاة ذكية من بنكك الحقيقي',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                  ),
-                  Chip(
-                    avatar: const Icon(Icons.timer_outlined, size: 18),
-                    label: Text(_remainingLabel),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  'الصحيح حتى الآن: $correct',
-                  style: Theme.of(context).textTheme.bodySmall,
+                    const SizedBox(height: 8),
+                    const Text(
+                      'الأسئلة تُختار من البنك المحلي، مع أولوية للأسئلة المرتبطة بأخطاء لم تُتقن بعد. تبدأ الإجابة والتصحيح داخل الامتحان نفسه، ولا يوجد توليد وهمي للأسئلة.',
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
-                value: (current + 1) / selected.length,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: count,
+              items: [5, 10, 15, 20]
+                  .map(
+                    (x) => DropdownMenuItem(
+                      value: x,
+                      child: Text(x.toString() + ' أسئلة'),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) => setState(() => count = v ?? 10),
+              decoration: const InputDecoration(labelText: 'حجم الامتحان'),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: all.isEmpty ? null : () => generate(all),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(all.isEmpty ? 'أضف أسئلة أولاً' : 'ابدأ الامتحان'),
+            ),
+          ] else if (selected.isNotEmpty) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'السؤال ' +
+                        (current + 1).toString() +
+                        ' من ' +
+                        selected.length.toString(),
+                  ),
+                ),
+                Chip(
+                  avatar: const Icon(Icons.timer_outlined, size: 18),
+                  label: Text(_remainingLabel),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                'الصحيح حتى الآن: $correct',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 12),
-              finalQuestionCard(context, selected[current]),
-            ],
+            ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: (current + 1) / selected.length),
+            const SizedBox(height: 12),
+            finalQuestionCard(context, selected[current]),
+          ],
         ],
       ),
     );
@@ -486,10 +506,8 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
             padding: const EdgeInsets.all(20),
             child: Text(
               q.question,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                height: 1.5,
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(height: 1.5, fontWeight: FontWeight.w700),
             ),
           ),
         ),
@@ -511,13 +529,13 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
                         index == correctIndex
                             ? Icons.check_circle
                             : index == selectedOption
-                                ? Icons.cancel
-                                : Icons.radio_button_unchecked,
+                            ? Icons.cancel
+                            : Icons.radio_button_unchecked,
                         color: index == correctIndex
                             ? Colors.green
                             : index == selectedOption
-                                ? Theme.of(context).colorScheme.error
-                                : null,
+                            ? Theme.of(context).colorScheme.error
+                            : null,
                       )
                     : null,
               ),
@@ -536,10 +554,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
           FilledButton(
             onPressed: selectedOption == null
                 ? null
-                : () => _submitAnswer(
-                      q,
-                      selectedOption == correctIndex,
-                    ),
+                : () => _submitAnswer(q, selectedOption == correctIndex),
             child: const Text('تحقق من الإجابة'),
           ),
         if (!graded && (options.isEmpty || correctIndex < 0))

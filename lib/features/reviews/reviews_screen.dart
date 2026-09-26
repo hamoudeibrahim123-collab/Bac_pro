@@ -32,28 +32,29 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
       if (mounted) _next();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ المراجعة: $error')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر حفظ المراجعة: $error')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _resolveMistake(Mistake mistake, {required bool understood}) async {
+  Future<void> _resolveMistake(
+    Mistake mistake, {
+    required bool understood,
+  }) async {
     setState(() => _busy = true);
     try {
-      await ref.read(mistakesActionsProvider).resolve(
-        mistake,
-        understood: understood,
-      );
+      await ref
+          .read(mistakesActionsProvider)
+          .resolve(mistake, understood: understood);
       if (mounted) _next();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ نتيجة الخطأ: $error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('تعذر حفظ نتيجة الخطأ: $error')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -136,19 +137,19 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                           children: [
                             Text(
                               card.front,
-                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                height: 1.45,
-                              ),
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.45,
+                                  ),
                               textAlign: TextAlign.center,
                             ),
                             if (_showBack) ...[
                               const Divider(height: 30),
                               Text(
                                 card.back,
-                                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                  height: 1.7,
-                                ),
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(height: 1.7),
                               ),
                             ],
                           ],
@@ -229,7 +230,9 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                                 const SizedBox(width: 8),
                                 Text(
                                   mistake.category,
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ],
                             ),
@@ -238,12 +241,13 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                               mistake.note?.isNotEmpty == true
                                   ? mistake.note!
                                   : 'راجع الفكرة المرتبطة بهذا الخطأ.',
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                height: 1.7,
-                              ),
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(height: 1.7),
                             ),
                             const SizedBox(height: 14),
-                            LinearProgressIndicator(value: mistake.mastery / 100),
+                            LinearProgressIndicator(
+                              value: mistake.mastery / 100,
+                            ),
                             const SizedBox(height: 6),
                             Text('إتقان هذه النقطة: ${mistake.mastery}%'),
                           ],
@@ -257,7 +261,10 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                           child: OutlinedButton(
                             onPressed: _busy
                                 ? null
-                                : () => _resolveMistake(mistake, understood: false),
+                                : () => _resolveMistake(
+                                    mistake,
+                                    understood: false,
+                                  ),
                             child: const Text('ما زلت أخطئ'),
                           ),
                         ),
@@ -266,7 +273,10 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                           child: FilledButton(
                             onPressed: _busy
                                 ? null
-                                : () => _resolveMistake(mistake, understood: true),
+                                : () => _resolveMistake(
+                                    mistake,
+                                    understood: true,
+                                  ),
                             child: const Text('فهمتها'),
                           ),
                         ),
@@ -363,9 +373,8 @@ class _DoneCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(text, textAlign: TextAlign.center),

@@ -39,8 +39,9 @@ class MistakesActions {
     int? lessonId,
     String category = 'understanding',
     String? note,
-  }) =>
-      db.into(db.mistakes).insert(
+  }) => db
+      .into(db.mistakes)
+      .insert(
         MistakesCompanion.insert(
           questionId: Value(questionId),
           subjectId: Value(subjectId),
@@ -60,7 +61,9 @@ class MistakesActions {
     final reps = understood ? mistake.repetitions + 1 : 0;
     final next = now.add(Duration(days: update.nextReviewDays));
     await db.transaction(() async {
-      await (db.update(db.mistakes)..where((t) => t.id.equals(mistake.id))).write(
+      await (db.update(
+        db.mistakes,
+      )..where((t) => t.id.equals(mistake.id))).write(
         MistakesCompanion(
           mastery: Value(update.mastery),
           repetitions: Value(reps),
@@ -68,22 +71,21 @@ class MistakesActions {
           updatedAt: Value(now),
         ),
       );
-      await (db.update(db.reviews)
-            ..where(
-              (t) =>
-                  t.mistakeId.equals(mistake.id) &
-                  t.completedAt.isNull(),
-            ))
+      await (db.update(db.reviews)..where(
+            (t) => t.mistakeId.equals(mistake.id) & t.completedAt.isNull(),
+          ))
           .write(ReviewsCompanion(completedAt: Value(now)));
-      await db.into(db.reviews).insert(
-        ReviewsCompanion.insert(
-          mistakeId: Value(mistake.id),
-          scheduledAt: next,
-          completedAt: Value(understood ? now : null),
-          quality: Value(understood ? 4 : 1),
-          intervalDays: Value(update.nextReviewDays),
-        ),
-      );
+      await db
+          .into(db.reviews)
+          .insert(
+            ReviewsCompanion.insert(
+              mistakeId: Value(mistake.id),
+              scheduledAt: next,
+              completedAt: Value(understood ? now : null),
+              quality: Value(understood ? 4 : 1),
+              intervalDays: Value(update.nextReviewDays),
+            ),
+          );
     });
   }
 
@@ -96,14 +98,35 @@ class MistakesActions {
     final now = DateTime.now();
     final key = 'exam:$paperId:${question.questionNumber}';
     await db.transaction(() async {
-      final existing = await (db.select(db.mistakes)
-            ..where(
-              (t) =>
-                  t.category.equals('exam_question') &
-                  t.note.equals(key),
-            )
-            ..limit(1))
-          .getSingleOrNull();
+      if (question.lessonId != null) {
+        final lesson = await (db.select(
+          db.lessons,
+        )..where((t) => t.id.equals(question.lessonId!))).getSingleOrNull();
+        if (lesson != null) {
+          final lessonUpdate = AdaptiveMasteryEngine.update(
+            currentMastery: lesson.mastery,
+            correct: correct,
+            difficulty: question.difficulty,
+          );
+          await (db.update(
+            db.lessons,
+          )..where((t) => t.id.equals(lesson.id))).write(
+            LessonsCompanion(
+              mastery: Value(lessonUpdate.mastery),
+              updatedAt: Value(now),
+            ),
+          );
+        }
+      }
+
+      final existing =
+          await (db.select(db.mistakes)
+                ..where(
+                  (t) =>
+                      t.category.equals('exam_question') & t.note.equals(key),
+                )
+                ..limit(1))
+              .getSingleOrNull();
 
       if (correct) {
         if (existing != null) {
@@ -123,7 +146,9 @@ class MistakesActions {
           correct: false,
           difficulty: question.difficulty,
         );
-        final mistakeId = await db.into(db.mistakes).insert(
+        final mistakeId = await db
+            .into(db.mistakes)
+            .insert(
               MistakesCompanion.insert(
                 subjectId: Value(subjectId),
                 lessonId: Value(question.lessonId),
@@ -131,11 +156,14 @@ class MistakesActions {
                 note: Value(key),
                 mastery: Value(update.mastery),
                 repetitions: const Value(0),
-                nextReviewAt:
-                    Value(now.add(Duration(days: update.nextReviewDays))),
+                nextReviewAt: Value(
+                  now.add(Duration(days: update.nextReviewDays)),
+                ),
               ),
             );
-        await db.into(db.reviews).insert(
+        await db
+            .into(db.reviews)
+            .insert(
               ReviewsCompanion.insert(
                 mistakeId: Value(mistakeId),
                 scheduledAt: now.add(Duration(days: update.nextReviewDays)),
@@ -162,9 +190,9 @@ class MistakesActions {
 
     await db.transaction(() async {
       if (question.lessonId != null) {
-        final lesson = await (db.select(db.lessons)
-              ..where((t) => t.id.equals(question.lessonId!)))
-            .getSingleOrNull();
+        final lesson = await (db.select(
+          db.lessons,
+        )..where((t) => t.id.equals(question.lessonId!))).getSingleOrNull();
         if (lesson != null) {
           final update = AdaptiveMasteryEngine.update(
             currentMastery: lesson.mastery,
@@ -172,7 +200,9 @@ class MistakesActions {
             difficulty: question.difficulty,
             responseTimeSeconds: responseTimeSeconds,
           );
-          await (db.update(db.lessons)..where((t) => t.id.equals(lesson.id))).write(
+          await (db.update(
+            db.lessons,
+          )..where((t) => t.id.equals(lesson.id))).write(
             LessonsCompanion(
               mastery: Value(update.mastery),
               updatedAt: Value(now),
@@ -181,10 +211,11 @@ class MistakesActions {
         }
       }
 
-      final existing = await (db.select(db.mistakes)
-            ..where((t) => t.questionId.equals(question.id))
-            ..limit(1))
-          .getSingleOrNull();
+      final existing =
+          await (db.select(db.mistakes)
+                ..where((t) => t.questionId.equals(question.id))
+                ..limit(1))
+              .getSingleOrNull();
 
       if (!correct) {
         if (existing == null) {
@@ -194,7 +225,9 @@ class MistakesActions {
             difficulty: question.difficulty,
             responseTimeSeconds: responseTimeSeconds,
           );
-          final mistakeId = await db.into(db.mistakes).insert(
+          final mistakeId = await db
+              .into(db.mistakes)
+              .insert(
                 MistakesCompanion.insert(
                   questionId: Value(question.id),
                   subjectId: Value(question.subjectId),
@@ -203,10 +236,14 @@ class MistakesActions {
                   note: Value('إجابة خاطئة: ${question.question}'),
                   mastery: Value(update.mastery),
                   repetitions: const Value(0),
-                  nextReviewAt: Value(now.add(Duration(days: update.nextReviewDays))),
+                  nextReviewAt: Value(
+                    now.add(Duration(days: update.nextReviewDays)),
+                  ),
                 ),
               );
-          await db.into(db.reviews).insert(
+          await db
+              .into(db.reviews)
+              .insert(
                 ReviewsCompanion.insert(
                   mistakeId: Value(mistakeId),
                   scheduledAt: now.add(Duration(days: update.nextReviewDays)),
@@ -214,10 +251,20 @@ class MistakesActions {
                 ),
               );
         } else {
-          await _updateMistake(existing, correct: false, difficulty: question.difficulty, now: now);
+          await _updateMistake(
+            existing,
+            correct: false,
+            difficulty: question.difficulty,
+            now: now,
+          );
         }
       } else if (existing != null) {
-        await _updateMistake(existing, correct: true, difficulty: question.difficulty, now: now);
+        await _updateMistake(
+          existing,
+          correct: true,
+          difficulty: question.difficulty,
+          now: now,
+        );
       }
     });
   }
@@ -243,21 +290,20 @@ class MistakesActions {
         updatedAt: Value(now),
       ),
     );
-    await (db.update(db.reviews)
-          ..where(
-            (t) =>
-                t.mistakeId.equals(mistake.id) &
-                t.completedAt.isNull(),
-          ))
+    await (db.update(db.reviews)..where(
+          (t) => t.mistakeId.equals(mistake.id) & t.completedAt.isNull(),
+        ))
         .write(ReviewsCompanion(completedAt: Value(now)));
-    await db.into(db.reviews).insert(
-      ReviewsCompanion.insert(
-        mistakeId: Value(mistake.id),
-        scheduledAt: next,
-        completedAt: Value(correct ? now : null),
-        quality: Value(correct ? 4 : 1),
-        intervalDays: Value(update.nextReviewDays),
-      ),
-    );
+    await db
+        .into(db.reviews)
+        .insert(
+          ReviewsCompanion.insert(
+            mistakeId: Value(mistake.id),
+            scheduledAt: next,
+            completedAt: Value(correct ? now : null),
+            quality: Value(correct ? 4 : 1),
+            intervalDays: Value(update.nextReviewDays),
+          ),
+        );
   }
 }

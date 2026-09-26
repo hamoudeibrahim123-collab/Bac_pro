@@ -29,40 +29,49 @@ class LocalAIModelSpec {
 }
 
 class LocalLLMService {
-  LocalLLMService({http.Client? client})
-      : _client = client ?? http.Client();
+  LocalLLMService({http.Client? client}) : _client = client ?? http.Client();
 
   static const strongModel = LocalAIModelSpec(
     id: 'qwen3-4b-q4_k_m',
     name: 'Qwen3 4B • Q4_K_M',
     fileName: 'Qwen3-4B-Q4_K_M.gguf',
-    url:
-        'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true',
-    sha256:
-        '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5',
+    url: 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true',
+    sha256: '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5',
     sizeLabel: '2.5 GB',
     description: 'الخيار الأقوى للتفسير والاستدلال، ويحتاج مساحة وذاكرة أكبر.',
+  );
+
+  // Experimental low-storage build: keeps the 4B model family while reducing the GGUF file to ~1.53 GB.
+  // Keep this opt-in until the curriculum benchmark confirms acceptable quality.
+  static const compressedStrongModel = LocalAIModelSpec(
+    id: 'qwen3-4b-iq2_m',
+    name: 'Qwen3 4B • IQ2_M (Experimental)',
+    fileName: 'Qwen3-4B-128K-UD-IQ2_M.gguf',
+    url: 'https://huggingface.co/unsloth/Qwen3-4B-128K-GGUF/resolve/main/Qwen3-4B-128K-UD-IQ2_M.gguf?download=true',
+    sha256: '120d2f0f11d5fa5b95984cf627515aac576fa34025beea2e55d18273fcfd4204',
+    sizeLabel: '1.53 GB',
+    description: 'نسخة مضغوطة تجريبية من Qwen3 4B لتقليل التخزين؛ لا تعتمد كخيار افتراضي قبل اختبار الجودة.',
   );
 
   static const compactModel = LocalAIModelSpec(
     id: 'qwen2.5-1.5b-q4_k_m',
     name: 'Qwen2.5 1.5B • Q4_K_M',
     fileName: 'qwen2.5-1.5b-instruct-q4_k_m.gguf',
-    url:
-        'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true',
-    sha256:
-        '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',
+    url: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true',
+    sha256: '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',
     sizeLabel: '1.12 GB',
     description: 'الخيار الأخف للأجهزة محدودة الذاكرة.',
   );
 
   static const models = <LocalAIModelSpec>[
-    strongModel,
+    compressedStrongModel,
     compactModel,
+    strongModel,
   ];
 
-  final LlamaController _controller = LlamaController();
+  LlamaController _controller = LlamaController();
   final http.Client _client;
+  bool _disposed = false;
 
   bool _loaded = false;
   bool _downloading = false;
@@ -81,16 +90,12 @@ class LocalLLMService {
     return directory.path + '/' + model.fileName;
   }
 
-  Future<bool> hasStoredModel([
-    LocalAIModelSpec model = strongModel,
-  ]) async {
+  Future<bool> hasStoredModel([LocalAIModelSpec model = strongModel]) async {
     final file = File(await _storedPath(model));
     return await file.exists() && await file.length() > 100 * 1024 * 1024;
   }
 
-  Future<bool> loadStoredModel([
-    LocalAIModelSpec model = strongModel,
-  ]) async {
+  Future<bool> loadStoredModel([LocalAIModelSpec model = strongModel]) async {
     final path = await _storedPath(model);
     if (!await hasStoredModel(model)) return false;
     await loadModel(path, model: model);
@@ -98,12 +103,16 @@ class LocalLLMService {
   }
 
   Future<bool> loadAnyStoredModel() async {
-    if (await hasStoredModel(strongModel)) {
-      await loadStoredModel(strongModel);
+    if (await hasStoredModel(compressedStrongModel)) {
+      await loadStoredModel(compressedStrongModel);
       return true;
     }
     if (await hasStoredModel(compactModel)) {
       await loadStoredModel(compactModel);
+      return true;
+    }
+    if (await hasStoredModel(strongModel)) {
+      await loadStoredModel(strongModel);
       return true;
     }
     final directory = await getApplicationDocumentsDirectory();
@@ -115,6 +124,27 @@ class LocalLLMService {
     return false;
   }
 
+  Future<int> cleanupUnusedModels() async {
+    final directory = await getApplicationDocumentsDirectory();
+    final protectedPath = _modelPath;
+    var freedBytes = 0;
+
+    for (final model in models) {
+      final file = File(directory.path + '/' + model.fileName);
+      if (file.path == protectedPath) continue;
+      if (!await file.exists()) continue;
+      freedBytes += await file.length();
+      await file.delete();
+    }
+
+    final custom = File(directory.path + '/custom-model.gguf');
+    if (custom.path != protectedPath && await custom.exists()) {
+      freedBytes += await custom.length();
+      await custom.delete();
+    }
+
+    return freedBytes;
+  }
 
   Future<String> pickModel({void Function(double progress)? onProgress}) async {
     final picked = await FilePicker.pickFile(
@@ -161,11 +191,19 @@ class LocalLLMService {
     void Function(double progress)? onProgress,
   }) async {
     final gpu = await _controller.detectGpu();
-    final compact = gpu.freeRamBytes < 5 * 1024 * 1024 * 1024;
+    // Prefer the 1.53 GB 4B build on capable phones; fall back to the 1.12 GB
+    // compact model when free RAM is low. The 2.5 GB build remains opt-in.
+    final lowMemory = gpu.freeRamBytes < 4 * 1024 * 1024 * 1024;
     return downloadModel(
-      compact ? compactModel : strongModel,
+      lowMemory ? compactModel : compressedStrongModel,
       onProgress: onProgress,
     );
+  }
+
+  Future<String> downloadCompressedStrongModel({
+    void Function(double progress)? onProgress,
+  }) {
+    return downloadModel(compressedStrongModel, onProgress: onProgress);
   }
 
   Future<String> downloadCompactModel({
@@ -196,8 +234,7 @@ class LocalLLMService {
         ..headers['Accept'] = 'application/octet-stream';
 
       if (existing > 0) {
-        request.headers['Range'] =
-            'bytes=' + existing.toString() + '-';
+        request.headers['Range'] = 'bytes=' + existing.toString() + '-';
       }
 
       final response = await _client
@@ -226,8 +263,7 @@ class LocalLLMService {
           sink.add(chunk);
           received += chunk.length;
           if (total > 0) {
-            _downloadProgress =
-                (received / total).clamp(0, 1).toDouble();
+            _downloadProgress = (received / total).clamp(0, 1).toDouble();
             onProgress?.call(_downloadProgress);
           }
         }
@@ -270,10 +306,10 @@ class LocalLLMService {
     return output.events.single.toString();
   }
 
-  Future<void> loadModel(
-    String path, {
-    LocalAIModelSpec? model,
-  }) async {
+  Future<void> loadModel(String path, {LocalAIModelSpec? model}) async {
+    if (_disposed) {
+      throw StateError('خدمة الذكاء الاصطناعي متوقفة.');
+    }
     final file = File(path);
     if (!await file.exists()) {
       throw StateError('ملف نموذج الذكاء الاصطناعي غير موجود.');
@@ -287,12 +323,13 @@ class LocalLLMService {
     if (_loaded) {
       await _controller.stop().catchError((_) {});
       await _controller.dispose();
+      _controller = LlamaController();
       _loaded = false;
+      _model = null;
     }
 
     final gpu = await _controller.detectGpu();
-    final lowMemory =
-        gpu.freeRamBytes < 3 * 1024 * 1024 * 1024;
+    final lowMemory = gpu.freeRamBytes < 3 * 1024 * 1024 * 1024;
 
     await _controller.loadModel(
       modelPath: path,
@@ -314,9 +351,7 @@ class LocalLLMService {
     void Function(String token)? onToken,
   }) async {
     if (!_loaded) {
-      throw StateError(
-        'نموذج الذكاء غير جاهز. اضغط «تجهيز النموذج» أولاً.',
-      );
+      throw StateError('نموذج الذكاء غير جاهز. اضغط «تجهيز النموذج» أولاً.');
     }
 
     final buffer = StringBuffer();
@@ -391,12 +426,12 @@ class LocalLLMService {
   Future<void> stop() => _controller.stop();
 
   Future<void> dispose() async {
-    if (_loaded) {
-      await _controller.stop().catchError((_) {});
-      await _controller.dispose();
-      _loaded = false;
-      _model = null;
-    }
+    if (_disposed) return;
+    _disposed = true;
+    await _controller.stop().catchError((_) {});
+    await _controller.dispose();
+    _loaded = false;
+    _model = null;
     _client.close();
   }
 }

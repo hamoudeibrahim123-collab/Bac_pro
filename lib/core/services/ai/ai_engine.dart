@@ -3,29 +3,57 @@ import 'dart:convert';
 import 'local_llm_service.dart';
 
 abstract class AIEngine {
-  Future<String> summarize(String input, {void Function(String token)? onToken});
-  Future<String> generateQuestions(String subject, {void Function(String token)? onToken});
-  Future<String> generateFlashcards(String subject, {void Function(String token)? onToken});
-  Future<String> explainMistake(String mistake, {void Function(String token)? onToken});
-  Future<String> adaptDifficulty(String performanceSummary, {void Function(String token)? onToken});
-  Future<String> answerFromCurriculum(String question, String context, {void Function(String token)? onToken});
-  Future<List<Map<String, dynamic>>> generateQuestionsStructured(String content);
-  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(String content);
+  Future<String> summarize(
+    String input, {
+    void Function(String token)? onToken,
+  });
+  Future<String> generateQuestions(
+    String subject, {
+    void Function(String token)? onToken,
+  });
+  Future<String> generateFlashcards(
+    String subject, {
+    void Function(String token)? onToken,
+  });
+  Future<String> explainMistake(
+    String mistake, {
+    void Function(String token)? onToken,
+  });
+  Future<String> adaptDifficulty(
+    String performanceSummary, {
+    void Function(String token)? onToken,
+  });
+  Future<String> answerFromCurriculum(
+    String question,
+    String context, {
+    void Function(String token)? onToken,
+  });
+  Future<List<Map<String, dynamic>>> generateQuestionsStructured(
+    String content,
+  );
+  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(
+    String content,
+  );
   Future<void> stop();
 }
 
 class AIPromptTemplates {
-  static const tutorSystem = '''أنت مدرس خصوصي متخصص بالباكالوريا السورية. حلّل السؤال بدقة، ثم أعطِ النتيجة التعليمية فقط دون عرض التفكير الداخلي. استخدم العربية الفصحى المبسطة. لا تخمّن، وإذا نقصت المعطيات اذكر ذلك صراحة. عند المسائل الحسابية اكتب المعادلة ثم التعويض ثم النتيجة ووحدة القياس.''';
-  static const examSystem = '''أنت مولّد أسئلة امتحانية للباكالوريا السورية. التزم بالمحتوى المقدم فقط. اجعل الأسئلة قابلة للتصحيح، وتجنب الغموض وتكرار الفكرة. لا تعرض التفكير الداخلي ولا تضف معلومات خارج المصدر.''';
-  static const reviewSystem = '''أنت مدرب مراجعة متباعدة. ركّز على الأخطاء ونقاط الضعف. اجعل كل خطوة قابلة للتنفيذ، ولا تخترع بيانات عن الطالب. لا تعرض التفكير الداخلي.''';
+  static const tutorSystem =
+      '''أنت مدرس خصوصي متخصص بالباكالوريا السورية. حلّل السؤال بدقة، ثم أعطِ النتيجة التعليمية فقط دون عرض التفكير الداخلي. استخدم العربية الفصحى المبسطة. لا تخمّن، وإذا نقصت المعطيات اذكر ذلك صراحة. عند المسائل الحسابية اكتب المعادلة ثم التعويض ثم النتيجة ووحدة القياس.''';
+  static const examSystem =
+      '''أنت مولّد أسئلة امتحانية للباكالوريا السورية. التزم بالمحتوى المقدم فقط. اجعل الأسئلة قابلة للتصحيح، وتجنب الغموض وتكرار الفكرة. لا تعرض التفكير الداخلي ولا تضف معلومات خارج المصدر.''';
+  static const reviewSystem =
+      '''أنت مدرب مراجعة متباعدة. ركّز على الأخطاء ونقاط الضعف. اجعل كل خطوة قابلة للتنفيذ، ولا تخترع بيانات عن الطالب. لا تعرض التفكير الداخلي.''';
 
-  static String clipContext(String content, {int maxChars = 18000}) {
+  static String clipContext(String content, {int maxChars = 12000}) {
     final normalized = content.trim();
     if (normalized.length <= maxChars) return normalized;
-    return normalized.substring(0, maxChars) + '\n[تم اختصار السياق للحفاظ على مساحة الإجابة]';
+    return normalized.substring(0, maxChars) +
+        '\n[تم اختصار السياق للحفاظ على مساحة الإجابة]';
   }
 
-  static const system = '''أنت «معلّم باك» داخل تطبيق Bac Pro للباكالوريا السورية.
+  static const system =
+      '''أنت «معلّم باك» داخل تطبيق Bac Pro للباكالوريا السورية.
 دورك مدرس دقيق وهادئ، تشرح بالعربية الفصحى المبسطة مع الحفاظ على الرموز والقوانين.
 لا تخترع معلومة ولا تكمل نقصاً من عندك.
 عند وجود مصدر/سياق، اعتبره المرجع الوحيد للحقائق.
@@ -34,19 +62,22 @@ class AIPromptTemplates {
 إذا كان السؤال غير واضح اطلب التوضيح بدل التخمين.
 لا تكرر السؤال ولا تضع مقدمة طويلة.''';
 
-  static String summarize(String input) => '''لخّص المحتوى التالي للطالب مع الحفاظ على المعلومات المهمة.
+  static String summarize(String input) =>
+      '''لخّص المحتوى التالي للطالب مع الحفاظ على المعلومات المهمة.
 أخرج: الفكرة العامة، أهم النقاط، المصطلحات، القوانين/العلاقات، وما يجب حفظه.
 المحتوى:
 ${clipContext(input)}''';
 
-  static String generateQuestions(String subject) => '''أنشئ 5 أسئلة تدريبية من المحتوى التالي حصراً.
+  static String generateQuestions(String subject) =>
+      '''أنشئ 5 أسئلة تدريبية من المحتوى التالي حصراً.
 لكل سؤال: الإجابة الصحيحة + شرح مختصر.
 وزّع الصعوبة بين 1 و2 و3.
 لا تضف معلومة خارج المحتوى.
 المحتوى:
 ${clipContext(subject)}''';
 
-  static String generateFlashcards(String subject) => '''أنشئ بطاقات مراجعة عربية من المحتوى التالي حصراً.
+  static String generateFlashcards(String subject) =>
+      '''أنشئ بطاقات مراجعة عربية من المحتوى التالي حصراً.
 ركز على التعاريف والقوانين والعلاقات والأفكار التي يكثر نسيانها.
 المحتوى:
 ${clipContext(subject)}''';
@@ -57,11 +88,13 @@ ${clipContext(subject)}''';
 الخطأ:
 ${clipContext(mistake, maxChars: 9000)}''';
 
-  static String adaptDifficulty(String performanceSummary) => '''حلّل أداء الطالب وحدد المستوى المناسب للسؤال التالي: 1 سهل، 2 متوسط، 3 صعب.
+  static String adaptDifficulty(String performanceSummary) =>
+      '''حلّل أداء الطالب وحدد المستوى المناسب للسؤال التالي: 1 سهل، 2 متوسط، 3 صعب.
 أعط سبباً مختصراً ومهارة يجب تدريبها.
 ${clipContext(performanceSummary, maxChars: 9000)}''';
 
-  static String curriculumAnswer(String question, String context) => '''أجب عن سؤال الطالب اعتماداً فقط على المقتطفات المرفقة.
+  static String curriculumAnswer(String question, String context) =>
+      '''أجب عن سؤال الطالب اعتماداً فقط على المقتطفات المرفقة.
 المطلوب:
 1) جواب مباشر واضح.
 2) شرح خطوة بخطوة يناسب طالب بكالوريا.
@@ -74,7 +107,8 @@ $question
 المقتطفات:
 ${clipContext(context)}''';
 
-  static String structuredQuestions(String content) => '''حوّل المحتوى التالي إلى 5 أسئلة تدريبية.
+  static String structuredQuestions(String content) =>
+      '''حوّل المحتوى التالي إلى 5 أسئلة تدريبية.
 اعتمد حصراً على المحتوى. أخرج JSON صالحاً فقط، بلا Markdown.
 الصيغة:
 [{"question":"...","answer":"...","explanation":"...","options":[],"difficulty":2}]
@@ -83,7 +117,8 @@ difficulty رقم من 1 إلى 3.
 المحتوى:
 ${clipContext(content)}''';
 
-  static String structuredFlashcards(String content) => '''حوّل المحتوى التالي إلى 5 بطاقات مراجعة.
+  static String structuredFlashcards(String content) =>
+      '''حوّل المحتوى التالي إلى 5 بطاقات مراجعة.
 اعتمد حصراً على المحتوى. أخرج JSON صالحاً فقط، بلا Markdown.
 الصيغة:
 [{"front":"...","back":"...","tags":"...","difficulty":2}]
@@ -94,7 +129,8 @@ ${clipContext(content)}''';
 }
 
 class LocalAIEngine implements AIEngine {
-  LocalAIEngine([LocalLLMService? service]) : llm = service ?? LocalLLMService();
+  LocalAIEngine([LocalLLMService? service])
+    : llm = service ?? LocalLLMService();
 
   final LocalLLMService llm;
 
@@ -116,38 +152,69 @@ class LocalAIEngine implements AIEngine {
   }
 
   @override
-  Future<String> summarize(String input, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.summarize(input), system: AIPromptTemplates.reviewSystem, onToken: onToken);
+  Future<String> summarize(
+    String input, {
+    void Function(String token)? onToken,
+  }) => _chat(
+    AIPromptTemplates.summarize(input),
+    system: AIPromptTemplates.reviewSystem,
+    onToken: onToken,
+  );
 
   @override
-  Future<String> generateQuestions(String subject, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.generateQuestions(subject), system: AIPromptTemplates.examSystem, maxTokens: 900, onToken: onToken);
+  Future<String> generateQuestions(
+    String subject, {
+    void Function(String token)? onToken,
+  }) => _chat(
+    AIPromptTemplates.generateQuestions(subject),
+    system: AIPromptTemplates.examSystem,
+    maxTokens: 900,
+    onToken: onToken,
+  );
 
   @override
-  Future<String> generateFlashcards(String subject, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.generateFlashcards(subject), system: AIPromptTemplates.reviewSystem, maxTokens: 900, onToken: onToken);
+  Future<String> generateFlashcards(
+    String subject, {
+    void Function(String token)? onToken,
+  }) => _chat(
+    AIPromptTemplates.generateFlashcards(subject),
+    system: AIPromptTemplates.reviewSystem,
+    maxTokens: 900,
+    onToken: onToken,
+  );
 
   @override
-  Future<String> explainMistake(String mistake, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.explainMistake(mistake), system: AIPromptTemplates.tutorSystem, onToken: onToken);
+  Future<String> explainMistake(
+    String mistake, {
+    void Function(String token)? onToken,
+  }) => _chat(
+    AIPromptTemplates.explainMistake(mistake),
+    system: AIPromptTemplates.tutorSystem,
+    onToken: onToken,
+  );
 
   @override
-  Future<String> adaptDifficulty(String performanceSummary, {void Function(String token)? onToken}) =>
-      _chat(AIPromptTemplates.adaptDifficulty(performanceSummary), system: AIPromptTemplates.reviewSystem, onToken: onToken);
+  Future<String> adaptDifficulty(
+    String performanceSummary, {
+    void Function(String token)? onToken,
+  }) => _chat(
+    AIPromptTemplates.adaptDifficulty(performanceSummary),
+    system: AIPromptTemplates.reviewSystem,
+    onToken: onToken,
+  );
 
   @override
   Future<String> answerFromCurriculum(
     String question,
     String context, {
     void Function(String token)? onToken,
-  }) =>
-      _chat(
-        AIPromptTemplates.curriculumAnswer(question, context),
-        system: AIPromptTemplates.tutorSystem,
-        maxTokens: 900,
-        temperature: 0.12,
-        onToken: onToken,
-      );
+  }) => _chat(
+    AIPromptTemplates.curriculumAnswer(question, context),
+    system: AIPromptTemplates.tutorSystem,
+    maxTokens: 650,
+    temperature: 0.12,
+    onToken: onToken,
+  );
 
   @override
   Future<List<Map<String, dynamic>>> generateQuestionsStructured(
@@ -157,7 +224,7 @@ class LocalAIEngine implements AIEngine {
     final raw = await _chat(
       prompt,
       system: AIPromptTemplates.examSystem,
-      maxTokens: 1100,
+      maxTokens: 800,
       temperature: 0.05,
     );
     try {
@@ -166,7 +233,7 @@ class LocalAIEngine implements AIEngine {
       final repaired = await _chat(
         'أصلح JSON فقط دون تغيير المحتوى. أعد مصفوفة JSON صالحة فقط.\n$raw',
         system: AIPromptTemplates.examSystem,
-        maxTokens: 1200,
+        maxTokens: 900,
         temperature: 0.0,
       );
       return AIJsonParser.parseQuestions(repaired);
@@ -180,7 +247,7 @@ class LocalAIEngine implements AIEngine {
     final raw = await _chat(
       AIPromptTemplates.structuredFlashcards(content),
       system: AIPromptTemplates.reviewSystem,
-      maxTokens: 900,
+      maxTokens: 700,
       temperature: 0.05,
     );
     try {
@@ -189,7 +256,7 @@ class LocalAIEngine implements AIEngine {
       final repaired = await _chat(
         'أصلح JSON فقط دون تغيير المحتوى. أعد مصفوفة JSON صالحة فقط.\n$raw',
         system: AIPromptTemplates.reviewSystem,
-        maxTokens: 1000,
+        maxTokens: 800,
         temperature: 0.0,
       );
       return AIJsonParser.parseFlashcards(repaired);
@@ -236,9 +303,9 @@ class AIJsonParser {
       if (q.isEmpty || a.isEmpty) continue;
       final options = item['options'] is List
           ? (item['options'] as List)
-              .map((e) => e.toString().trim())
-              .where((e) => e.isNotEmpty)
-              .toList()
+                .map((e) => e.toString().trim())
+                .where((e) => e.isNotEmpty)
+                .toList()
           : <String>[];
       result.add({
         'question': q,

@@ -6,20 +6,13 @@ import 'package:bac_pro/features/exams/exam_engine_service.dart';
 import 'package:bac_pro/database/app_database.dart';
 
 void main() {
-
   test('reuses an existing active official attempt', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final repo = ExamAttemptRepository(db);
 
-    final first = await repo.start(
-      title: 'محاولة',
-      totalQuestions: 3,
-    );
-    final second = await repo.start(
-      title: 'محاولة ثانية',
-      totalQuestions: 3,
-    );
+    final first = await repo.start(title: 'محاولة', totalQuestions: 3);
+    final second = await repo.start(title: 'محاولة ثانية', totalQuestions: 3);
 
     expect(second, first);
     expect(await repo.watchAll().first, hasLength(1));
@@ -92,9 +85,9 @@ void main() {
     final repo = ExamAttemptRepository(db);
     final id = await repo.start(title: 'محاولة', totalQuestions: 1);
     expect(await repo.finish(id, durationSeconds: 86400), 1);
-    final attempt = await (db.select(db.examAttempts)
-          ..where((t) => t.id.equals(id)))
-        .getSingle();
+    final attempt = await (db.select(
+      db.examAttempts,
+    )..where((t) => t.id.equals(id))).getSingle();
     expect(attempt.finishedAt, isNotNull);
     expect(attempt.durationSeconds, inInclusiveRange(0, 86400));
   });
@@ -152,56 +145,47 @@ void main() {
 
   test('exam result consistency rejects impossible states', () {
     expect(
-      ExamEngineService.isConsistentResult(
-        correct: 3,
-        answered: 5,
-        total: 10,
-      ),
+      ExamEngineService.isConsistentResult(correct: 3, answered: 5, total: 10),
       isTrue,
     );
     expect(
-      ExamEngineService.isConsistentResult(
-        correct: 6,
-        answered: 5,
-        total: 10,
-      ),
+      ExamEngineService.isConsistentResult(correct: 6, answered: 5, total: 10),
       isFalse,
     );
     expect(
-      ExamEngineService.isConsistentResult(
-        correct: 2,
-        answered: 11,
-        total: 10,
-      ),
+      ExamEngineService.isConsistentResult(correct: 2, answered: 11, total: 10),
       isFalse,
     );
   });
 
-  test('selection prioritizes open-mistake questions before general difficulty', () {
-    final questions = List.generate(
-      6,
-      (id) => Question(
-        id: id + 1,
-        subjectId: null,
-        lessonId: null,
-        question: 'س$id',
-        answer: 'ج$id',
-        optionsJson: null,
-        explanation: null,
-        source: null,
-        difficulty: id < 2 ? 1 : 3,
-        createdAt: DateTime(2026),
-      ),
-    );
-    final selected = ExamEngineService.selectAdaptive(
-      questions,
-      count: 3,
-      seed: 7,
-      priorityQuestionIds: {1, 2},
-    );
-    expect(selected.take(2).map((q) => q.id).toSet(), {1, 2});
-    expect(selected.map((q) => q.id).toSet(), hasLength(3));
-  });
+  test(
+    'selection prioritizes open-mistake questions before general difficulty',
+    () {
+      final questions = List.generate(
+        6,
+        (id) => Question(
+          id: id + 1,
+          subjectId: null,
+          lessonId: null,
+          question: 'س$id',
+          answer: 'ج$id',
+          optionsJson: null,
+          explanation: null,
+          source: null,
+          difficulty: id < 2 ? 1 : 3,
+          createdAt: DateTime(2026),
+        ),
+      );
+      final selected = ExamEngineService.selectAdaptive(
+        questions,
+        count: 3,
+        seed: 7,
+        priorityQuestionIds: {1, 2},
+      );
+      expect(selected.take(2).map((q) => q.id).toSet(), {1, 2});
+      expect(selected.map((q) => q.id).toSet(), hasLength(3));
+    },
+  );
 
   test('selection prefers harder questions when enough are available', () {
     final questions = List.generate(

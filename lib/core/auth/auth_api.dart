@@ -70,11 +70,13 @@ class AuthApi {
 
   Future<AuthSession> googleLogin(String baseUrl, String idToken) async {
     _requireUrl(baseUrl);
-    final response = await _client.post(
-      _uri(baseUrl, '/v1/auth/google'),
-      headers: const {'content-type': 'application/json'},
-      body: jsonEncode({'idToken': idToken}),
-    ).timeout(const Duration(seconds: 20));
+    final response = await _client
+        .post(
+          _uri(baseUrl, '/v1/auth/google'),
+          headers: const {'content-type': 'application/json'},
+          body: jsonEncode({'idToken': idToken}),
+        )
+        .timeout(const Duration(seconds: 20));
     return _parseSession(response);
   }
 

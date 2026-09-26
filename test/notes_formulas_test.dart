@@ -23,7 +23,11 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final repo = FormulasRepository(db);
-    final id = await repo.save(name: 'قانون السرعة', expression: 'v = d / t', description: 'المسافة على الزمن');
+    final id = await repo.save(
+      name: 'قانون السرعة',
+      expression: 'v = d / t',
+      description: 'المسافة على الزمن',
+    );
     final row = (await db.select(db.formulas).getSingle());
     expect(row.id, id);
     expect(row.expression, 'v = d / t');

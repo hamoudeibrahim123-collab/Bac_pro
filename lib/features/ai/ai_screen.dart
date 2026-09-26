@@ -11,18 +11,28 @@ import '../curriculum/curriculum_retrieval_service.dart';
 import '../subjects/subjects_screen.dart' as subjects_ui;
 
 class AIScreen extends ConsumerStatefulWidget {
-  const AIScreen({super.key});
+  const AIScreen({super.key, this.initialSubjectId, this.initialLessonId});
+  final int? initialSubjectId;
+  final int? initialLessonId;
 
   @override
   ConsumerState<AIScreen> createState() => _AIScreenState();
 }
 
 class _AIScreenState extends ConsumerState<AIScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _subjectId = widget.initialSubjectId;
+    _lessonId = widget.initialLessonId;
+  }
+
   final _input = TextEditingController();
   String _output = '';
   String _status = '';
   bool _busy = false;
   int? _subjectId;
+  int? _lessonId;
   List<CurriculumHit> _sources = const [];
 
   @override
@@ -100,6 +110,39 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     }
   }
 
+  Future<void> _downloadBalanced() async {
+    final llm = ref.read(localLLMServiceProvider);
+    setState(() {
+      _busy = true;
+      _status = 'جاري تنزيل النموذج المتوازن (4B / 1.53GB)...';
+      _output = '';
+    });
+    try {
+      await llm.downloadCompressedStrongModel(
+        onProgress: (progress) {
+          if (!mounted) return;
+          setState(() {
+            _status =
+                'تنزيل النموذج المتوازن: ' +
+                (progress * 100).toStringAsFixed(0) +
+                '%';
+          });
+        },
+      );
+      if (mounted) {
+        setState(() => _status = 'تم تجهيز النموذج المتوازن.');
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _output = 'فشل تجهيز النموذج المتوازن: ' + error.toString(),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _downloadCompact() async {
     final llm = ref.read(localLLMServiceProvider);
     setState(() {
@@ -121,7 +164,37 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       );
       if (mounted) setState(() => _status = 'تم تجهيز النموذج الخفيف.');
     } catch (error) {
-      if (mounted) setState(() => _output = 'فشل تجهيز النموذج الخفيف: ' + error.toString());
+      if (mounted)
+        setState(
+          () => _output = 'فشل تجهيز النموذج الخفيف: ' + error.toString(),
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cleanupUnusedModels() async {
+    final llm = ref.read(localLLMServiceProvider);
+    if (_busy) return;
+
+    setState(() {
+      _busy = true;
+      _status = 'جاري تنظيف النماذج غير المستخدمة...';
+    });
+
+    try {
+      final freed = await llm.cleanupUnusedModels();
+      if (!mounted) return;
+      final mb = (freed / (1024 * 1024)).round();
+      setState(() {
+        _status = mb == 0
+            ? 'لا توجد نماذج إضافية للحذف.'
+            : 'تم تحرير نحو ' + mb.toString() + 'MB من التخزين.';
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() => _output = 'تعذر تنظيف النماذج: ' + error.toString());
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -171,12 +244,15 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
     try {
       final retrieval = CurriculumRetrievalService(ref.read(databaseProvider));
-      final hits = await retrieval.search(question, subjectId: _subjectId);
+      final hits = await retrieval.search(
+        question,
+        subjectId: _subjectId,
+        lessonId: _lessonId,
+      );
 
       if (hits.isEmpty) {
         setState(() {
-          _output =
-              'لا توجد مقتطفات مطابقة في المنهاج المحلي. انتقل إلى «المعلّم الذكي» للبحث في المصادر الموثوقة على الويب عند توفر الخادم.';
+          _output = 'لا توجد مقتطفات مطابقة في المنهاج المحلي. انتقل إلى «المعلّم الذكي» للبحث في المصادر الموثوقة على الويب عند توفر الخادم.';
         });
         return;
       }
@@ -188,10 +264,11 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             question,
             context,
             onToken: (token) {
-              if (mounted) setState(() {
-            _output += token;
-            _status = 'يكتب الآن...';
-          });
+              if (mounted)
+                setState(() {
+                  _output += token;
+                  _status = 'يكتب الآن...';
+                });
             },
           );
 
@@ -217,7 +294,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     Future<String> Function(
       String input, {
       void Function(String token)? onToken,
-    }) action,
+    })
+    action,
   ) async {
     final input = _input.text.trim();
     if (input.isEmpty) return;
@@ -241,7 +319,9 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       setState(() => _output = result);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _output = 'تعذر تشغيل الذكاء الاصطناعي: ' + error.toString());
+      setState(
+        () => _output = 'تعذر تشغيل الذكاء الاصطناعي: ' + error.toString(),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -262,7 +342,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _status = 'تعذر إيقاف التوليد: ' + error.toString());
+      if (mounted)
+        setState(() => _status = 'تعذر إيقاف التوليد: ' + error.toString());
     }
   }
 
@@ -292,6 +373,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           subjectId: _subjectId,
           explanation: item['explanation'] as String?,
           source: 'AI محلي • مولّد من المحتوى المدخل',
+          lessonId: _lessonId,
           optionsJson: jsonEncode(item['options']),
           difficulty: item['difficulty'] as int,
         );
@@ -305,7 +387,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             : 'تم حفظ ' + saved.toString() + ' أسئلة حقيقية في بنك الأسئلة.';
       });
     } catch (error) {
-      if (mounted) setState(() => _output = 'لم يتم حفظ أي سؤال: ' + error.toString());
+      if (mounted)
+        setState(() => _output = 'لم يتم حفظ أي سؤال: ' + error.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -340,6 +423,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           front: item['front'] as String,
           back: item['back'] as String,
           subjectId: _subjectId,
+          lessonId: _lessonId,
           tags: item['tags'] as String,
           difficulty: item['difficulty'] as int,
         );
@@ -353,7 +437,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             : 'تم حفظ ' + saved.toString() + ' بطاقات مراجعة حقيقية.';
       });
     } catch (error) {
-      if (mounted) setState(() => _output = 'لم يتم حفظ أي بطاقة: ' + error.toString());
+      if (mounted)
+        setState(() => _output = 'لم يتم حفظ أي بطاقة: ' + error.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -368,7 +453,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   Widget build(BuildContext context) {
     final llm = ref.watch(localLLMServiceProvider);
     final engine = ref.watch(localAIEngineProvider);
-    final subjects = ref.watch(subjects_ui.subjectsProvider).value ?? const <Subject>[];
+    final subjects =
+        ref.watch(subjects_ui.subjectsProvider).value ?? const <Subject>[];
+    final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
+    final filteredLessons = _subjectId == null
+        ? const <Lesson>[]
+        : lessons.where((l) => l.subjectId == _subjectId).toList();
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -408,9 +498,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                       Expanded(
                         child: Text(
                           'ذكاء محلي حقيقي',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
+                          style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -437,8 +525,24 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'يعمل على الهاتف نفسه. عند أول استخدام يمكن تنزيل نموذج Qwen مفتوح المصدر بحجم يقارب 1 جيجابايت، ثم يصبح التوليد محلياً دون خدمة AI مدفوعة.',
+                    'يعمل على الهاتف نفسه. الخيار المتوازن يستخدم نموذج 4B مضغوطاً بحجم يقارب 1.53GB، والخيار الخفيف يقارب 1.12GB. بعد التحميل يصبح التوليد محلياً.',
                   ),
+                  if (llm.isLoaded) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      (llm.loadedModel?.name ?? 'نموذج GGUF مخصص') +
+                          (llm.loadedModel == null
+                              ? ''
+                              : ' • ' + llm.loadedModel!.sizeLabel),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _cleanupUnusedModels,
+                      icon: const Icon(Icons.cleaning_services_outlined),
+                      label: const Text('تنظيف النماذج غير المستخدمة'),
+                    ),
+                  ],
                   if (!llm.isLoaded) ...[
                     const SizedBox(height: 14),
                     FilledButton.icon(
@@ -447,10 +551,16 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                       label: const Text('تجهيز النموذج المجاني'),
                     ),
                     const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: _busy ? null : _downloadBalanced,
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: const Text('تنزيل النموذج المتوازن 1.53GB'),
+                    ),
+                    const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _downloadCompact,
                       icon: const Icon(Icons.speed_rounded),
-                      label: const Text('تنزيل النموذج الخفيف'),
+                      label: const Text('تنزيل النموذج الخفيف 1.12GB'),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
@@ -497,16 +607,42 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 child: Text('كل المواد'),
               ),
               ...subjects.map(
-                (s) => DropdownMenuItem<int?>(
-                  value: s.id,
-                  child: Text(s.name),
-                ),
+                (s) => DropdownMenuItem<int?>(value: s.id, child: Text(s.name)),
               ),
             ],
             onChanged: _busy
                 ? null
-                : (value) => setState(() => _subjectId = value),
+                : (value) => setState(() {
+                    _subjectId = value;
+                    _lessonId = null;
+                  }),
           ),
+          if (_subjectId != null) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int?>(
+              initialValue: _lessonId,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'الدرس',
+                prefixIcon: Icon(Icons.auto_stories_outlined),
+              ),
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('كل دروس المادة'),
+                ),
+                ...filteredLessons.map(
+                  (lesson) => DropdownMenuItem<int?>(
+                    value: lesson.id,
+                    child: Text(lesson.title),
+                  ),
+                ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (value) => setState(() => _lessonId = value),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _input,
@@ -543,8 +679,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               _PromptChip(
                 label: 'اختبرني',
                 icon: Icons.quiz_outlined,
-                onTap: () => _input.text =
-                    'اختبرني بهذا المحتوى بثلاثة أسئلة متدرجة، ثم صحح لي إجاباتي.',
+                onTap: () => _input.text = 'اختبرني بهذا المحتوى بثلاثة أسئلة متدرجة، ثم صحح لي إجاباتي.',
                 enabled: !_busy,
               ),
             ],
@@ -588,9 +723,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(engine.explainMistake),
+                  onPressed: _busy ? null : () => _run(engine.explainMistake),
                   icon: const Icon(Icons.error_outline),
                   label: const Text('شرح خطأ'),
                 ),
@@ -609,9 +742,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                 child: SelectableText(
                   _output,
                   textDirection: TextDirection.rtl,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    height: 1.7,
-                  ),
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(height: 1.7),
                 ),
               ),
             ),
@@ -626,9 +758,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   children: [
                     Text(
                       'مصادر الإجابة',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
+                      style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),

@@ -78,9 +78,6 @@ void main() {
         startedAt: now.subtract(const Duration(days: 2)),
       ),
     ];
-    expect(
-      StudyIntelligenceService.currentStreak(sessions, now: now),
-      2,
-    );
+    expect(StudyIntelligenceService.currentStreak(sessions, now: now), 2);
   });
 }

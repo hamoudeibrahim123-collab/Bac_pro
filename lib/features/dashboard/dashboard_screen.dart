@@ -84,6 +84,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.go(AppRoutes.subjects),
                 ),
                 _StatCard(
                   icon: Icons.auto_stories,
@@ -93,6 +94,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.go(AppRoutes.subjects),
                 ),
                 _StatCard(
                   icon: Icons.task_alt,
@@ -102,6 +104,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.go(AppRoutes.tasks),
                 ),
                 _StatCard(
                   icon: Icons.schedule,
@@ -111,16 +114,19 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.push(AppRoutes.smartStudy),
                 ),
                 _StatCard(
                   icon: Icons.local_fire_department_outlined,
                   title: 'أيام متتالية',
                   value: '$streak',
+                  onTap: () => context.push(AppRoutes.gamification),
                 ),
                 _StatCard(
                   icon: Icons.timer_outlined,
                   title: 'دراسة اليوم',
                   value: '${todayMinutes}د',
+                  onTap: () => context.go(AppRoutes.pomodoro),
                 ),
                 _StatCard(
                   icon: Icons.style_outlined,
@@ -130,6 +136,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.push(AppRoutes.reviews),
                 ),
                 _StatCard(
                   icon: Icons.error_outline,
@@ -139,6 +146,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.push(AppRoutes.mistakes),
                 ),
                 _StatCard(
                   icon: Icons.fact_check_outlined,
@@ -146,6 +154,7 @@ class DashboardScreen extends ConsumerWidget {
                   value: examAccuracy == null
                       ? '—'
                       : (examAccuracy * 100).round().toString() + '%',
+                  onTap: () => context.push(AppRoutes.exams),
                 ),
                 _StatCard(
                   icon: Icons.pending_actions,
@@ -155,6 +164,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.go(AppRoutes.tasks),
                 ),
               ],
             ),
@@ -197,6 +207,21 @@ class DashboardScreen extends ConsumerWidget {
                               ),
                               title: Text(item.title),
                               subtitle: Text(item.reason),
+                              onTap: () {
+                                if (item.action == 'مراجعة متباعدة') {
+                                  context.push(AppRoutes.reviews);
+                                  return;
+                                }
+                                if (item.action == 'إعادة حل الأخطاء') {
+                                  context.push(AppRoutes.mistakes);
+                                  return;
+                                }
+                                context.push(
+                                  AppRoutes.questions +
+                                      '?subjectId=' +
+                                      item.subjectId.toString(),
+                                );
+                              },
                             ),
                           ),
                     const SizedBox(height: 4),
@@ -222,6 +247,7 @@ class DashboardScreen extends ConsumerWidget {
               icon: Icons.auto_awesome,
               title: 'الذكاء الاصطناعي المحلي',
               text: 'النموذج المحلي يدعم التلخيص وتوليد الأسئلة والبطاقات وشرح الأخطاء بدون الاعتماد على الإنترنت بعد تحميل ملف GGUF.',
+              onTap: () => context.push(AppRoutes.ai),
             ),
             const SizedBox(height: 12),
             Card(
@@ -291,6 +317,7 @@ class DashboardScreen extends ConsumerWidget {
                 icon: Icons.pending_actions,
                 title: 'المهام الحالية',
                 text: 'لديك حاليًا $value مهمة في قاعدة البيانات.',
+                onTap: () => context.go(AppRoutes.tasks),
               ),
               loading: () => const LinearProgressIndicator(),
               error: (_, __) => const Text('تعذر تحميل المهام'),
@@ -357,30 +384,36 @@ class _StatCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
+  final VoidCallback? onTap;
 
   const _StatCard({
     required this.icon,
     required this.title,
     required this.value,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            Text(title),
-          ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Icon(icon, color: Theme.of(context).colorScheme.primary),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              Text(title),
+            ],
+          ),
         ),
       ),
     );
@@ -391,17 +424,20 @@ class _SectionCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String text;
+  final VoidCallback? onTap;
 
   const _SectionCard({
     required this.icon,
     required this.title,
     required this.text,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.all(12),
         leading: CircleAvatar(child: Icon(icon)),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -413,7 +449,6 @@ class _SectionCard extends StatelessWidget {
     );
   }
 }
-
 
 class _QuickPulse extends StatelessWidget {
   const _QuickPulse({
@@ -452,16 +487,14 @@ class _QuickPulse extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'نبض يومك الدراسي',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
                 Text(
                   '$todayMinutes د',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w900),
                 ),
               ],
             ),

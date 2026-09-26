@@ -167,7 +167,8 @@ class ExamPapers extends Table {
 class ExamQuestions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get paperId => integer().references(ExamPapers, #id)();
-  IntColumn get sourceQuestionId => integer().nullable().references(Questions, #id)();
+  IntColumn get sourceQuestionId =>
+      integer().nullable().references(Questions, #id)();
   IntColumn get questionNumber => integer()();
   TextColumn get content => text().named('text')();
   TextColumn get answer => text().nullable()();
@@ -287,12 +288,6 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 10) {
         await migrator.addColumn(examQuestions, examQuestions.sourceQuestionId);
-      }
-      if (from < 12) {
-        await migrator.createTable(notes);
-      }
-      if (from < 13) {
-        await migrator.createTable(formulas);
       }
       if (from < 12) {
         await migrator.createTable(notes);

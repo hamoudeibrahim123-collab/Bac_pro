@@ -92,7 +92,9 @@ class AuthRepository {
     _requireGoogleUrl(url);
     final serverClientId = const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
     if (serverClientId.isEmpty) {
-      throw const AuthApiException('أضف GOOGLE_WEB_CLIENT_ID عند بناء التطبيق.');
+      throw const AuthApiException(
+        'أضف GOOGLE_WEB_CLIENT_ID عند بناء التطبيق.',
+      );
     }
     if (!_googleInitialized) {
       await _googleSignIn.initialize(serverClientId: serverClientId);
@@ -135,12 +137,15 @@ class AuthRepository {
         await _api.logout(await apiUrl(), access, refresh);
       } catch (_) {}
     }
-    try { await _googleSignIn.signOut(); } catch (_) {}
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
     await clear();
   }
 
   void _requireGoogleUrl(String url) {
-    if (url.trim().isEmpty) throw const AuthApiException('خادم الحساب غير مهيأ.');
+    if (url.trim().isEmpty)
+      throw const AuthApiException('خادم الحساب غير مهيأ.');
   }
 
   Future<void> _save(AuthSession session) async {
@@ -205,7 +210,11 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.googleLogin();
-      state = AuthState(userId: session.userId, email: session.email, emailVerified: session.emailVerified);
+      state = AuthState(
+        userId: session.userId,
+        email: session.email,
+        emailVerified: session.emailVerified,
+      );
       return true;
     } catch (e) {
       state = AuthState(error: e.toString());
