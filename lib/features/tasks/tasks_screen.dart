@@ -360,7 +360,16 @@ class TasksScreen extends ConsumerWidget {
     final tasks = ref.watch(tasksProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('المهام')),
+      appBar: AppBar(
+        title: Text(
+          initialDueDate == null
+              ? 'المهام'
+              : 'مهام ' +
+                  initialDueDate!.day.toString() +
+                  '/' +
+                  initialDueDate!.month.toString(),
+        ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addTask(context, ref, initialDueDate: initialDueDate),
         icon: const Icon(Icons.add),
@@ -376,12 +385,32 @@ class TasksScreen extends ConsumerWidget {
             );
           }
 
+          final visibleItems = initialDueDate == null
+              ? items
+              : items.where((task) {
+                  final due = task.dueDate;
+                  return due != null &&
+                      due.year == initialDueDate!.year &&
+                      due.month == initialDueDate!.month &&
+                      due.day == initialDueDate!.day;
+                }).toList();
+
+          if (visibleItems.isEmpty) {
+            return Center(
+              child: Text(
+                initialDueDate == null
+                    ? 'لا توجد مهام.'
+                    : 'لا توجد مهام في اليوم المحدد.',
+              ),
+            );
+          }
+
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            itemCount: items.length,
+            itemCount: visibleItems.length,
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
-              final task = items[index];
+              final task = visibleItems[index];
 
               return Card(
                 child: ListTile(
