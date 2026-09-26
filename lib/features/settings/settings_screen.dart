@@ -162,6 +162,8 @@ class SettingsScreen extends ConsumerWidget {
                     (SecureFileGuard.maxPdfBytes ~/ (1024 * 1024)).toString() +
                     'MB.',
               ),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => context.push(AppRoutes.security),
             ),
           ),
           const SizedBox(height: 12),
