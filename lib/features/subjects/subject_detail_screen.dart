@@ -268,7 +268,8 @@ class SubjectDetailScreen extends ConsumerWidget {
     final title = TextEditingController(text: lesson?.title ?? '');
     final description =
         TextEditingController(text: lesson?.description ?? '');
-    var minutes = lesson?.estimatedMinutes ?? 30;\n    var mastery = lesson?.mastery ?? 0;
+    var minutes = lesson?.estimatedMinutes ?? 30;
+    var mastery = lesson?.mastery ?? 0;
 
     final result = await showDialog<bool>(
       context: context,
@@ -348,6 +349,7 @@ class SubjectDetailScreen extends ConsumerWidget {
         title: titleValue,
         description: descValue,
         estimatedMinutes: minutes,
+        mastery: mastery,
       );
     } else {
       await useCase.updateLesson(
@@ -355,6 +357,7 @@ class SubjectDetailScreen extends ConsumerWidget {
         title: titleValue,
         description: descValue,
         estimatedMinutes: minutes,
+        mastery: mastery,
       );
     }
   }
