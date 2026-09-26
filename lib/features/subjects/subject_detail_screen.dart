@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../database/app_database.dart';
+import '../../database/database_provider.dart';
 import '../../core/router/app_router.dart';
 import 'application/subjects_use_case.dart';
 import 'data/subjects_repository.dart';
