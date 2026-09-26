@@ -19,7 +19,7 @@ class AIPromptTemplates {
   static const examSystem = '''أنت مولّد أسئلة امتحانية للباكالوريا السورية. التزم بالمحتوى المقدم فقط. اجعل الأسئلة قابلة للتصحيح، وتجنب الغموض وتكرار الفكرة. لا تعرض التفكير الداخلي ولا تضف معلومات خارج المصدر.''';
   static const reviewSystem = '''أنت مدرب مراجعة متباعدة. ركّز على الأخطاء ونقاط الضعف. اجعل كل خطوة قابلة للتنفيذ، ولا تخترع بيانات عن الطالب. لا تعرض التفكير الداخلي.''';
 
-  static String clipContext(String content, {int maxChars = 18000}) {
+  static String clipContext(String content, {int maxChars = 12000}) {
     final normalized = content.trim();
     if (normalized.length <= maxChars) return normalized;
     return normalized.substring(0, maxChars) + '\n[تم اختصار السياق للحفاظ على مساحة الإجابة]';
@@ -144,7 +144,7 @@ class LocalAIEngine implements AIEngine {
       _chat(
         AIPromptTemplates.curriculumAnswer(question, context),
         system: AIPromptTemplates.tutorSystem,
-        maxTokens: 900,
+        maxTokens: 650,
         temperature: 0.12,
         onToken: onToken,
       );
@@ -157,7 +157,7 @@ class LocalAIEngine implements AIEngine {
     final raw = await _chat(
       prompt,
       system: AIPromptTemplates.examSystem,
-      maxTokens: 1100,
+      maxTokens: 800,
       temperature: 0.05,
     );
     try {
@@ -166,7 +166,7 @@ class LocalAIEngine implements AIEngine {
       final repaired = await _chat(
         'أصلح JSON فقط دون تغيير المحتوى. أعد مصفوفة JSON صالحة فقط.\n$raw',
         system: AIPromptTemplates.examSystem,
-        maxTokens: 1200,
+        maxTokens: 900,
         temperature: 0.0,
       );
       return AIJsonParser.parseQuestions(repaired);
@@ -180,7 +180,7 @@ class LocalAIEngine implements AIEngine {
     final raw = await _chat(
       AIPromptTemplates.structuredFlashcards(content),
       system: AIPromptTemplates.reviewSystem,
-      maxTokens: 900,
+      maxTokens: 700,
       temperature: 0.05,
     );
     try {
@@ -189,7 +189,7 @@ class LocalAIEngine implements AIEngine {
       final repaired = await _chat(
         'أصلح JSON فقط دون تغيير المحتوى. أعد مصفوفة JSON صالحة فقط.\n$raw',
         system: AIPromptTemplates.reviewSystem,
-        maxTokens: 1000,
+        maxTokens: 800,
         temperature: 0.0,
       );
       return AIJsonParser.parseFlashcards(repaired);
