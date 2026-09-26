@@ -232,11 +232,18 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Card(
-            child: FutureBuilder<bool>(
-              future: SharedPreferences.getInstance().then((p) => p.getBool('study_reminders_enabled') ?? false),
-              builder: (context, snapshot) {
-                final enabled = snapshot.data ?? false;
-                return SwitchListTile(
+            child: ref.watch(reminderEnabledProvider).when(
+              loading: () => const ListTile(
+                leading: Icon(Icons.notifications_active_outlined),
+                title: Text('تذكير الدراسة اليومي'),
+                subtitle: Text('جاري تحميل إعداد التذكير...'),
+              ),
+              error: (error, _) => ListTile(
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: const Text('تذكير الدراسة اليومي'),
+                subtitle: Text('تعذر تحميل الإعداد: ' + error.toString()),
+              ),
+              data: (enabled) => SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_outlined),
                   title: const Text('تذكير الدراسة اليومي'),
                   subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
@@ -249,7 +256,7 @@ class SettingsScreen extends ConsumerWidget {
                     } else {
                       await LocalNotificationService.instance.cancelDailyStudyReminder();
                     }
-                    if (context.mounted) ref.invalidate(themeModeProvider);
+                    if (context.mounted) ref.invalidate(reminderEnabledProvider);
                   },
                 );
               },
