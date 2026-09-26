@@ -63,28 +63,33 @@ class CurriculumRetrievalService {
         .toSet()
         .toList();
 
-    final rows = await (db.select(db.curriculumChunks).join([
+    final query = db.select(db.curriculumChunks).join([
       innerJoin(
         db.curriculumDocuments,
         db.curriculumDocuments.id.equalsExp(db.curriculumChunks.documentId),
       ),
-    ])).get();
+    ]);
+
+    query.where(db.curriculumDocuments.status.equals('ready'));
+    if (subjectId != null) {
+      query.where(
+        db.curriculumChunks.subjectId.equals(subjectId) |
+            db.curriculumDocuments.subjectId.equals(subjectId),
+      );
+    }
+    if (lessonId != null) {
+      query.where(
+        db.curriculumChunks.lessonId.equals(lessonId) |
+            db.curriculumDocuments.lessonId.equals(lessonId),
+      );
+    }
+
+    final rows = await query.get();
 
     final hits = <CurriculumHit>[];
     for (final row in rows) {
       final chunk = row.readTable(db.curriculumChunks);
       final document = row.readTable(db.curriculumDocuments);
-
-      if (subjectId != null &&
-          chunk.subjectId != subjectId &&
-          document.subjectId != subjectId) {
-        continue;
-      }
-      if (lessonId != null &&
-          chunk.lessonId != lessonId &&
-          document.lessonId != lessonId) {
-        continue;
-      }
 
       final text = chunk.normalizedText;
       final title = _normalize(document.title);
@@ -140,11 +145,41 @@ class CurriculumRetrievalService {
   }
 
   String buildContext(List<CurriculumHit> hits) {
-    final limited = hits.take(8).toList();
-    return limited
+    const maxContextChars = 10000;
+    final limited = <String>[];
+    var used = 0;
+
+    for (final hit in hits.take(8)) {
+      if (used >= maxContextChars) break;
+      final remaining = maxContextChars - used;
+      final clipped = hit.content.length <= remaining
+          ? hit.content
+          : hit.content.substring(0, remaining);
+      final block = '[المصدر ' +
+          (limited.length + 1).toString() +
+          ': ' +
+          hit.title +
+          '، الوثيقة ' +
+          hit.documentId.toString() +
+          '، الصفحة ' +
+          hit.pageNumber.toString() +
+          ', درجة المطابقة ' +
+          hit.score.toString() +
+          ']\n' +
+          clipped;
+      limited.add(block);
+      used += clipped.length;
+    }
+
+    return limited.join('\n\n');
+
+    /*
+    return hits
+        .take(8)
+        .toList()
         .asMap()
         .entries
-        .map((entry) {
+        .map((entry) {*/
           final index = entry.key + 1;
           final hit = entry.value;
           return '[المصدر ' +
@@ -161,6 +196,7 @@ class CurriculumRetrievalService {
               hit.content;
         })
         .join('\n\n');
+    */
   }
 
   String _normalize(String input) => input
