@@ -8,7 +8,14 @@ import '../../database/database_repositories.dart';
 import '../pomodoro/application/pomodoro_use_case.dart';
 
 class PomodoroScreen extends ConsumerStatefulWidget {
-  const PomodoroScreen({super.key});
+  const PomodoroScreen({
+    super.key,
+    this.initialSubjectId,
+    this.initialLessonId,
+  });
+
+  final int? initialSubjectId;
+  final int? initialLessonId;
   @override
   ConsumerState<PomodoroScreen> createState() => _PomodoroScreenState();
 }
@@ -25,6 +32,13 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
   int? _subjectId;
   int? _lessonId;
   Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _subjectId = widget.initialSubjectId;
+    _lessonId = widget.initialLessonId;
+  }
 
   @override
   void dispose() {
