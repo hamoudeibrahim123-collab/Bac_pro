@@ -61,8 +61,9 @@ class LocalLLMService {
     compactModel,
   ];
 
-  final LlamaController _controller = LlamaController();
+  LlamaController _controller = LlamaController();
   final http.Client _client;
+  bool _disposed = false;
 
   bool _loaded = false;
   bool _downloading = false;
@@ -274,6 +275,9 @@ class LocalLLMService {
     String path, {
     LocalAIModelSpec? model,
   }) async {
+    if (_disposed) {
+      throw StateError('خدمة الذكاء الاصطناعي متوقفة.');
+    }
     final file = File(path);
     if (!await file.exists()) {
       throw StateError('ملف نموذج الذكاء الاصطناعي غير موجود.');
@@ -287,7 +291,9 @@ class LocalLLMService {
     if (_loaded) {
       await _controller.stop().catchError((_) {});
       await _controller.dispose();
+      _controller = LlamaController();
       _loaded = false;
+      _model = null;
     }
 
     final gpu = await _controller.detectGpu();
@@ -391,12 +397,12 @@ class LocalLLMService {
   Future<void> stop() => _controller.stop();
 
   Future<void> dispose() async {
-    if (_loaded) {
-      await _controller.stop().catchError((_) {});
-      await _controller.dispose();
-      _loaded = false;
-      _model = null;
-    }
+    if (_disposed) return;
+    _disposed = true;
+    await _controller.stop().catchError((_) {});
+    await _controller.dispose();
+    _loaded = false;
+    _model = null;
     _client.close();
   }
 }
