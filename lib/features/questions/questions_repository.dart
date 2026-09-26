@@ -73,6 +73,9 @@ class QuestionsActions {
         await (db.delete(db.reviews)..where((t) => t.mistakeId.equals(mistake.id))).go();
         await (db.delete(db.mistakes)..where((t) => t.id.equals(mistake.id))).go();
       }
+      await (db.update(db.examQuestions)..where((t) => t.sourceQuestionId.equals(id))).write(
+        const ExamQuestionsCompanion(sourceQuestionId: Value(null)),
+      );
       await (db.delete(db.questions)..where((t) => t.id.equals(id))).go();
     });
   }
