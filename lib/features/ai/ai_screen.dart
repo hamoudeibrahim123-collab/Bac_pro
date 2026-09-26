@@ -100,6 +100,38 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     }
   }
 
+  Future<void> _downloadBalanced() async {
+    final llm = ref.read(localLLMServiceProvider);
+    setState(() {
+      _busy = true;
+      _status = 'جاري تنزيل النموذج المتوازن (4B / 1.53GB)...';
+      _output = '';
+    });
+    try {
+      await llm.downloadCompressedStrongModel(
+        onProgress: (progress) {
+          if (!mounted) return;
+          setState(() {
+            _status =
+                'تنزيل النموذج المتوازن: ' +
+                (progress * 100).toStringAsFixed(0) +
+                '%';
+          });
+        },
+      );
+      if (mounted) {
+        setState(() => _status = 'تم تجهيز النموذج المتوازن.');
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() =>
+            _output = 'فشل تجهيز النموذج المتوازن: ' + error.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _downloadCompact() async {
     final llm = ref.read(localLLMServiceProvider);
     setState(() {
@@ -437,7 +469,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'يعمل على الهاتف نفسه. عند أول استخدام يمكن تنزيل نموذج Qwen مفتوح المصدر بحجم يقارب 1 جيجابايت، ثم يصبح التوليد محلياً دون خدمة AI مدفوعة.',
+                    'يعمل على الهاتف نفسه. الخيار المتوازن يستخدم نموذج 4B مضغوطاً بحجم يقارب 1.53GB، والخيار الخفيف يقارب 1.12GB. بعد التحميل يصبح التوليد محلياً.',
                   ),
                   if (!llm.isLoaded) ...[
                     const SizedBox(height: 14),
@@ -447,10 +479,16 @@ class _AIScreenState extends ConsumerState<AIScreen> {
                       label: const Text('تجهيز النموذج المجاني'),
                     ),
                     const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: _busy ? null : _downloadBalanced,
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: const Text('تنزيل النموذج المتوازن 1.53GB'),
+                    ),
+                    const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _downloadCompact,
                       icon: const Icon(Icons.speed_rounded),
-                      label: const Text('تنزيل النموذج الخفيف'),
+                      label: const Text('تنزيل النموذج الخفيف 1.12GB'),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
