@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../database/app_database.dart';
+import '../../core/router/app_router.dart';
 import 'application/subjects_use_case.dart';
 import 'data/subjects_repository.dart';
 
@@ -110,6 +112,66 @@ class SubjectDetailScreen extends ConsumerWidget {
                             Chip(label: Text('الهدف ' + s.targetMastery.toString() + '%')),
                             Chip(label: Text('المعامل ' + s.coefficient.toString())),
                             Chip(label: Text(items.length.toString() + ' درس')),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => context.push(
+                                Uri(
+                                  path: AppRoutes.pomodoro,
+                                  queryParameters: {
+                                    'subjectId': subjectId.toString(),
+                                  },
+                                ).toString(),
+                              ),
+                              icon: const Icon(Icons.timer_outlined),
+                              label: const Text('ابدأ تركيز'),
+                            ),
+                            FilledButton.tonalIcon(
+                              onPressed: () => context.push(
+                                Uri(
+                                  path: AppRoutes.questions,
+                                  queryParameters: {
+                                    'subjectId': subjectId.toString(),
+                                  },
+                                ).toString(),
+                              ),
+                              icon: const Icon(Icons.quiz_outlined),
+                              label: const Text('أسئلة المادة'),
+                            ),
+                            FilledButton.tonalIcon(
+                              onPressed: () => context.push(
+                                Uri(
+                                  path: AppRoutes.flashcards,
+                                  queryParameters: {
+                                    'subjectId': subjectId.toString(),
+                                  },
+                                ).toString(),
+                              ),
+                              icon: const Icon(Icons.style_outlined),
+                              label: const Text('بطاقات المادة'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => context.push(
+                                Uri(
+                                  path: AppRoutes.tasks,
+                                  queryParameters: {
+                                    'subjectId': subjectId.toString(),
+                                  },
+                                ).toString(),
+                              ),
+                              icon: const Icon(Icons.task_alt_outlined),
+                              label: const Text('مهام المادة'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => context.push(AppRoutes.ai),
+                              icon: const Icon(Icons.auto_awesome_outlined),
+                              label: const Text('اسأل الذكاء'),
+                            ),
                           ],
                         ),
                       ],
