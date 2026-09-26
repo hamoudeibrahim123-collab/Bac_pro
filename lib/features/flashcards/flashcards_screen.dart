@@ -9,7 +9,7 @@ class FlashcardsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cards = ref.watch(dueFlashcardsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('البطاقات الذكية')),
+      appBar: AppBar(title: const Text('البطاقات الذكية')),\n      floatingActionButton: FloatingActionButton.extended(\n        onPressed: () => _showInfo(context),\n        icon: const Icon(Icons.info_outline),\n        label: const Text('كيف تعمل؟'),\n      ),
       body: cards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) =>
