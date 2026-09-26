@@ -72,7 +72,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.dashboard,
                 builder: (context, state) => const DashboardScreen(),
                 routes: [
-                  GoRoute(path: 'ai', builder: (context, state) => const AIScreen()),
+                  GoRoute(
+                    path: 'ai',
+                    builder: (context, state) => AIScreen(
+                      initialSubjectId: int.tryParse(
+                        state.uri.queryParameters['subjectId'] ?? '',
+                      ),
+                    ),
+                  ),
                   GoRoute(path: 'smart-study', builder: (context, state) => const SmartStudyScreen()),
                   GoRoute(path: 'smart-tutor', builder: (context, state) => const SmartTutorScreen()),
                   GoRoute(path: 'smart-exam', builder: (context, state) => const SmartExamScreen()),
