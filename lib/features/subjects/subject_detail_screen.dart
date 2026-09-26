@@ -1,0 +1,378 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../database/app_database.dart';
+import 'application/subjects_use_case.dart';
+import 'data/subjects_repository.dart';
+
+final subjectByIdProvider = StreamProvider.family.autoDispose<Subject, int>(
+  (ref, id) => ref.watch(subjectsRepositoryProvider).watchById(id),
+);
+
+final subjectLessonsProvider =
+    StreamProvider.family.autoDispose<List<Lesson>, int>(
+  (ref, id) => ref.watch(subjectsRepositoryProvider).watchLessons(id),
+);
+
+class SubjectDetailScreen extends ConsumerWidget {
+  const SubjectDetailScreen({super.key, required this.subjectId});
+  final int subjectId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final subject = ref.watch(subjectByIdProvider(subjectId));
+    final lessons = ref.watch(subjectLessonsProvider(subjectId));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: subject.when(
+          data: (s) => Text(s.name),
+          loading: () => const Text('المادة'),
+          error: (_, __) => const Text('المادة'),
+        ),
+        actions: [
+          subject.maybeWhen(
+            data: (s) => IconButton(
+              tooltip: 'تعديل المادة',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _editSubject(context, ref, s),
+            ),
+            orElse: () => null,
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _lessonDialog(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('إضافة درس'),
+      ),
+      body: subject.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('تعذر تحميل المادة\n' + e.toString())),
+        data: (s) => lessons.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) =>
+              Center(child: Text('تعذر تحميل الدروس\n' + e.toString())),
+          data: (items) {
+            final mastery = items.isEmpty
+                ? 0
+                : (items.fold<int>(0, (sum, l) => sum + l.mastery) /
+                        items.length)
+                    .round()
+                    .clamp(0, 100);
+
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 27,
+                              child: Text(
+                                s.name.isEmpty ? '?' : s.name.characters.first,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                s.name,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          'الإتقان ' + mastery.toString() + '%',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(value: mastery / 100, minHeight: 8),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            Chip(label: Text('الهدف ' + s.targetMastery.toString() + '%')),
+                            Chip(label: Text('المعامل ' + s.coefficient.toString())),
+                            Chip(label: Text(items.length.toString() + ' درس')),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'دروس المادة',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                if (items.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.menu_book_outlined, size: 42),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'المادة جاهزة، لكن لا يوجد فيها دروس بعد.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton.icon(
+                            onPressed: () => _lessonDialog(context, ref),
+                            icon: const Icon(Icons.add),
+                            label: const Text('أضف أول درس'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  ...items.map(
+                    (lesson) => Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          child: Text(lesson.mastery.toString() + '%'),
+                        ),
+                        title: Text(
+                          lesson.title,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          lesson.estimatedMinutes.toString() +
+                              ' دقيقة' +
+                              (lesson.description == null
+                                  ? ''
+                                  : ' • ' + lesson.description!),
+                        ),
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (v) {
+                            if (v == 'edit') {
+                              _lessonDialog(context, ref, lesson: lesson);
+                            } else {
+                              _deleteLesson(context, ref, lesson);
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text('تعديل'),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text('حذف'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editSubject(
+    BuildContext context,
+    WidgetRef ref,
+    Subject subject,
+  ) async {
+    final name = TextEditingController(text: subject.name);
+    var coefficient = subject.coefficient;
+    var target = subject.targetMastery;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('تعديل المادة'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: name,
+                textDirection: TextDirection.rtl,
+                decoration: const InputDecoration(labelText: 'اسم المادة'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: coefficient,
+                decoration: const InputDecoration(labelText: 'المعامل'),
+                items: [
+                  for (var i = 1; i <= 10; i++)
+                    DropdownMenuItem(value: i, child: Text(i.toString())),
+                ],
+                onChanged: (v) => setState(() => coefficient = v ?? 1),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: target,
+                decoration: const InputDecoration(labelText: 'هدف الإتقان'),
+                items: [
+                  for (final v in [50, 60, 70, 80, 90, 100])
+                    DropdownMenuItem(value: v, child: Text(v.toString() + '%')),
+                ],
+                onChanged: (v) => setState(() => target = v ?? 80),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, name.text.trim().isNotEmpty),
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final value = name.text.trim();
+    name.dispose();
+    if (ok != true || value.isEmpty || !context.mounted) return;
+
+    await ref.read(subjectsUseCaseProvider).updateSubject(
+          id: subject.id,
+          name: value,
+          coefficient: coefficient,
+          targetMastery: target,
+        );
+  }
+
+  Future<void> _lessonDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    Lesson? lesson,
+  }) async {
+    final title = TextEditingController(text: lesson?.title ?? '');
+    final description =
+        TextEditingController(text: lesson?.description ?? '');
+    var minutes = lesson?.estimatedMinutes ?? 30;
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(lesson == null ? 'إضافة درس' : 'تعديل الدرس'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: title,
+                  autofocus: true,
+                  textDirection: TextDirection.rtl,
+                  decoration: const InputDecoration(
+                    labelText: 'اسم الدرس',
+                    hintText: 'مثال: الاشتقاق',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: description,
+                  textDirection: TextDirection.rtl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(labelText: 'وصف مختصر'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int>(
+                  initialValue: minutes,
+                  decoration: const InputDecoration(labelText: 'المدة المتوقعة'),
+                  items: [
+                    for (final v in [15, 30, 45, 60, 90, 120])
+                      DropdownMenuItem(
+                        value: v,
+                        child: Text(v.toString() + ' دقيقة'),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => minutes = v ?? 30),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, title.text.trim().isNotEmpty),
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final titleValue = title.text.trim();
+    final descValue = description.text.trim();
+    title.dispose();
+    description.dispose();
+    if (result != true || titleValue.isEmpty || !context.mounted) return;
+
+    final useCase = ref.read(subjectsUseCaseProvider);
+    if (lesson == null) {
+      await useCase.addLesson(
+        subjectId: subjectId,
+        title: titleValue,
+        description: descValue,
+        estimatedMinutes: minutes,
+      );
+    } else {
+      await useCase.updateLesson(
+        id: lesson.id,
+        title: titleValue,
+        description: descValue,
+        estimatedMinutes: minutes,
+      );
+    }
+  }
+
+  Future<void> _deleteLesson(
+    BuildContext context,
+    WidgetRef ref,
+    Lesson lesson,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف الدرس؟'),
+        content: Text('سيتم حذف «' + lesson.title + '».'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await ref.read(subjectsUseCaseProvider).deleteLesson(lesson.id);
+    }
+  }
+}
