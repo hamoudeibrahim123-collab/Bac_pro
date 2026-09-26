@@ -75,8 +75,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'smart-tutor', builder: (context, state) => const SmartTutorScreen()),
                   GoRoute(path: 'smart-exam', builder: (context, state) => const SmartExamScreen()),
                   GoRoute(path: 'reviews', builder: (context, state) => const ReviewsScreen()),
-                  GoRoute(path: 'flashcards', builder: (context, state) => const FlashcardsScreen()),
-                  GoRoute(path: 'questions', builder: (context, state) => const QuestionsScreen()),
+                  GoRoute(
+                    path: 'flashcards',
+                    builder: (context, state) => FlashcardsScreen(
+                      initialSubjectId: int.tryParse(
+                        state.uri.queryParameters['subjectId'] ?? '',
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'questions',
+                    builder: (context, state) => QuestionsScreen(
+                      initialSubjectId: int.tryParse(
+                        state.uri.queryParameters['subjectId'] ?? '',
+                      ),
+                    ),
+                  ),
                   GoRoute(path: 'mistakes', builder: (context, state) => const MistakesScreen()),
                   GoRoute(path: 'curriculum', builder: (context, state) => const CurriculumScreen()),
                   GoRoute(path: 'exams', builder: (context, state) => const ExamPapersScreen()),
@@ -116,7 +130,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) {
                   final rawDate = state.uri.queryParameters['date'];
                   final date = rawDate == null ? null : DateTime.tryParse(rawDate);
-                  return TasksScreen(initialDueDate: date);
+                  return TasksScreen(
+                    initialDueDate: date,
+                    initialSubjectId: int.tryParse(
+                      state.uri.queryParameters['subjectId'] ?? '',
+                    ),
+                    initialLessonId: int.tryParse(
+                      state.uri.queryParameters['lessonId'] ?? '',
+                    ),
+                  );
                 },
               ),
             ],
