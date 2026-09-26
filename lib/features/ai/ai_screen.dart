@@ -11,13 +11,20 @@ import '../curriculum/curriculum_retrieval_service.dart';
 import '../subjects/subjects_screen.dart' as subjects_ui;
 
 class AIScreen extends ConsumerStatefulWidget {
-  const AIScreen({super.key});
+  const AIScreen({super.key, this.initialSubjectId});
+  final int? initialSubjectId;
 
   @override
   ConsumerState<AIScreen> createState() => _AIScreenState();
 }
 
 class _AIScreenState extends ConsumerState<AIScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _subjectId = widget.initialSubjectId;
+  }
+
   final _input = TextEditingController();
   String _output = '';
   String _status = '';
