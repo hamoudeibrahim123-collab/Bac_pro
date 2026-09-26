@@ -21,6 +21,7 @@ import '../../features/study/smart_study_screen.dart';
 import '../../features/ai/smart_tutor_screen.dart';
 import '../../features/exams/smart_exam_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
+import '../../features/subjects/subject_detail_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/settings/security_screen.dart';
@@ -30,28 +31,29 @@ import '../widgets/app_shell.dart';
 class AppRoutes {
   static const dashboard = '/dashboard';
   static const subjects = '/subjects';
+  static String subject(int id) => '/subjects/$id';
   static const tasks = '/tasks';
   static const pomodoro = '/pomodoro';
   static const settings = '/settings';
-  static const reviews = '/reviews';
-  static const flashcards = '/flashcards';
-  static const questions = '/questions';
-  static const mistakes = '/mistakes';
-  static const curriculum = '/curriculum';
-  static const ai = '/ai';
-  static const exams = '/exams';
-  static const statistics = '/statistics';
-  static const gpa = '/gpa';
-  static const goals = '/goals';
-  static const calendar = '/calendar';
+  static const reviews = '/dashboard/reviews';
+  static const flashcards = '/dashboard/flashcards';
+  static const questions = '/dashboard/questions';
+  static const mistakes = '/dashboard/mistakes';
+  static const curriculum = '/dashboard/curriculum';
+  static const ai = '/dashboard/ai';
+  static const exams = '/dashboard/exams';
+  static const statistics = '/dashboard/statistics';
+  static const gpa = '/dashboard/gpa';
+  static const goals = '/dashboard/goals';
+  static const calendar = '/dashboard/calendar';
   static const auth = '/auth';
-  static const smartStudy = '/smart-study';
-  static const smartTutor = '/smart-tutor';
+  static const smartStudy = '/dashboard/smart-study';
+  static const smartTutor = '/dashboard/smart-tutor';
+  static const smartExam = '/dashboard/smart-exam';
   static const security = '/security';
-  static const smartExam = '/smart-exam';
-  static const gamification = '/gamification';
-  static const notes = '/notes';
-  static const formulas = '/formulas';
+  static const gamification = '/dashboard/gamification';
+  static const notes = '/dashboard/notes';
+  static const formulas = '/dashboard/formulas';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -67,6 +69,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.dashboard,
                 builder: (context, state) => const DashboardScreen(),
+                routes: [
+                  GoRoute(path: 'ai', builder: (context, state) => const AIScreen()),
+                  GoRoute(path: 'smart-study', builder: (context, state) => const SmartStudyScreen()),
+                  GoRoute(path: 'smart-tutor', builder: (context, state) => const SmartTutorScreen()),
+                  GoRoute(path: 'smart-exam', builder: (context, state) => const SmartExamScreen()),
+                  GoRoute(path: 'reviews', builder: (context, state) => const ReviewsScreen()),
+                  GoRoute(path: 'flashcards', builder: (context, state) => const FlashcardsScreen()),
+                  GoRoute(path: 'questions', builder: (context, state) => const QuestionsScreen()),
+                  GoRoute(path: 'mistakes', builder: (context, state) => const MistakesScreen()),
+                  GoRoute(path: 'curriculum', builder: (context, state) => const CurriculumScreen()),
+                  GoRoute(path: 'exams', builder: (context, state) => const ExamPapersScreen()),
+                  GoRoute(path: 'statistics', builder: (context, state) => const StatisticsScreen()),
+                  GoRoute(path: 'gpa', builder: (context, state) => const GPAScreen()),
+                  GoRoute(path: 'goals', builder: (context, state) => const GoalsScreen()),
+                  GoRoute(path: 'calendar', builder: (context, state) => const CalendarScreen()),
+                  GoRoute(path: 'gamification', builder: (context, state) => const GamificationScreen()),
+                  GoRoute(path: 'notes', builder: (context, state) => const NotesScreen()),
+                  GoRoute(path: 'formulas', builder: (context, state) => const FormulasScreen()),
+                ],
               ),
             ],
           ),
@@ -75,6 +96,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.subjects,
                 builder: (context, state) => const SubjectsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':subjectId',
+                    builder: (context, state) {
+                      final id = int.tryParse(state.pathParameters['subjectId'] ?? '');
+                      if (id == null) return const SubjectsScreen();
+                      return SubjectDetailScreen(subjectId: id);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -82,7 +113,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.tasks,
-                builder: (context, state) => const TasksScreen(),
+                builder: (context, state) {
+                  final rawDate = state.uri.queryParameters['date'];
+                  final date = rawDate == null ? null : DateTime.tryParse(rawDate);
+                  return TasksScreen(initialDueDate: date);
+                },
               ),
             ],
           ),
@@ -90,7 +125,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.pomodoro,
-                builder: (context, state) => const PomodoroScreen(),
+                builder: (context, state) {
+                  final subjectId = int.tryParse(state.uri.queryParameters['subjectId'] ?? '');
+                  final lessonId = int.tryParse(state.uri.queryParameters['lessonId'] ?? '');
+                  return PomodoroScreen(
+                    initialSubjectId: subjectId,
+                    initialLessonId: lessonId,
+                  );
+                },
               ),
             ],
           ),
@@ -99,102 +141,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.reviews,
-                builder: (context, state) => const ReviewsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.flashcards,
-                builder: (context, state) => const FlashcardsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.questions,
-                builder: (context, state) => const QuestionsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.mistakes,
-                builder: (context, state) => const MistakesScreen(),
+                routes: [
+                  GoRoute(path: 'security', builder: (context, state) => const SecurityScreen()),
+                ],
               ),
             ],
           ),
         ],
       ),
       GoRoute(
-        path: AppRoutes.curriculum,
-        builder: (context, state) => const CurriculumScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.ai,
-        builder: (context, state) => const AIScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.exams,
-        builder: (context, state) => const ExamPapersScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.statistics,
-        builder: (context, state) => const StatisticsScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.gpa,
-        builder: (context, state) => const GPAScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.goals,
-        builder: (context, state) => const GoalsScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.calendar,
-        builder: (context, state) => const CalendarScreen(),
-      ),
-      GoRoute(
         path: AppRoutes.auth,
         builder: (context, state) => const AuthScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.smartStudy,
-        builder: (context, state) => const SmartStudyScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.smartTutor,
-        builder: (context, state) => const SmartTutorScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.smartExam,
-        builder: (context, state) => const SmartExamScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.notes,
-        builder: (context, state) => const NotesScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.formulas,
-        builder: (context, state) => const FormulasScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.gamification,
-        builder: (context, state) => const GamificationScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.security,
-        builder: (context, state) => const SecurityScreen(),
       ),
     ],
   );
