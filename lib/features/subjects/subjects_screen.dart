@@ -40,7 +40,7 @@ class SubjectsScreen extends ConsumerWidget {
                 initialValue: coefficient,
                 decoration: const InputDecoration(labelText: 'المعامل'),
                 items: [for (var i = 1; i <= 10; i++)
-                  DropdownMenuItem(value: i, child: Text('$$i'))],
+                  DropdownMenuItem(value: i, child: Text('$i'))],
                 onChanged: (v) => setState(() => coefficient = v ?? 1),
               ),
               const SizedBox(height: 12),
@@ -48,7 +48,7 @@ class SubjectsScreen extends ConsumerWidget {
                 initialValue: target,
                 decoration: const InputDecoration(labelText: 'هدف الإتقان'),
                 items: [for (final v in [50, 60, 70, 80, 90, 100])
-                  DropdownMenuItem(value: v, child: Text('$$v%'))],
+                  DropdownMenuItem(value: v, child: Text('$v%'))],
                 onChanged: (v) => setState(() => target = v ?? 80),
               ),
             ],
@@ -132,11 +132,11 @@ class SubjectsScreen extends ConsumerWidget {
                         children: [
                           Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
                           const SizedBox(height: 4),
-                          Text('$$count دروس • الهدف $${subject.targetMastery}% • المعامل $${subject.coefficient}'),
+                          Text('$count دروس • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}'),
                           const SizedBox(height: 10),
                           LinearProgressIndicator(value: mastery / 100, minHeight: 7),
                           const SizedBox(height: 5),
-                          Text('الإتقان $$mastery%'),
+                          Text('الإتقان $mastery%'),
                         ],
                       )),
                       const SizedBox(width: 8),
@@ -150,7 +150,7 @@ class SubjectsScreen extends ConsumerWidget {
         },
         loading: () => const LoadingState(message: 'جاري تحميل المواد...'),
         error: (error, _) => ErrorState(
-          message: 'حدث خطأ: $$error',
+          message: 'حدث خطأ: $error',
           onRetry: () => ref.invalidate(subjectsProvider),
         ),
       ),
