@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'flashcards_repository.dart';
+import '../../database/app_database.dart';
+import '../../database/database_repositories.dart';
+import '../subjects/subjects_screen.dart';
 
 class FlashcardsScreen extends ConsumerWidget {
   const FlashcardsScreen({super.key});
@@ -9,7 +12,8 @@ class FlashcardsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cards = ref.watch(dueFlashcardsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('البطاقات الذكية'),\n      floatingActionButton: FloatingActionButton.extended(\n        onPressed: () => _showInfo(context),\n        icon: const Icon(Icons.info_outline),\n        label: const Text('كيف تعمل؟'),\n      ),
+      appBar: AppBar(title: const Text('البطاقات الذكية')),
+      floatingActionButton: FloatingActionButton.extended(\n        onPressed: () => _showInfo(context),\n        icon: const Icon(Icons.info_outline),\n        label: const Text('كيف تعمل؟'),\n      ),
       body: cards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) =>
