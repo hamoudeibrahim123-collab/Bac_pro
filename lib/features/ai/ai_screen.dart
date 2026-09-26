@@ -11,8 +11,9 @@ import '../curriculum/curriculum_retrieval_service.dart';
 import '../subjects/subjects_screen.dart' as subjects_ui;
 
 class AIScreen extends ConsumerStatefulWidget {
-  const AIScreen({super.key, this.initialSubjectId});
+  const AIScreen({super.key, this.initialSubjectId, this.initialLessonId});
   final int? initialSubjectId;
+  final int? initialLessonId;
 
   @override
   ConsumerState<AIScreen> createState() => _AIScreenState();
@@ -23,6 +24,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   void initState() {
     super.initState();
     _subjectId = widget.initialSubjectId;
+    _lessonId = widget.initialLessonId;
   }
 
   final _input = TextEditingController();
@@ -30,6 +32,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   String _status = '';
   bool _busy = false;
   int? _subjectId;
+  int? _lessonId;
   List<CurriculumHit> _sources = const [];
 
   @override
@@ -237,7 +240,11 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
     try {
       final retrieval = CurriculumRetrievalService(ref.read(databaseProvider));
-      final hits = await retrieval.search(question, subjectId: _subjectId);
+      final hits = await retrieval.search(
+        question,
+        subjectId: _subjectId,
+        lessonId: _lessonId,
+      );
 
       if (hits.isEmpty) {
         setState(() {
@@ -358,6 +365,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           subjectId: _subjectId,
           explanation: item['explanation'] as String?,
           source: 'AI محلي • مولّد من المحتوى المدخل',
+          lessonId: _lessonId,
           optionsJson: jsonEncode(item['options']),
           difficulty: item['difficulty'] as int,
         );
@@ -406,6 +414,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
           front: item['front'] as String,
           back: item['back'] as String,
           subjectId: _subjectId,
+          lessonId: _lessonId,
           tags: item['tags'] as String,
           difficulty: item['difficulty'] as int,
         );
@@ -435,6 +444,10 @@ class _AIScreenState extends ConsumerState<AIScreen> {
     final llm = ref.watch(localLLMServiceProvider);
     final engine = ref.watch(localAIEngineProvider);
     final subjects = ref.watch(subjects_ui.subjectsProvider).value ?? const <Subject>[];
+    final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
+    final filteredLessons = _subjectId == null
+        ? const <Lesson>[]
+        : lessons.where((l) => l.subjectId == _subjectId).toList();
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -593,8 +606,37 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             ],
             onChanged: _busy
                 ? null
-                : (value) => setState(() => _subjectId = value),
+                : (value) => setState(() {
+                    _subjectId = value;
+                    _lessonId = null;
+                  }),
           ),
+          if (_subjectId != null) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int?>(
+              initialValue: _lessonId,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'الدرس',
+                prefixIcon: Icon(Icons.auto_stories_outlined),
+              ),
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('كل دروس المادة'),
+                ),
+                ...filteredLessons.map(
+                  (lesson) => DropdownMenuItem<int?>(
+                    value: lesson.id,
+                    child: Text(lesson.title),
+                  ),
+                ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (value) => setState(() => _lessonId = value),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _input,
