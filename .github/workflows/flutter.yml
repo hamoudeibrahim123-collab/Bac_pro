@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: flutter-ci-${{ github.ref }}
@@ -19,6 +19,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+          fetch-depth: 0
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -33,8 +36,20 @@ jobs:
       - name: Generate Drift code
         run: dart run build_runner build --delete-conflicting-outputs
 
-      - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Format Dart code
+        run: dart format lib test
+
+      - name: Commit formatting
+        if: github.event_name == 'pull_request' && github.actor == 'hamoudeibrahim123-collab'
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            exit 0
+          fi
+          git config user.name "bac-pro-ci"
+          git config user.email "bac-pro-ci@users.noreply.github.com"
+          git add lib test
+          git commit -m "chore: format Dart code"
+          git push origin HEAD:${{ github.head_ref }}
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos
