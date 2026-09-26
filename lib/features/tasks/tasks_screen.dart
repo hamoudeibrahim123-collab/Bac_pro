@@ -392,22 +392,35 @@ class TasksScreen extends ConsumerWidget {
             );
           }
 
-          final visibleItems = initialDueDate == null
-              ? items
-              : items.where((task) {
-                  final due = task.dueDate;
-                  return due != null &&
-                      due.year == initialDueDate!.year &&
-                      due.month == initialDueDate!.month &&
-                      due.day == initialDueDate!.day;
-                }).toList();
+          final visibleItems = items.where((task) {
+            if (initialDueDate != null) {
+              final due = task.dueDate;
+              if (due == null ||
+                  due.year != initialDueDate!.year ||
+                  due.month != initialDueDate!.month ||
+                  due.day != initialDueDate!.day) {
+                return false;
+              }
+            }
+            if (initialSubjectId != null &&
+                task.subjectId != initialSubjectId) {
+              return false;
+            }
+            if (initialLessonId != null &&
+                task.lessonId != initialLessonId) {
+              return false;
+            }
+            return true;
+          }).toList();
 
           if (visibleItems.isEmpty) {
             return Center(
               child: Text(
-                initialDueDate == null
-                    ? 'لا توجد مهام.'
-                    : 'لا توجد مهام في اليوم المحدد.',
+                initialDueDate != null
+                    ? 'لا توجد مهام في اليوم المحدد.'
+                    : initialSubjectId != null
+                        ? 'لا توجد مهام للمادة المحددة.'
+                        : 'لا توجد مهام.',
               ),
             );
           }
