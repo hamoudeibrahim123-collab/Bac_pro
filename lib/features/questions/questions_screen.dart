@@ -10,13 +10,19 @@ import 'question_editor.dart';
 import 'questions_repository.dart';
 
 class QuestionsScreen extends ConsumerStatefulWidget {
-  const QuestionsScreen({super.key});
+  const QuestionsScreen({super.key, this.initialSubjectId});
+  final int? initialSubjectId;
   @override
   ConsumerState<QuestionsScreen> createState() => _QuestionsScreenState();
 }
 
 class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
   int _index = 0;
+  @override
+  void initState() {
+    super.initState();
+    _subjectId = widget.initialSubjectId;
+  }
   int? _subjectId;
   int? _lessonId;
   int? _difficulty;
