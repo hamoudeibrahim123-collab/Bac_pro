@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/router/app_router.dart';
 import '../../database/database_repositories.dart';
 import '../exams/exam_attempt_repository.dart';
 import '../../core/services/gamification/gamification_service.dart';
@@ -36,6 +39,33 @@ class GamificationScreen extends ConsumerWidget {
             ListTile(leading: const Icon(Icons.assignment), title: Text('${snapshot.examAttempts} محاكاة مكتملة')),
             ListTile(leading: const Icon(Icons.check_circle), title: Text(snapshot.accuracy == null ? 'لا توجد دقة امتحانية بعد' : 'الدقة ${((snapshot.accuracy ?? 0) * 100).round()}%')),
           ])),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => context.go(AppRoutes.pomodoro),
+                    icon: const Icon(Icons.timer_outlined),
+                    label: const Text('ابدأ جلسة'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => context.go(AppRoutes.tasks),
+                    icon: const Icon(Icons.task_alt_outlined),
+                    label: const Text('أنجز مهمة'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push(AppRoutes.smartStudy),
+                    icon: const Icon(Icons.auto_awesome_outlined),
+                    label: const Text('الخطة الذكية'),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('الشارات', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8),
