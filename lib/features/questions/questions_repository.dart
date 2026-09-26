@@ -68,8 +68,11 @@ class QuestionsActions {
 
   Future<void> delete(int id) async {
     await db.transaction(() async {
-      await (db.delete(db.reviews)..where((t) => t.mistakeId.isNotNull())).go();
-      await (db.delete(db.mistakes)..where((t) => t.questionId.equals(id))).go();
+      final mistakes = await (db.select(db.mistakes)..where((t) => t.questionId.equals(id))).get();
+      for (final mistake in mistakes) {
+        await (db.delete(db.reviews)..where((t) => t.mistakeId.equals(mistake.id))).go();
+        await (db.delete(db.mistakes)..where((t) => t.id.equals(mistake.id))).go();
+      }
       await (db.delete(db.questions)..where((t) => t.id.equals(id))).go();
     });
   }
