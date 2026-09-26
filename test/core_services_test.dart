@@ -220,6 +220,23 @@ void main() {
       expect(result.first['difficulty'], 3);
     });
 
+    test('structured parser accepts fenced JSON with surrounding text', () {
+      final result = AIJsonParser.parseQuestions(
+        'إليك النتيجة:\n' + '```json\n'
+        '[{"question":"سؤال","answer":"جواب","difficulty":1}]'
+        '\n```',
+      );
+      expect(result, hasLength(1));
+      expect(result.first['difficulty'], 1);
+    });
+
+    test('structured parser rejects JSON objects instead of arrays', () {
+      expect(
+        () => AIJsonParser.parseQuestions('{"question":"سؤال","answer":"جواب"}'),
+        throwsFormatException,
+      );
+    });
+
     test('structured flashcard parser preserves valid data', () {
       final result = AIJsonParser.parseFlashcards(
         '[{"front":"سؤال","back":"جواب","tags":"مهم","difficulty":3}]',
