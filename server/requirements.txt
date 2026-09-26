@@ -13,5 +13,3 @@ httpx==0.28.1
 ddgs==9.16.0
 trafilatura==2.2.0
 pytest==8.4.2
-
-requests==2.32.5
