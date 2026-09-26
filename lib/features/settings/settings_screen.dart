@@ -9,9 +9,6 @@ import '../../database/database_provider.dart';
 import '../../core/services/backup/backup_service.dart';
 import '../../core/services/notifications/local_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../ai/ai_screen.dart';
-import '../auth/auth_screen.dart';
-import '../curriculum/curriculum_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -135,8 +132,7 @@ class SettingsScreen extends ConsumerWidget {
                     : 'اختياري • لا يمنعك من استخدام التطبيق محلياً',
               ),
               trailing: const Icon(Icons.chevron_left),
-              onTap: () => Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const AuthScreen())),
+              onTap: () => context.push(AppRoutes.auth),
             ),
           ),
           if (auth.isAuthenticated)
@@ -173,9 +169,7 @@ class SettingsScreen extends ConsumerWidget {
                     'إدارة نموذج GGUF وتشغيل أدوات الذكاء المحلي.',
                   ),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const AIScreen())),
+                  onTap: () => context.push(AppRoutes.ai),
                 ),
                 ListTile(
                   leading: const Icon(Icons.menu_book_outlined),
@@ -184,9 +178,7 @@ class SettingsScreen extends ConsumerWidget {
                     'استيراد ملفات PDF وربطها بالمواد والدروس.',
                   ),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CurriculumScreen()),
-                  ),
+                  onTap: () => context.push(AppRoutes.curriculum),
                 ),
               ],
             ),
@@ -225,14 +217,14 @@ class SettingsScreen extends ConsumerWidget {
                   title: const Text('ملاحظاتي'),
                   subtitle: const Text('حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.'),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => context.push('/notes'),
+                  onTap: () => context.push(AppRoutes.notes),
                 ),
                 ListTile(
                   leading: const Icon(Icons.functions_outlined),
                   title: const Text('القوانين والصيغ'),
                   subtitle: const Text('حفظ القوانين والصيغ المهمة للمواد.'),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => context.push('/formulas'),
+                  onTap: () => context.push(AppRoutes.formulas),
                 ),
               ],
             ),
@@ -256,7 +248,7 @@ class SettingsScreen extends ConsumerWidget {
                     } else {
                       await LocalNotificationService.instance.cancelDailyStudyReminder();
                     }
-                    if (context.mounted) (context as Element).markNeedsBuild();
+                    if (context.mounted) ref.invalidate(themeModeProvider);
                   },
                 );
               },
