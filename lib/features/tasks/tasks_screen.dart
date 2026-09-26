@@ -17,8 +17,15 @@ final tasksProvider = StreamProvider<List<Task>>((ref) {
 });
 
 class TasksScreen extends ConsumerWidget {
-  const TasksScreen({super.key, this.initialDueDate});
+  const TasksScreen({
+    super.key,
+    this.initialDueDate,
+    this.initialSubjectId,
+    this.initialLessonId,
+  });
   final DateTime? initialDueDate;
+  final int? initialSubjectId;
+  final int? initialLessonId;
 
   Future<void> _addTask(
     BuildContext context,
@@ -34,8 +41,8 @@ class TasksScreen extends ConsumerWidget {
     final lessons =
         ref.read(db_repos.lessonsProvider).value ?? const <Lesson>[];
 
-    var subjectId = task?.subjectId;
-    var lessonId = task?.lessonId;
+    var subjectId = task?.subjectId ?? this.initialSubjectId;
+    var lessonId = task?.lessonId ?? this.initialLessonId;
     DateTime? dueDate = task?.dueDate ?? initialDueDate ?? DateTime.now();
     var priority = task?.priority ?? 2;
     var minutes = task?.estimatedMinutes ?? 30;
