@@ -50,7 +50,7 @@ class AppRoutes {
   static const smartStudy = '/dashboard/smart-study';
   static const smartTutor = '/dashboard/smart-tutor';
   static const smartExam = '/dashboard/smart-exam';
-  static const security = '/security';
+  static const security = '/settings/security';
   static const gamification = '/dashboard/gamification';
   static const notes = '/dashboard/notes';
   static const formulas = '/dashboard/formulas';
