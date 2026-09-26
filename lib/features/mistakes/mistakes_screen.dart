@@ -10,12 +10,12 @@ class MistakesScreen extends ConsumerWidget {
 
   String _subjectName(int? id, List<Subject> subjects) {
     if (id == null) return 'بدون مادة';
-    return subjects.where((s) => s.id == id).map((s) => s.name).firstOrNull ?? 'مادة محذوفة';
+    final match = subjects.where((s) => s.id == id);\n    return match.isEmpty ? 'مادة محذوفة' : match.first.name;
   }
 
   String _lessonName(int? id, List<Lesson> lessons) {
     if (id == null) return '';
-    return lessons.where((l) => l.id == id).map((l) => l.title).firstOrNull ?? '';
+    final match = lessons.where((l) => l.id == id);\n    return match.isEmpty ? '' : match.first.title;
   }
 
   bool _isDue(Mistake mistake) {
