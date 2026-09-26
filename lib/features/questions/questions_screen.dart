@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../mistakes/mistakes_repository.dart';
 import 'questions_repository.dart';
+import 'question_editor.dart';
 
 class QuestionsScreen extends ConsumerStatefulWidget {
   const QuestionsScreen({super.key});
@@ -56,12 +57,57 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
         );
   }
 
+  Future<void> _createQuestion(BuildContext context) async {
+    final result = await showQuestionEditor(context, ref);
+    if (result == null || !mounted) return;
+    await ref.read(questionsActionsProvider).add(
+      subjectId: result.subjectId,
+      lessonId: result.lessonId,
+      question: result.question,
+      answer: result.answer,
+      explanation: result.explanation,
+      source: result.source,
+      optionsJson: result.optionsJson,
+      difficulty: result.difficulty,
+    );
+  }
+
+  Future<void> _editQuestion(BuildContext context, Question question) async {
+    final result = await showQuestionEditor(context, ref, initial: question);
+    if (result == null || !mounted) return;
+    await ref.read(questionsActionsProvider).update(
+      id: question.id,
+      subjectId: result.subjectId,
+      lessonId: result.lessonId,
+      question: result.question,
+      answer: result.answer,
+      explanation: result.explanation,
+      source: result.source,
+      optionsJson: result.optionsJson,
+      difficulty: result.difficulty,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final questions = ref.watch(questionsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('بنك الأسئلة')),
+      appBar: AppBar(
+        title: const Text('بنك الأسئلة'),
+        actions: [
+          IconButton(
+            tooltip: 'إضافة سؤال',
+            onPressed: () => _createQuestion(context),
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _createQuestion(context),
+        icon: const Icon(Icons.add),
+        label: const Text('سؤال جديد'),
+      ),
       body: questions.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('تعذر تحميل الأسئلة: ' + e.toString())),
