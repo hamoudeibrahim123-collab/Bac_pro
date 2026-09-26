@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/router/app_router.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
@@ -40,18 +43,19 @@ class StatisticsScreen extends ConsumerWidget {
                 child: _Stat(
                   'إجمالي التركيز',
                   '${total ~/ 60}س ${total % 60}د',
+                  onTap: () => context.go(AppRoutes.pomodoro),
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(child: _Stat('اليوم', '${today}د')),
+              Expanded(child: _Stat('اليوم', '${today}د', onTap: () => context.go(AppRoutes.pomodoro))),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _Stat('الجلسات', '${focus.length}')),
+              Expanded(child: _Stat('الجلسات', '${focus.length}', onTap: () => context.push(AppRoutes.smartStudy))),
               const SizedBox(width: 8),
-              Expanded(child: _Stat('المهام المكتملة', '${completed}')),
+              Expanded(child: _Stat('المهام المكتملة', '${completed}', onTap: () => context.go(AppRoutes.tasks))),
             ],
           ),
 
@@ -112,24 +116,42 @@ class StatisticsScreen extends ConsumerWidget {
                           : (examCorrect / examAnswered * 100).round();
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            onTap: () => context.push(
+                              AppRoutes.subject(subject.id),
+                            ),
+                            title: Text(
                               subject.name,
                               style: const TextStyle(fontWeight: FontWeight.w600),
                             ),
-                            const SizedBox(height: 5),
-                            Text(
-                              'إتقان $mastery% • دراسة $studyMinutesد • أخطاء مفتوحة $openMistakes'
-                              '${examAccuracy == null ? '' : ' • دقة الامتحانات $examAccuracy%'}',
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 5),
+                                Text(
+                                  'إتقان ' +
+                                      mastery.toString() +
+                                      '% • دراسة ' +
+                                      studyMinutes.toString() +
+                                      'د • أخطاء مفتوحة ' +
+                                      openMistakes.toString() +
+                                      (examAccuracy == null
+                                          ? ''
+                                          : ' • دقة الامتحانات ' +
+                                              examAccuracy.toString() +
+                                              '%'),
+                                ),
+                                const SizedBox(height: 5),
+                                LinearProgressIndicator(
+                                  value: mastery / 100,
+                                  minHeight: 7,
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 5),
-                            LinearProgressIndicator(
-                              value: mastery / 100,
-                              minHeight: 7,
-                            ),
-                          ],
+                            trailing: const Icon(Icons.chevron_left_rounded),
+                          ),
                         ),
                       );
                     }),
@@ -194,10 +216,14 @@ class StatisticsScreen extends ConsumerWidget {
 
 class _Stat extends StatelessWidget {
   final String title, value;
-  const _Stat(this.title, this.value);
+  final VoidCallback? onTap;
+  const _Stat(this.title, this.value, {this.onTap});
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
@@ -205,6 +231,7 @@ class _Stat extends StatelessWidget {
           const SizedBox(height: 4),
           Text(title),
         ],
+      ),
       ),
     ),
   );
