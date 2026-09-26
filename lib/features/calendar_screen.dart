@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/router/app_router.dart';
+
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
 
@@ -15,6 +17,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   DateTime selected = DateTime.now();
   bool same(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+  void _openTasksForSelectedDay(BuildContext context) {
+    final date = DateTime(selected.year, selected.month, selected.day);
+    context.push(
+      Uri(
+        path: AppRoutes.tasks,
+        queryParameters: <String, String>{
+          'date': date.toIso8601String(),
+        },
+      ).toString(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
@@ -22,7 +36,21 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         .where((t) => t.dueDate != null && same(t.dueDate!, selected))
         .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('التقويم الدراسي')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openTasksForSelectedDay(context),
+        icon: const Icon(Icons.add_task_outlined),
+        label: const Text('مهمة لهذا اليوم'),
+      ),
+      appBar: AppBar(
+        title: const Text('التقويم الدراسي'),
+        actions: [
+          IconButton(
+            tooltip: 'مهام اليوم المحدد',
+            onPressed: () => _openTasksForSelectedDay(context),
+            icon: const Icon(Icons.task_alt_outlined),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -62,7 +90,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ...day.map(
             (t) => Card(
               child: ListTile(
-                onTap: () => context.push('/tasks'),
+                onTap: () => _openTasksForSelectedDay(context),
                 trailing: const Icon(Icons.chevron_left),
                 leading: Icon(
                   t.completed ? Icons.check_circle : Icons.event_note,
