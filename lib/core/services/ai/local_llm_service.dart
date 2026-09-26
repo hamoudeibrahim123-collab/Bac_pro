@@ -136,6 +136,28 @@ class LocalLLMService {
   }
 
 
+  Future<int> cleanupUnusedModels() async {
+    final directory = await getApplicationDocumentsDirectory();
+    final protectedPath = _modelPath;
+    var freedBytes = 0;
+
+    for (final model in models) {
+      final file = File(directory.path + '/' + model.fileName);
+      if (file.path == protectedPath) continue;
+      if (!await file.exists()) continue;
+      freedBytes += await file.length();
+      await file.delete();
+    }
+
+    final custom = File(directory.path + '/custom-model.gguf');
+    if (custom.path != protectedPath && await custom.exists()) {
+      freedBytes += await custom.length();
+      await custom.delete();
+    }
+
+    return freedBytes;
+  }
+
   Future<String> pickModel({void Function(double progress)? onProgress}) async {
     final picked = await FilePicker.pickFile(
       type: FileType.custom,
