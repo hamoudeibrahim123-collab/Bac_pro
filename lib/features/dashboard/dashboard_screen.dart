@@ -84,6 +84,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.go(AppRoutes.subjects),
                 ),
                 _StatCard(
                   icon: Icons.auto_stories,
@@ -93,6 +94,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.go(AppRoutes.subjects),
                 ),
                 _StatCard(
                   icon: Icons.task_alt,
@@ -102,6 +104,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.go(AppRoutes.tasks),
                 ),
                 _StatCard(
                   icon: Icons.schedule,
@@ -111,16 +114,19 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.push(AppRoutes.smartStudy),
                 ),
                 _StatCard(
                   icon: Icons.local_fire_department_outlined,
                   title: 'أيام متتالية',
                   value: '$streak',
+                  onTap: () => context.push(AppRoutes.gamification),
                 ),
                 _StatCard(
                   icon: Icons.timer_outlined,
                   title: 'دراسة اليوم',
                   value: '${todayMinutes}د',
+                  onTap: () => context.go(AppRoutes.pomodoro),
                 ),
                 _StatCard(
                   icon: Icons.style_outlined,
@@ -130,6 +136,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.push(AppRoutes.reviews),
                 ),
                 _StatCard(
                   icon: Icons.error_outline,
@@ -139,6 +146,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.push(AppRoutes.mistakes),
                 ),
                 _StatCard(
                   icon: Icons.fact_check_outlined,
@@ -146,6 +154,7 @@ class DashboardScreen extends ConsumerWidget {
                   value: examAccuracy == null
                       ? '—'
                       : (examAccuracy * 100).round().toString() + '%',
+                  onTap: () => context.push(AppRoutes.exams),
                 ),
                 _StatCard(
                   icon: Icons.pending_actions,
@@ -155,6 +164,7 @@ class DashboardScreen extends ConsumerWidget {
                     loading: () => '…',
                     error: (_, __) => '-',
                   ),
+                  onTap: () => context.go(AppRoutes.tasks),
                 ),
               ],
             ),
@@ -197,6 +207,11 @@ class DashboardScreen extends ConsumerWidget {
                               ),
                               title: Text(item.title),
                               subtitle: Text(item.reason),
+                              onTap: () => context.push(
+                                item.action == 'مراجعة متباعدة'
+                                    ? AppRoutes.reviews
+                                    : AppRoutes.smartStudy,
+                              ),
                             ),
                           ),
                     const SizedBox(height: 4),
@@ -222,6 +237,7 @@ class DashboardScreen extends ConsumerWidget {
               icon: Icons.auto_awesome,
               title: 'الذكاء الاصطناعي المحلي',
               text: 'النموذج المحلي يدعم التلخيص وتوليد الأسئلة والبطاقات وشرح الأخطاء بدون الاعتماد على الإنترنت بعد تحميل ملف GGUF.',
+              onTap: () => context.push(AppRoutes.ai),
             ),
             const SizedBox(height: 12),
             Card(
@@ -291,6 +307,7 @@ class DashboardScreen extends ConsumerWidget {
                 icon: Icons.pending_actions,
                 title: 'المهام الحالية',
                 text: 'لديك حاليًا $value مهمة في قاعدة البيانات.',
+                onTap: () => context.go(AppRoutes.tasks),
               ),
               loading: () => const LinearProgressIndicator(),
               error: (_, __) => const Text('تعذر تحميل المهام'),
@@ -357,19 +374,24 @@ class _StatCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
+  final VoidCallback? onTap;
 
   const _StatCard({
     required this.icon,
     required this.title,
     required this.value,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -381,6 +403,7 @@ class _StatCard extends StatelessWidget {
             ),
             Text(title),
           ],
+          ),
         ),
       ),
     );
@@ -391,17 +414,20 @@ class _SectionCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String text;
+  final VoidCallback? onTap;
 
   const _SectionCard({
     required this.icon,
     required this.title,
     required this.text,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.all(12),
         leading: CircleAvatar(child: Icon(icon)),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
