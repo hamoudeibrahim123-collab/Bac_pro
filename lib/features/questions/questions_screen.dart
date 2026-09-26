@@ -30,6 +30,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
   bool _showAnswer = false;
   bool _graded = false;
   bool _savingOutcome = false;
+  DateTime _questionStartedAt = DateTime.now();
 
   List<String> _options(String? raw) {
     if (raw == null || raw.trim().isEmpty) return const [];
@@ -48,6 +49,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
       _showAnswer = false;
       _graded = false;
       _savingOutcome = false;
+      _questionStartedAt = DateTime.now();
     });
   }
 
@@ -59,6 +61,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
       _showAnswer = false;
       _graded = false;
       _savingOutcome = false;
+      _questionStartedAt = DateTime.now();
     });
   }
 
@@ -66,9 +69,14 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
     if (_savingOutcome) return;
     setState(() => _savingOutcome = true);
     try {
+      final responseTime = DateTime.now()
+          .difference(_questionStartedAt)
+          .inSeconds
+          .clamp(0, 3600);
       await ref.read(mistakesActionsProvider).recordQuestionOutcome(
             question: q,
             correct: correct,
+            responseTimeSeconds: responseTime,
           );
     } finally {
       if (mounted) setState(() => _savingOutcome = false);
