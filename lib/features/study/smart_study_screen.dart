@@ -63,7 +63,7 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
             title: Text(x.title),
             subtitle: Text(x.reason + ' • ' + x.minutes.toString() + ' دقيقة'),
             trailing: const Icon(Icons.arrow_forward_rounded),
-            onTap: () => _openAction(context, x.action),
+            onTap: () => _openAction(context, x),
           ),
         ),
       ),
@@ -71,15 +71,38 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     ]));
   }
 
-  void _openAction(BuildContext context, AdaptiveStudyAction action) {
-    final route = switch (action) {
-      AdaptiveStudyAction.reviewMistakes => AppRoutes.mistakes,
-      AdaptiveStudyAction.spacedReview => AppRoutes.reviews,
-      AdaptiveStudyAction.practiceQuestions => AppRoutes.questions,
-      AdaptiveStudyAction.focusLesson => AppRoutes.subjects,
-    };
-    context.push(route);
+  void _openAction(BuildContext context, AdaptiveStudyItem item) {
+    String route;
+    Map<String, String>? query;
+
+    switch (item.action) {
+      case AdaptiveStudyAction.reviewMistakes:
+        route = AppRoutes.mistakes;
+      case AdaptiveStudyAction.spacedReview:
+        route = AppRoutes.reviews;
+      case AdaptiveStudyAction.practiceQuestions:
+        route = AppRoutes.questions;
+        query = {'subjectId': item.subjectId.toString()};
+        if (item.lessonId != null) {
+          query['lessonId'] = item.lessonId.toString();
+        }
+      case AdaptiveStudyAction.focusLesson:
+        route = AppRoutes.pomodoro;
+        query = {'subjectId': item.subjectId.toString()};
+        if (item.lessonId != null) {
+          query['lessonId'] = item.lessonId.toString();
+        }
+    }
+
+    if (query == null) {
+      context.push(route);
+    } else {
+      context.push(
+        Uri(path: route, queryParameters: query).toString(),
+      );
+    }
   }
+
 }
 class _AttemptAnalysis extends ConsumerWidget {
   const _AttemptAnalysis();
