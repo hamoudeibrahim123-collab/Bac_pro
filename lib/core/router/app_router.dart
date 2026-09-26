@@ -26,6 +26,7 @@ import '../../features/tasks/tasks_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/settings/security_screen.dart';
 import '../../features/gamification/gamification_screen.dart';
+import '../../database/app_database.dart';
 import '../widgets/app_shell.dart';
 
 class AppRoutes {
