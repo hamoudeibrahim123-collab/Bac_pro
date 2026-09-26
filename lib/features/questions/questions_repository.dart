@@ -6,9 +6,9 @@ import '../../database/database_provider.dart';
 
 final questionsProvider = StreamProvider<List<Question>>((ref) {
   final db = ref.watch(databaseProvider);
-  return (db.select(
-    db.questions,
-  )..orderBy([(t) => OrderingTerm(expression: t.createdAt)])).watch();
+  return (db.select(db.questions)
+        ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)]))
+      .watch();
 });
 
 final questionsActionsProvider = Provider<QuestionsActions>(
@@ -28,18 +28,49 @@ class QuestionsActions {
     String? source,
     String? optionsJson,
     int difficulty = 2,
-  }) => db
-      .into(db.questions)
-      .insert(
+  }) => db.into(db.questions).insert(
         QuestionsCompanion.insert(
           subjectId: Value(subjectId),
           lessonId: Value(lessonId),
-          question: question,
-          answer: answer,
-          explanation: Value(explanation),
-          source: Value(source),
+          question: question.trim(),
+          answer: answer.trim(),
+          explanation: Value(explanation?.trim()),
+          source: Value(source?.trim()),
           optionsJson: Value(optionsJson),
-          difficulty: Value(difficulty),
+          difficulty: Value(difficulty.clamp(1, 3)),
         ),
       );
+
+  Future<void> update({
+    required int id,
+    required String question,
+    required String answer,
+    String? explanation,
+    String? source,
+    String? optionsJson,
+    int? subjectId,
+    int? lessonId,
+    required int difficulty,
+  }) async {
+    await (db.update(db.questions)..where((t) => t.id.equals(id))).write(
+      QuestionsCompanion(
+        question: Value(question.trim()),
+        answer: Value(answer.trim()),
+        explanation: Value(explanation?.trim()),
+        source: Value(source?.trim()),
+        optionsJson: Value(optionsJson),
+        subjectId: Value(subjectId),
+        lessonId: Value(lessonId),
+        difficulty: Value(difficulty.clamp(1, 3)),
+      ),
+    );
+  }
+
+  Future<void> delete(int id) async {
+    await db.transaction(() async {
+      await (db.delete(db.reviews)..where((t) => t.mistakeId.isNotNull())).go();
+      await (db.delete(db.mistakes)..where((t) => t.questionId.equals(id))).go();
+      await (db.delete(db.questions)..where((t) => t.id.equals(id))).go();
+    });
+  }
 }
