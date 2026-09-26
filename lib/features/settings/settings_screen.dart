@@ -265,8 +265,7 @@ class SettingsScreen extends ConsumerWidget {
                     }
                     if (context.mounted) ref.invalidate(reminderEnabledProvider);
                   },
-                );
-              },
+              ),
             ),
           ),
           const SizedBox(height: 12),
