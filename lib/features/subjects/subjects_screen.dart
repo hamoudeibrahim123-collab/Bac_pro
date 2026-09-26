@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/ui/widgets/empty_state.dart';
 import '../../core/ui/widgets/error_state.dart';
 import '../../core/ui/widgets/loading_state.dart';
+import '../../core/router/app_router.dart';
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
 import 'application/subjects_use_case.dart';
-import 'subject_detail_screen.dart';
 
 final subjectsProvider = StreamProvider<List<Subject>>((ref) {
   return ref.watch(subjectsRepositoryProvider).watchAll();
@@ -75,9 +76,7 @@ class SubjectsScreen extends ConsumerWidget {
       name: name, coefficient: result.coefficient, targetMastery: result.targetMastery,
     );
     if (!context.mounted) return;
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => SubjectDetailScreen(subjectId: id),
-    ));
+    context.push(AppRoutes.subject(id));
   }
 
   int _masteryFor(Subject subject, List<Lesson> lessons) {
@@ -116,9 +115,7 @@ class SubjectsScreen extends ConsumerWidget {
               return Card(
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => SubjectDetailScreen(subjectId: subject.id),
-                  )),
+                  onTap: () => context.push(AppRoutes.subject(subject.id)),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Row(children: [
