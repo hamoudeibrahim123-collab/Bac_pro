@@ -11,6 +11,11 @@ import '../../core/services/backup/backup_service.dart';
 import '../../core/services/notifications/local_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+final reminderEnabledProvider = FutureProvider<bool>((ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getBool('study_reminders_enabled') ?? false;
+});
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
