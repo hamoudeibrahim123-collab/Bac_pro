@@ -109,6 +109,9 @@ class SubjectsRepository {
 
       await (db.delete(db.mistakes)..where((t) => t.subjectId.equals(id))).go();
       await (db.delete(db.flashcards)..where((t) => t.subjectId.equals(id))).go();
+      await (db.update(db.examQuestions)..where((t) => t.sourceQuestionId.isNotNull() & t.sourceQuestionId.isIn(
+        (await (db.select(db.questions)..where((q) => q.subjectId.equals(id))).get()).map((q) => q.id).toSet(),
+      ))).write(const ExamQuestionsCompanion(sourceQuestionId: Value(null)));
       await (db.delete(db.questions)..where((t) => t.subjectId.equals(id))).go();
       await (db.delete(db.notes)..where((t) => t.subjectId.equals(id))).go();
       await (db.delete(db.formulas)..where((t) => t.subjectId.equals(id))).go();
