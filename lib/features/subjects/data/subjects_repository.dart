@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 
 class SubjectsRepository {
   final AppDatabase db;
@@ -54,12 +55,16 @@ class SubjectsRepository {
     required String title,
     String? description,
     int estimatedMinutes = 30,
+    int mastery = 0,
   }) =>
       db.into(db.lessons).insert(LessonsCompanion.insert(
         subjectId: subjectId,
         title: title.trim(),
-        description: Value(description?.trim().isEmpty == true ? null : description?.trim()),
+        description: Value(
+          description?.trim().isEmpty == true ? null : description?.trim(),
+        ),
         estimatedMinutes: Value(estimatedMinutes.clamp(5, 1440)),
+        mastery: Value(mastery.clamp(0, 100)),
       ));
 
   Future<void> updateLesson({
@@ -67,12 +72,16 @@ class SubjectsRepository {
     required String title,
     String? description,
     required int estimatedMinutes,
+    required int mastery,
   }) async {
     await (db.update(db.lessons)..where((t) => t.id.equals(id))).write(
       LessonsCompanion(
         title: Value(title.trim()),
-        description: Value(description?.trim().isEmpty == true ? null : description?.trim()),
+        description: Value(
+          description?.trim().isEmpty == true ? null : description?.trim(),
+        ),
         estimatedMinutes: Value(estimatedMinutes.clamp(5, 1440)),
+        mastery: Value(mastery.clamp(0, 100)),
         updatedAt: Value(DateTime.now()),
       ),
     );
