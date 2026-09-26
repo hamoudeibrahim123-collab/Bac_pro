@@ -207,11 +207,21 @@ class DashboardScreen extends ConsumerWidget {
                               ),
                               title: Text(item.title),
                               subtitle: Text(item.reason),
-                              onTap: () => context.push(
-                                item.action == 'مراجعة متباعدة'
-                                    ? AppRoutes.reviews
-                                    : AppRoutes.smartStudy,
-                              ),
+                              onTap: () {
+                                if (item.action == 'مراجعة متباعدة') {
+                                  context.push(AppRoutes.reviews);
+                                  return;
+                                }
+                                if (item.action == 'إعادة حل الأخطاء') {
+                                  context.push(AppRoutes.mistakes);
+                                  return;
+                                }
+                                context.push(
+                                  AppRoutes.questions +
+                                      '?subjectId=' +
+                                      item.subjectId.toString(),
+                                );
+                              },
                             ),
                           ),
                     const SizedBox(height: 4),
