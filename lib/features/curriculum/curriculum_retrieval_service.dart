@@ -146,57 +146,35 @@ class CurriculumRetrievalService {
 
   String buildContext(List<CurriculumHit> hits) {
     const maxContextChars = 10000;
-    final limited = <String>[];
+    final blocks = <String>[];
     var used = 0;
 
     for (final hit in hits.take(8)) {
       if (used >= maxContextChars) break;
+
       final remaining = maxContextChars - used;
       final clipped = hit.content.length <= remaining
           ? hit.content
           : hit.content.substring(0, remaining);
-      final block = '[المصدر ' +
-          (limited.length + 1).toString() +
-          ': ' +
-          hit.title +
-          '، الوثيقة ' +
-          hit.documentId.toString() +
-          '، الصفحة ' +
-          hit.pageNumber.toString() +
-          ', درجة المطابقة ' +
-          hit.score.toString() +
-          ']\n' +
-          clipped;
-      limited.add(block);
+
+      blocks.add(
+        '[المصدر ' +
+            (blocks.length + 1).toString() +
+            ': ' +
+            hit.title +
+            '، الوثيقة ' +
+            hit.documentId.toString() +
+            '، الصفحة ' +
+            hit.pageNumber.toString() +
+            ', درجة المطابقة ' +
+            hit.score.toString() +
+            ']\n' +
+            clipped,
+      );
       used += clipped.length;
     }
 
-    return limited.join('\n\n');
-
-    /*
-    return hits
-        .take(8)
-        .toList()
-        .asMap()
-        .entries
-        .map((entry) {*/
-          final index = entry.key + 1;
-          final hit = entry.value;
-          return '[المصدر ' +
-              index.toString() +
-              ': ' +
-              hit.title +
-              '، الوثيقة ' +
-              hit.documentId.toString() +
-              '، الصفحة ' +
-              hit.pageNumber.toString() +
-              ', درجة المطابقة ' +
-              hit.score.toString() +
-              ']\n' +
-              hit.content;
-        })
-        .join('\n\n');
-    */
+    return blocks.join('\n\n');
   }
 
   String _normalize(String input) => input
