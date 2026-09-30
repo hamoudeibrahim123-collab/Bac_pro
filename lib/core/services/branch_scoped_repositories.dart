@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import 'branch_subject_filter.dart';
+import 'foundation_question_bank_service.dart';
 import 'student_branch_context.dart';
 
 final branchSubjectsProvider = StreamProvider<List<Subject>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final branch = await ref.watch(studentBranchProvider.future);
+  if (branch != null) {
+    await const FoundationQuestionBankService().ensureForBranch(db, branch);
+  }
   final stream = (db.select(db.subjects)
         ..orderBy([(t) => OrderingTerm(expression: t.name)]))
       .watch();
