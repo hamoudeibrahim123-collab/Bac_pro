@@ -241,3 +241,16 @@ final branchLongestStudyStreakProvider = Provider<int>((ref) {
   }
   return longest;
 });
+
+
+final branchDueFlashcardsCountProvider = Provider<int>((ref) {
+  final cards = ref.watch(branchFlashcardsProvider).value ?? const <Flashcard>[];
+  final now = DateTime.now();
+  return cards.where((card) =>
+      card.nextReviewAt == null || !card.nextReviewAt!.isAfter(now)).length;
+});
+
+final branchPendingTasksProvider = Provider<int>((ref) {
+  final tasks = ref.watch(branchTasksProvider).value ?? const <Task>[];
+  return tasks.where((task) => !task.completed).length;
+});
