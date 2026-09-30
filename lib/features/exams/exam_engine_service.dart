@@ -124,7 +124,7 @@ class ExamEngineService {
     final used = <int>{};
     final result = <Question>[];
 
-    List<Question> poolFor(int Function(Question) predicate) =>
+    List<Question> poolFor(bool Function(Question) predicate) =>
         unique.where((q) => !used.contains(q.id) && predicate(q)).toList();
 
     void takeFrom(List<Question> pool, int amount) {
