@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:bac_pro/app/app.dart';
+import 'package:bac_pro/features/onboarding/onboarding_screen.dart';
 
 void main() {
   testWidgets('student branch onboarding and assessment flow is reachable', (tester) async {
@@ -9,10 +9,10 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
 
-    await tester.pumpWidget(const BacProApp());
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
-    expect(find.text('اختر فرعك الدراسي'), findsOneWidget);
+    expect(find.text('خلّينا نبني خطة تناسبك'), findsOneWidget);\n    await tester.tap(find.text('التالي'));\n    await tester.pumpAndSettle();\n\n    expect(find.text('ما هو فرعك الدراسي؟'), findsOneWidget);
     expect(find.text('علمي'), findsOneWidget);
     expect(find.text('أدبي'), findsOneWidget);
 
