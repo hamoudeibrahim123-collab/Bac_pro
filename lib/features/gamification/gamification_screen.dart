@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/database_repositories.dart';
+import '../../database/app_database.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/gamification/gamification_service.dart';
 
