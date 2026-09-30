@@ -6,6 +6,7 @@ import 'app_database.dart';
 import '../core/services/study_intelligence/study_intelligence.dart';
 import '../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../core/services/branch_scoped_repositories.dart';
+import '../core/services/student_branch_context.dart';
 import '../features/mistakes/mistakes_repository.dart';
 import 'database_provider.dart';
 
@@ -447,13 +448,14 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
 
 final diagnosticScoresProvider = FutureProvider<Map<int, int>>((ref) async {
   final prefs = await SharedPreferences.getInstance();
+  final branch = prefs.getString('onboarding_branch');
+  if (branch == null) return const <int, int>{};
   final scores = <int, int>{};
-  for (final key in prefs.getKeys().where((k) => k.startsWith('subject_level_score_'))) {
-    final id = int.tryParse(key.substring('subject_level_score_'.length));
+  final prefix = 'subject_level_score_${branch}_';
+  for (final key in prefs.getKeys().where((k) => k.startsWith(prefix))) {
+    final id = int.tryParse(key.substring(prefix.length));
     final score = prefs.getInt(key);
-    if (id != null && score != null) {
-      scores[id] = score.clamp(0, 100);
-    }
+    if (id != null && score != null) scores[id] = score.clamp(0, 100);
   }
   return scores;
 });
