@@ -77,18 +77,15 @@ class DashboardScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(subjectsProvider);
-          ref.invalidate(lessonsProvider);
-          ref.invalidate(mistakesProvider);
-          ref.invalidate(studySessionsProvider);
-          ref.invalidate(tasksProvider);
-          ref.invalidate(examPapersProvider);
-          ref.invalidate(reviewsProvider);
-          ref.invalidate(examAttemptsProvider);
-          ref.invalidate(todayStudyMinutesProvider);
-          ref.invalidate(dueFlashcardsCountProvider);
-          ref.invalidate(openMistakesCountProvider);
-          ref.invalidate(pendingTasksProvider);
+          ref.invalidate(branchSubjectsProvider);
+          ref.invalidate(branchLessonsProvider);
+          ref.invalidate(branchMistakesProvider);
+          ref.invalidate(branchStudySessionsProvider);
+          ref.invalidate(branchTasksProvider);
+          ref.invalidate(branchExamPapersProvider);
+          ref.invalidate(branchReviewsProvider);
+          ref.invalidate(branchExamAttemptsProvider);
+          ref.invalidate(branchFlashcardsProvider);
         },
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
