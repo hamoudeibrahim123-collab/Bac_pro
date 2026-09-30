@@ -172,33 +172,73 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 8), child: Row(children: [
-          Text('Bac Pro', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const Spacer(), Text('${_page + 1}/4'),
-        ])),
-        LinearProgressIndicator(value: (_page + 1) / 4),
-        Expanded(child: PageView(
-          controller: _pages,
-          physics: const NeverScrollableScrollPhysics(),
-          onPageChanged: (v) => setState(() => _page = v),
-          children: List.generate(4, (_) => Padding(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 12), child: _content())),
-        )),
-        Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: Row(children: [
-          if (_page > 0) OutlinedButton(
-            onPressed: _saving ? null : () => _pages.previousPage(
-              duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
-            child: const Text('رجوع')),
-          if (_page > 0) const SizedBox(width: 12),
-          Expanded(child: FilledButton(
-            onPressed: _saving ? null : _next,
-            child: _saving ? const SizedBox(width: 22, height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(_page == 3 ? 'ابدأ الدراسة' : 'التالي'),
-          )),
-        ])),
-      ]),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+              child: Row(
+                children: [
+                  Text(
+                    'Bac Pro',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const Spacer(),
+                  Text('${_page + 1}/4'),
+                ],
+              ),
+            ),
+            LinearProgressIndicator(value: (_page + 1) / 4),
+            Expanded(
+              child: PageView(
+                controller: _pages,
+                physics: const NeverScrollableScrollPhysics(),
+                onPageChanged: (v) => setState(() => _page = v),
+                children: List.generate(
+                  4,
+                  (_) => Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
+                    child: _content(),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Row(
+                children: [
+                  if (_page > 0)
+                    OutlinedButton(
+                      onPressed: _saving
+                          ? null
+                          : () => _pages.previousPage(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOut,
+                              ),
+                      child: const Text('رجوع'),
+                    ),
+                  if (_page > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _saving ? null : _next,
+                      child: _saving
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(_page == 3 ? 'ابدأ الدراسة' : 'التالي'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
