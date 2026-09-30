@@ -180,7 +180,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.smartTutor,
-        builder: (context, state) => const SmartTutorScreen(),
+        builder: (context, state) => SmartTutorScreen(initialQuestion: state.uri.queryParameters['q']),
       ),
       GoRoute(
         path: AppRoutes.smartExam,
