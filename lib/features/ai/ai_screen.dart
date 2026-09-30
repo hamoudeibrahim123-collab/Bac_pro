@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -275,8 +276,11 @@ class _AIScreenState extends ConsumerState<AIScreen> {
         allowedExtensions: ['txt', 'md'],
       );
       final file = result?.single;
-      final bytes = file?.bytes;
-      if (bytes == null || bytes.isEmpty) return;
+      if (file == null) return;
+      final path = file.path;
+      if (path == null || path.isEmpty) return;
+      final bytes = await File(path).readAsBytes();
+      if (bytes.isEmpty) return;
       final text = String.fromCharCodes(bytes);
       if (!mounted) return;
       setState(() {
