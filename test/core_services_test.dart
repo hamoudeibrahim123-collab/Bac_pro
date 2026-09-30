@@ -3,6 +3,7 @@ import 'package:bac_pro/core/services/ai/ai_output_validator.dart';
 import 'package:bac_pro/features/exams/exam_engine_service.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
+import 'package:bac_pro/core/services/study_intelligence/student_learning_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -222,6 +223,50 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('learning report', () {
+    test('prioritizes open mistakes and weak lessons', () {
+      final report = const StudentLearningReportService().build(
+        lessons: [
+          Lesson(
+            id: 1,
+            subjectId: 1,
+            title: 'ضعيف',
+            description: null,
+            mastery: 40,
+            estimatedMinutes: 30,
+            createdAt: null,
+          ),
+          Lesson(
+            id: 2,
+            subjectId: 1,
+            title: 'متقن',
+            description: null,
+            mastery: 90,
+            estimatedMinutes: 30,
+            createdAt: null,
+          ),
+        ],
+        mistakes: [
+          Mistake(
+            id: 1,
+            questionId: null,
+            subjectId: 1,
+            lessonId: 1,
+            category: 'حساب',
+            description: 'خطأ',
+            mastery: 30,
+            createdAt: DateTime(2026, 1, 1),
+            updatedAt: DateTime(2026, 1, 1),
+          ),
+        ],
+        attempts: [],
+      );
+      expect(report.weakLessons, 1);
+      expect(report.openMistakes, 1);
+      expect(report.actions.first, contains('الأخطاء'));
     });
   });
 
