@@ -160,10 +160,7 @@ final branchExamAttemptsProvider = StreamProvider<List<ExamAttempt>>((ref) async
 
 final branchDueMistakesProvider = StreamProvider<List<Mistake>>((ref) async* {
   final items = await ref.watch(branchMistakesProvider.future);
-  yield* Stream<List<Mistake>>.periodic(
-    const Duration(seconds: 1),
-    (_) => items
-        .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(DateTime.now()))
-        .toList(growable: false),
-  ).take(1);
+  yield items
+      .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(DateTime.now()))
+      .toList(growable: false);
 });
