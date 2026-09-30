@@ -12,8 +12,3 @@ final studentBranchProvider = FutureProvider<String?>((ref) async {
   }
   return null;
 });
-
-Future<void> invalidateBranchScopedState(Ref ref) async {
-  ref.invalidate(studentBranchProvider);
-  ref.invalidate(subjectsProvider);
-}
