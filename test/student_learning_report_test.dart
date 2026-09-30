@@ -27,7 +27,7 @@ void main() {
   test('report uses finished attempts only for accuracy', () {
     final attempts = [
       ExamAttempt(id: 1, paperId: 1, title: 'منتهي', totalQuestions: 10, answeredQuestions: 10, correctQuestions: 8, startedAt: DateTime(2026), finishedAt: DateTime(2026), durationSeconds: 100),
-      ExamAttempt(id: 2, paperId: 1, title: 'مفتوح', totalQuestions: 10, answeredQuestions: 2, correctQuestions: 2, startedAt: DateTime(2026), finishedAt: null, durationSeconds: null),
+      ExamAttempt(id: 2, paperId: 1, title: 'مفتوح', totalQuestions: 10, answeredQuestions: 2, correctQuestions: 2, startedAt: DateTime(2026), finishedAt: null, durationSeconds: 0),
     ];
     final report = const StudentLearningReportService().build(
       lessons: const [],
