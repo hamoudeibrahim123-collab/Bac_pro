@@ -118,6 +118,13 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   _ActionTile(
+                    icon: Icons.insights_outlined,
+                    title: 'اختبار تحديد المستوى',
+                    subtitle: 'اختبار قصير يحدد نقطة البداية ويغذي الخطة التكيفية.',
+                    onTap: () => context.push(AppRoutes.diagnostic),
+                  ),
+                  const Divider(height: 1),
+                  _ActionTile(
                     icon: Icons.assignment_outlined,
                     title: 'محاكاة امتحان',
                     subtitle: 'اختبر نفسك وسجّل نتائجك لتصبح الخطة أذكى.',
