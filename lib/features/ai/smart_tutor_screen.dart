@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -245,9 +247,8 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
-      withData: false,
     );
-    final path = result?.files.single.path;
+    final path = result?.single.path;
     if (path == null) return;
     try {
       final text = await _imageSolution.extractText(path);
