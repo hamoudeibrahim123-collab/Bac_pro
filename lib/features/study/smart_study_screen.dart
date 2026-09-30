@@ -145,20 +145,41 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
 }
 class _AttemptAnalysis extends ConsumerWidget {
   const _AttemptAnalysis();
-  @override Widget build(BuildContext context, WidgetRef ref) {
-    return StreamBuilder(stream: ref.watch(branchExamAttemptsProvider), builder: (context, snap) {
-      final items = snap.data ?? const <ExamAttempt>[];
-      final finished = items.where((x) => x.finishedAt != null).toList();
-      if (finished.isEmpty) return const Card(child: ListTile(title: Text('تحليل الامتحانات'), subtitle: Text('بعد إنهاء محاكاة امتحان سيظهر التحليل هنا.')));
-      final correct = finished.fold<int>(0, (s, x) => s + x.correctQuestions);
-      final answered = finished.fold<int>(0, (s, x) => s + x.answeredQuestions);
-      final pct = answered == 0 ? 0 : (correct / answered * 100).round();
-      return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('تحليل الأداء الامتحاني', style: TextStyle(fontWeight: FontWeight.bold)),
-        Text('المحاولات المكتملة: ' + finished.length.toString()),
-        Text('الإجابات الصحيحة: ' + correct.toString() + ' من ' + answered.toString() + ' (' + pct.toString() + '%)'),
-        Text(pct < 60 ? 'تحتاج إلى زيادة التدريب على الأسئلة.' : pct < 80 ? 'ركّز على الأخطاء المتكررة.' : 'أداؤك جيد؛ حافظ على المراجعة وحسّن السرعة.')
-      ])));
-    });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
+    final finished = items.where((x) => x.finishedAt != null).toList();
+    if (finished.isEmpty) {
+      return const Card(
+        child: ListTile(
+          title: Text('تحليل الامتحانات'),
+          subtitle: Text('بعد إنهاء محاكاة امتحان سيظهر التحليل هنا.'),
+        ),
+      );
+    }
+    final correct = finished.fold<int>(0, (sum, x) => sum + x.correctQuestions);
+    final answered = finished.fold<int>(0, (sum, x) => sum + x.answeredQuestions);
+    final pct = answered == 0 ? 0 : (correct / answered * 100).round();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('تحليل الأداء الامتحاني', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('المحاولات المكتملة: ${finished.length}'),
+            Text('الإجابات الصحيحة: $correct من $answered ($pct%)'),
+            Text(
+              pct < 60
+                  ? 'تحتاج إلى زيادة التدريب على الأسئلة.'
+                  : pct < 80
+                      ? 'ركّز على الأخطاء المتكررة.'
+                      : 'أداؤك جيد؛ حافظ على المراجعة وحسّن السرعة.',
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
