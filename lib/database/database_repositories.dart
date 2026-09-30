@@ -460,6 +460,13 @@ final diagnosticScoresProvider = FutureProvider<Map<int, int>>((ref) async {
   return scores;
 });
 
+final branchDiagnosticScoreProvider = FutureProvider<int?>((ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  final branch = prefs.getString('onboarding_branch');
+  if (branch == null) return null;
+  return prefs.getInt(branchScopedLevelScoreKey(branch))?.clamp(0, 100);
+});
+
 final smartRecommendationsProvider =
     Provider<List<StudyRecommendation>>((ref) {
   final subjects = ref.watch(branchSubjectsProvider).value ?? const <Subject>[];
@@ -472,6 +479,7 @@ final smartRecommendationsProvider =
   final exams = ref.watch(branchExamPapersProvider).value ?? const <ExamPaper>[];
   final examAttempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
   final diagnosticScores = ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
+  final branchDiagnosticScore = ref.watch(branchDiagnosticScoreProvider).value;
 
   final adaptive = AdaptiveStudyEngine.build(
     subjects: subjects,
@@ -483,6 +491,7 @@ final smartRecommendationsProvider =
     exams: exams,
     examAttempts: examAttempts,
     diagnosticScores: diagnosticScores,
+    branchDiagnosticScore: branchDiagnosticScore,
     availableMinutes: 60,
   );
 
