@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/app_database.dart';
 import '../flashcards/flashcards_repository.dart';
 import '../mistakes/mistakes_repository.dart';
-import '../core/services/branch_scoped_repositories.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 
 class ReviewsScreen extends ConsumerStatefulWidget {
   const ReviewsScreen({super.key});
