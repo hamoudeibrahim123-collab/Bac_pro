@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
+import '../core/services/branch_scoped_repositories.dart';
 
 import 'mistakes_repository.dart';
 
@@ -10,7 +11,7 @@ class MistakesScreen extends ConsumerWidget {
   const MistakesScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(mistakesProvider);
+    final items = ref.watch(branchMistakesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('دفتر الأخطاء')),
       body: items.when(
