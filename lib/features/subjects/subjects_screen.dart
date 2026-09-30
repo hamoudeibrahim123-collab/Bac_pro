@@ -2,6 +2,7 @@ import '../../database/app_database.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/ui/widgets/empty_state.dart';
 import '../../core/ui/widgets/error_state.dart';
@@ -11,6 +12,11 @@ import '../../database/database_repositories.dart';
 import '../../core/router/app_router.dart';
 import 'package:go_router/go_router.dart';
 import '../subjects/application/subjects_use_case.dart';
+
+final subjectAssessmentScoreProvider = FutureProvider.family<int?, int>((ref, subjectId) async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getInt('subject_level_score_$subjectId');
+});
 
 final subjectsProvider = StreamProvider<List<Subject>>((ref) {
   return ref.watch(subjectsRepositoryProvider).watchAll();
@@ -95,6 +101,7 @@ class SubjectsScreen extends ConsumerWidget {
             itemBuilder: (context, index) {
               final subject = items[index];
               final mastery = _masteryFor(subject, lessonItems);
+              final levelScore = ref.watch(subjectAssessmentScoreProvider(subject.id)).value;
               return Card(
                 child: ListTile(
                   leading: CircleAvatar(
@@ -109,7 +116,9 @@ class SubjectsScreen extends ConsumerWidget {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   subtitle: Text(
-                    'الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}',
+                    levelScore == null
+                        ? 'اختبار المستوى: لم يُجرَ بعد • الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}'
+                        : 'مستوى الاختبار: $levelScore/100 • الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}',
                   ),
                   trailing: IconButton(
                     icon: const Icon(Icons.speed_rounded),
