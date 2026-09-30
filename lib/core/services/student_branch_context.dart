@@ -12,3 +12,10 @@ final studentBranchProvider = FutureProvider<String?>((ref) async {
   }
   return null;
 });
+
+
+String branchScopedSubjectScoreKey(String branch, int subjectId) =>
+    'subject_level_score_${branch}_${subjectId}';
+
+String branchScopedLevelScoreKey(String branch) =>
+    'branch_level_score_${branch}';
