@@ -5,11 +5,11 @@ import 'package:bac_pro/database/app_database.dart';
 void main() {
   test('report prioritizes unresolved mistakes', () {
     final lessons = [
-      Lesson(id: 1, subjectId: null, title: 'ضعيف', content: '', mastery: 30, createdAt: DateTime(2026), updatedAt: DateTime(2026)),
-      Lesson(id: 2, subjectId: null, title: 'متقن', content: '', mastery: 90, createdAt: DateTime(2026), updatedAt: DateTime(2026)),
+      Lesson(id: 1, subjectId: 1, title: 'ضعيف', content: '', mastery: 30, createdAt: DateTime(2026), updatedAt: DateTime(2026)),
+      Lesson(id: 2, subjectId: 1, title: 'متقن', content: '', mastery: 90, createdAt: DateTime(2026), updatedAt: DateTime(2026)),
     ];
     final mistakes = [
-      Mistake(id: 1, questionId: null, category: 'حساب', mastery: 20, note: 'خطأ', createdAt: DateTime(2026), nextReviewAt: null, repetitions: 0),
+      Mistake(id: 1, questionId: null, subjectId: null, lessonId: null, category: 'حساب', mastery: 20, note: 'خطأ', createdAt: DateTime(2026), nextReviewAt: null, repetitions: 0),
     ];
     final report = const StudentLearningReportService().build(
       lessons: lessons,
