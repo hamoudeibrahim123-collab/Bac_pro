@@ -116,6 +116,44 @@ void main() {
     expect(plan.single.action, AdaptiveStudyAction.practiceQuestions);
   });
 
+  test('diagnostic level steers weak subject toward foundation study', () {
+    final subject = Subject(
+      id: 9,
+      name: 'كيمياء',
+      colorHex: '#3157D5',
+      icon: null,
+      coefficient: 4,
+      targetMastery: 80,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    final lesson = Lesson(
+      id: 9,
+      subjectId: 9,
+      title: 'الأساسيات',
+      description: null,
+      mastery: 70,
+      estimatedMinutes: 30,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+
+    final plan = AdaptiveStudyEngine.build(
+      subjects: [subject],
+      lessons: [lesson],
+      mistakes: const [],
+      sessions: const [],
+      diagnosticScores: const {9: 35},
+      availableMinutes: 30,
+      now: DateTime(2026, 9, 1),
+    );
+
+    expect(plan, isNotEmpty);
+    expect(plan.single.minutes, 30);
+    expect(plan.single.action, AdaptiveStudyAction.focusLesson);
+    expect(plan.single.reason, contains('35/100'));
+  });
+
   test('adaptive planning emphasizes the latest five exam attempts', () {
     final subject = Subject(
       id: 7,
