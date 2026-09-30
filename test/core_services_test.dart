@@ -187,6 +187,24 @@ void main() {
       expect(selected.single.id, 1);
     });
 
+    test('builds bounded adaptive exam blueprint', () {
+      final blueprint = ExamEngineService.buildBlueprint(
+        totalQuestions: 20,
+        priorityCount: 8,
+        availableMinutes: 40,
+      );
+      expect(blueprint.totalQuestions, 20);
+      expect(blueprint.priorityQuestions, 8);
+      expect(
+        blueprint.priorityQuestions +
+            blueprint.mediumQuestions +
+            blueprint.hardQuestions +
+            blueprint.easyQuestions,
+        20,
+      );
+      expect(blueprint.durationMinutes, 40);
+    });
+
     test('score and result invariants are bounded', () {
       expect(
         ExamEngineService.scorePercent(correct: 99, answered: 2, total: 4),
