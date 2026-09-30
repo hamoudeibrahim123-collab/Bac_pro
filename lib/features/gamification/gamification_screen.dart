@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/database_repositories.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import '../exams/exam_attempt_repository.dart';
 import '../../core/services/gamification/gamification_service.dart';
 
@@ -8,12 +9,12 @@ class GamificationScreen extends ConsumerWidget {
   const GamificationScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final minutes = ref.watch(totalStudyMinutesProvider).value ?? 0;
-    final completed = ref.watch(completedTasksCountProvider).value ?? 0;
-    final streak = ref.watch(studyStreakProvider);
-    final longestStreak = ref.watch(longestStudyStreakProvider);
+    final minutes = ref.watch(branchTotalStudyMinutesProvider);
+    final completed = (ref.watch(branchTasksProvider).value ?? const []).where((t) => t.completed).length;
+    final streak = ref.watch(branchStudyStreakProvider);
+    final longestStreak = ref.watch(branchLongestStudyStreakProvider);
     return StreamBuilder(
-      stream: ref.watch(examAttemptRepositoryProvider).watchAll(),
+      stream: ref.watch(branchExamAttemptsProvider),
       builder: (context, snap) {
         final attempts = snap.data ?? const [];
         final finished = attempts.where((x) => x.finishedAt != null).toList();
