@@ -36,7 +36,7 @@ class StudentLearningReportService {
     final finished = attempts.where((a) => a.finishedAt != null).toList();
     final accuracy = finished.isEmpty
         ? 0
-        : (finished.fold<int>(0, (sum, a) => sum + a.scorePercent) / finished.length)
+        : (finished.fold<int>(0, (sum, a) => sum + (a.totalQuestions <= 0 ? 0 : ((a.correctQuestions / a.totalQuestions) * 100).round())) / finished.length)
             .round()
             .clamp(0, 100);
 
