@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../database/database_repositories.dart';
 import '../../database/app_database.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
@@ -14,6 +15,44 @@ class SmartStudyScreen extends ConsumerStatefulWidget {
 }
 class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
   int minutes = 90;
+  int dailyGoal = 90;
+  final Set<String> completedPlanItems = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDailyPlanState();
+  }
+
+  Future<void> _loadDailyPlanState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final storedGoal = prefs.getInt('daily_study_goal');
+    final dayKey = _dayKey(DateTime.now());
+    final storedDay = prefs.getString('plan_day');
+    final storedItems = prefs.getStringList('plan_completed_items') ?? <String>[];
+    if (!mounted) return;
+    setState(() {
+      dailyGoal = storedGoal ?? 90;
+      minutes = dailyGoal.clamp(30, 360);
+      if (storedDay == dayKey) completedPlanItems.addAll(storedItems);
+    });
+  }
+
+  String _dayKey(DateTime date) => '${date.year}-${date.month}-${date.day}';
+
+  Future<void> _togglePlanItem(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      if (completedPlanItems.contains(key)) {
+        completedPlanItems.remove(key);
+      } else {
+        completedPlanItems.add(key);
+      }
+    });
+    await prefs.setString('plan_day', _dayKey(DateTime.now()));
+    await prefs.setStringList('plan_completed_items', completedPlanItems.toList());
+  }
+
   @override Widget build(BuildContext context) {
     final subjects = ref.watch(subjectsProvider).value ?? const [];
     final lessons = ref.watch(lessonsProvider).value ?? const [];
@@ -47,25 +86,38 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     if (reviewScore != null) readinessValues.add(reviewScore);
     if (examScore != null) readinessValues.add(examScore);
     final readiness = readinessValues.length < 3 ? null : (readinessValues.reduce((a, b) => a + b) / readinessValues.length).round().clamp(0, 100);
-    return Scaffold(appBar: AppBar(title: const Text('المحرك الدراسي الذكي')), body: ListView(padding: const EdgeInsets.all(16), children: [
+    final completedCount = plan.where((x) => completedPlanItems.contains('${x.subjectId}:${x.lessonId}:${x.action.name}')).length;
+    final planProgress = plan.isEmpty ? 0.0 : completedCount / plan.length;
+    return Scaffold(appBar: AppBar(title: const Text('خطة اليوم')), body: ListView(padding: const EdgeInsets.all(16), children: [
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('خطة تكيفية حقيقية', style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8), const Text('تعتمد على الإتقان والأخطاء ووقت الدراسة المسجل، وليست بيانات تجريبية.'),
+        const Text('خطة اليوم', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        Text('هدفك اليوم: $dailyGoal دقيقة • أنجزت $completedCount من ${plan.length} مهام'),
+        const SizedBox(height: 10),
+        LinearProgressIndicator(value: planProgress),
+        const SizedBox(height: 12),
+        const Text('تتغير الأولويات حسب الإتقان والأخطاء والمراجعات والامتحانات الأخيرة.'),
         Row(children: [const Text('الوقت المتاح: '), DropdownButton<int>(value: minutes, items: [30,60,90,120,180].map((x) => DropdownMenuItem(value: x, child: Text(x.toString() + ' دقيقة'))).toList(), onChanged: (v) => setState(() => minutes = v ?? 90))])
       ]))),
       Card(child: ListTile(leading: SizedBox(width: 34, height: 34, child: readiness == null ? const Icon(Icons.info_outline) : CircularProgressIndicator(value: readiness / 100)), title: Text(readiness == null ? 'الجاهزية: بيانات غير كافية' : 'مؤشر الجاهزية: ' + readiness.toString() + '%'), subtitle: Text('يعتمد على بيانات المنهج والامتحانات والأخطاء والمراجعة. إتقان: ' + mastery.toString() + '% • مواد تحت الهدف: ' + weak.toString()))),
       if (plan.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد إشارة كافية لبناء خطة. أضف مواد ودروساً وسجّل جلسات دراسة.'))),
-      ...plan.map(
-        (x) => Card(
+      ...plan.map((x) {
+        final key = '${x.subjectId}:${x.lessonId}:${x.action.name}';
+        final done = completedPlanItems.contains(key);
+        return Card(
           child: ListTile(
             leading: CircleAvatar(child: Text(x.priority.toString())),
-            title: Text(x.title),
-            subtitle: Text(x.reason + ' • ' + x.minutes.toString() + ' دقيقة'),
-            trailing: const Icon(Icons.arrow_forward_rounded),
+            title: Text(x.title, style: TextStyle(decoration: done ? TextDecoration.lineThrough : null)),
+            subtitle: Text('${x.reason} • ${x.minutes} دقيقة'),
+            trailing: IconButton(
+              tooltip: done ? 'إلغاء الإنجاز' : 'تمت المهمة',
+              icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked),
+              onPressed: () => _togglePlanItem(key),
+            ),
             onTap: () => _openAction(context, x.action),
           ),
-        ),
-      ),
+        );
+      }),
       const SizedBox(height: 8), const _AttemptAnalysis(),
     ]));
   }
