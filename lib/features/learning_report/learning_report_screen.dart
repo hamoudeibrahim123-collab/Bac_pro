@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/study_intelligence/student_learning_report.dart';
 import '../../database/database_provider.dart';
@@ -85,13 +86,13 @@ class LearningReportScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: () => Navigator.of(context).pushNamed(AppRoutes.reviews),
+                onPressed: () => context.push(AppRoutes.reviews),
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('ابدأ المراجعة'),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).pushNamed(AppRoutes.statistics),
+                onPressed: () => context.push(AppRoutes.statistics),
                 icon: const Icon(Icons.insights_outlined),
                 label: const Text('افتح الإحصاءات'),
               ),
