@@ -72,7 +72,7 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final reviews = ref.watch(branchReviewsProvider).value ?? const <Review>[];
     final attempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
     final diagnosticScores = ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
-    final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, reviews: reviews, exams: exams, examAttempts: attempts, availableMinutes: minutes);
+    final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, reviews: reviews, exams: exams, examAttempts: attempts, diagnosticScores: diagnosticScores, availableMinutes: minutes);
     final totalLessons = lessons.length;
     final mastered = lessons.where((x) => x.mastery >= 80).length;
     final mastery = totalLessons == 0 ? 0 : (mastered / totalLessons * 100).round();
