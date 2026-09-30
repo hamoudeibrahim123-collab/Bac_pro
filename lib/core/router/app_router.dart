@@ -23,11 +23,13 @@ import '../../features/exams/smart_exam_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../../features/auth/auth_screen.dart';
+import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/settings/security_screen.dart';
 import '../../features/gamification/gamification_screen.dart';
 import '../widgets/app_shell.dart';
 
 class AppRoutes {
+  static const onboarding = '/onboarding';
   static const dashboard = '/dashboard';
   static const subjects = '/subjects';
   static const tasks = '/tasks';
@@ -56,8 +58,12 @@ class AppRoutes {
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: AppRoutes.dashboard,
+    initialLocation: AppRoutes.onboarding,
     routes: [
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
