@@ -7,12 +7,65 @@ class ExamSelectionResult {
   const ExamSelectionResult(this.questions);
 }
 
+class ExamBlueprint {
+  final int totalQuestions;
+  final int priorityQuestions;
+  final int mediumQuestions;
+  final int hardQuestions;
+  final int easyQuestions;
+  final int durationMinutes;
+
+  const ExamBlueprint({
+    required this.totalQuestions,
+    required this.priorityQuestions,
+    required this.mediumQuestions,
+    required this.hardQuestions,
+    required this.easyQuestions,
+    required this.durationMinutes,
+  });
+}
+
 class ExamEngineService {
   const ExamEngineService();
 
   static int clampQuestionCount(int requested, int available) {
     if (available <= 0) return 0;
     return math.min(math.max(1, requested), available).toInt();
+  }
+
+  static ExamBlueprint buildBlueprint({
+    required int totalQuestions,
+    int priorityCount = 0,
+    int? availableMinutes,
+  }) {
+    final total = totalQuestions.clamp(0, 200);
+    if (total == 0) {
+      return const ExamBlueprint(
+        totalQuestions: 0,
+        priorityQuestions: 0,
+        mediumQuestions: 0,
+        hardQuestions: 0,
+        easyQuestions: 0,
+        durationMinutes: 0,
+      );
+    }
+    final priority = math.min(
+      priorityCount.clamp(0, total),
+      (total * 0.4).round(),
+    );
+    final remaining = total - priority;
+    final hard = (remaining * 0.35).round();
+    final easy = (remaining * 0.25).round();
+    final medium = remaining - hard - easy;
+    final duration = availableMinutes ?? math.max(15, (total * 2.5).ceil());
+    return ExamBlueprint(
+      totalQuestions: total,
+      priorityQuestions: priority,
+      mediumQuestions: medium,
+      hardQuestions: hard,
+      easyQuestions: easy,
+      durationMinutes: duration,
+    );
   }
 
   static List<Question> selectAdaptive(
