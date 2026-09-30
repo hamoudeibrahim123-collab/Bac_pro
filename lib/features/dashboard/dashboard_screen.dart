@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/study_intelligence/student_learning_report.dart';
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
@@ -15,14 +16,14 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final subjects = ref.watch(subjectsProvider).value ?? const [];
-    final lessons = ref.watch(lessonsProvider).value ?? const [];
-    final mistakes = ref.watch(mistakesProvider).value ?? const [];
-    final sessions = ref.watch(studySessionsProvider).value ?? const [];
-    final tasks = ref.watch(tasksProvider).value ?? const [];
-    final exams = ref.watch(examPapersProvider).value ?? const [];
-    final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
-    final attempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+    final subjects = ref.watch(branchSubjectsProvider).value ?? const [];
+    final lessons = ref.watch(branchLessonsProvider).value ?? const [];
+    final mistakes = ref.watch(branchMistakesProvider).value ?? const [];
+    final sessions = ref.watch(branchStudySessionsProvider).value ?? const [];
+    final tasks = ref.watch(branchTasksProvider).value ?? const [];
+    final exams = ref.watch(branchExamPapersProvider).value ?? const [];
+    final reviews = ref.watch(branchReviewsProvider).value ?? const <Review>[];
+    final attempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
 
     final todayMinutes = ref.watch(todayStudyMinutesProvider);
     final streak = ref.watch(studyStreakProvider);
