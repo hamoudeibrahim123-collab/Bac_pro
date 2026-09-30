@@ -273,9 +273,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['txt', 'md'],
-        withData: true,
       );
-      final file = result?.files.single;
+      final file = result?.single;
       final bytes = file?.bytes;
       if (bytes == null || bytes.isEmpty) return;
       final text = String.fromCharCodes(bytes);
