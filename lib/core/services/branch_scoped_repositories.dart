@@ -156,3 +156,14 @@ final branchExamAttemptsProvider = StreamProvider<List<ExamAttempt>>((ref) async
         .toList(growable: false),
   );
 });
+
+
+final branchDueMistakesProvider = StreamProvider<List<Mistake>>((ref) async* {
+  final items = await ref.watch(branchMistakesProvider.future);
+  yield* Stream<List<Mistake>>.periodic(
+    const Duration(seconds: 1),
+    (_) => items
+        .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(DateTime.now()))
+        .toList(growable: false),
+  ).take(1);
+});
