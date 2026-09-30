@@ -35,6 +35,7 @@ class AdaptiveStudyEngine {
     List<ExamPaper> exams = const [],
     List<ExamAttempt> examAttempts = const [],
     Map<int, int> diagnosticScores = const {},
+    int? branchDiagnosticScore,
     required int availableMinutes,
     DateTime? now,
   }) {
@@ -123,7 +124,7 @@ class AdaptiveStudyEngine {
 
       final diagnosticScore = diagnosticScores[subject.id];
       final diagnosticGap = diagnosticScore == null
-          ? 0
+          ? (branchDiagnosticScore == null ? 0 : (subject.targetMastery - branchDiagnosticScore).clamp(0, 100))
           : (subject.targetMastery - diagnosticScore).clamp(0, 100);
       final gap = (subject.targetMastery - mastery).clamp(0, 100);
       final score = gap * 2 +
@@ -158,7 +159,8 @@ class AdaptiveStudyEngine {
     for (final candidate in candidates) {
       if (left <= 0) break;
       final diagnosticScore = diagnosticScores[candidate.subject.id];
-      final minutes = ((diagnosticScore != null && diagnosticScore < 50) || candidate.gap >= 35 ||
+      final effectiveDiagnosticScore = diagnosticScore ?? branchDiagnosticScore;
+      final minutes = ((effectiveDiagnosticScore != null && effectiveDiagnosticScore < 50) || candidate.gap >= 35 ||
               candidate.mistakeCount >= 3 ||
               candidate.examAccuracyPenalty >= 15)
           ? 30
@@ -166,7 +168,7 @@ class AdaptiveStudyEngine {
               ? 20
               : 15;
       final allocated = minutes.clamp(10, left);
-      final action = diagnosticScore != null && diagnosticScore < 50
+      final action = effectiveDiagnosticScore != null && effectiveDiagnosticScore < 50
           ? AdaptiveStudyAction.focusLesson
           : candidate.examAccuracyPenalty >= 15
               ? AdaptiveStudyAction.practiceQuestions
@@ -175,8 +177,8 @@ class AdaptiveStudyEngine {
                   : candidate.mistakeCount > 0
                       ? AdaptiveStudyAction.reviewMistakes
                       : AdaptiveStudyAction.focusLesson;
-      final reason = diagnosticScore != null && diagnosticScore < 50
-          ? 'اختبار المستوى: $diagnosticScore/100 — نبدأ من الأساسيات قبل التدريب المتقدم'
+      final reason = effectiveDiagnosticScore != null && effectiveDiagnosticScore < 50
+          ? 'اختبار المستوى: $effectiveDiagnosticScore/100 — نبدأ من الأساسيات قبل التدريب المتقدم'
           : candidate.examAccuracyPenalty >= 15
           ? 'دقة الاختبارات الأخيرة منخفضة وتحتاج تدريباً إضافياً'
           : candidate.dueReviews > 0
