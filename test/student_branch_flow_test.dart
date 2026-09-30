@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bac_pro/features/onboarding/onboarding_screen.dart';
 
 void main() {
-  testWidgets('student branch onboarding and assessment flow is reachable', (tester) async {
+  testWidgets('student branch onboarding flow is reachable', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -24,7 +24,7 @@ void main() {
     await tester.tap(next);
     await tester.pumpAndSettle();
 
-    expect(find.text('ملف الدراسة'), findsOneWidget);
+    expect(find.text('موعد الامتحان'), findsOneWidget);
     expect(
       (await SharedPreferences.getInstance()).getString('onboarding_branch'),
       'علمي',
