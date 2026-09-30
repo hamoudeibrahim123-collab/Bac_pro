@@ -7,8 +7,6 @@ import 'package:bac_pro/features/onboarding/onboarding_screen.dart';
 void main() {
   testWidgets('student branch onboarding flow is reachable', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
 
     await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
     await tester.pumpAndSettle(const Duration(seconds: 2));
@@ -24,12 +22,17 @@ void main() {
     await tester.tap(find.text('علمي').first);
     await tester.pumpAndSettle();
 
-    final next = find.text('التالي');
-    expect(next, findsOneWidget);
-    await tester.tap(next);
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    expect(find.text('موعد الامتحان'), findsOneWidget);
+
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    expect(find.text('ما الذي يهمك الآن؟'), findsOneWidget);
+
+    await tester.tap(find.text('ابدأ الدراسة'));
     await tester.pumpAndSettle();
 
-    expect(find.text('موعد الامتحان'), findsOneWidget);
     expect(
       (await SharedPreferences.getInstance()).getString('onboarding_branch'),
       'علمي',
