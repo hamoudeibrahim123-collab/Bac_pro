@@ -449,9 +449,9 @@ class _AttentionCard extends StatelessWidget {
     required this.onTasks,
   });
 
-  final AsyncValue<int> dueCards;
-  final AsyncValue<int> openMistakes;
-  final AsyncValue<int> pendingTasks;
+  final int dueCards;
+  final int openMistakes;
+  final int pendingTasks;
   final VoidCallback onReview;
   final VoidCallback onMistakes;
   final VoidCallback onTasks;
@@ -472,19 +472,19 @@ class _AttentionCard extends StatelessWidget {
             _AttentionRow(
               icon: Icons.style_outlined,
               title: 'مراجعات مستحقة',
-              value: dueCards.value ?? 0,
+              value: dueCards,
               onTap: onReview,
             ),
             _AttentionRow(
               icon: Icons.error_outline_rounded,
               title: 'أخطاء مفتوحة',
-              value: openMistakes.value ?? 0,
+              value: openMistakes,
               onTap: onMistakes,
             ),
             _AttentionRow(
               icon: Icons.pending_actions_rounded,
               title: 'مهام غير مكتملة',
-              value: pendingTasks.value ?? 0,
+              value: pendingTasks,
               onTap: onTasks,
             ),
           ],
