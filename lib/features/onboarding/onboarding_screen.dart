@@ -21,13 +21,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
   int _page = 0;
   int _minutes = 120;
-  String _track = 'علمي';
+  String? _track;
   String _priorityValue = 'معالجة نقاط الضعف';
   int _confidenceValue = 2;
   DateTime? _examDate;
   bool _saving = false;
 
-  final _tracks = const ['علمي', 'أدبي', 'مهني', 'غير محدد'];
+  final _tracks = const ['علمي', 'أدبي'];
   final _priorities = const [
     'تثبيت الأساسيات',
     'رفع العلامة',
@@ -36,13 +36,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   ];
 
   @override
-  void dispose() { _pages.dispose(); super.dispose(); }
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
 
   Future<void> _finish() async {
+    if (_track == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اختر الفرع العلمي أو الأدبي أولاً')),
+      );
+      return;
+    }
+
     setState(() => _saving = true);
     final p = await SharedPreferences.getInstance();
     await p.setBool(_done, true);
-    await p.setString(_branch, _track);
+    await p.setString(_branch, _track!);
     await p.setInt(_goal, _minutes);
     await p.setString(_priority, _priorityValue);
     await p.setInt(_confidence, _confidenceValue);
@@ -59,13 +69,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       context: context,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 1000)),
-      initialDate: _examDate ?? DateTime.now().add(const Duration(days: 180)),
+      initialDate:
+          _examDate ?? DateTime.now().add(const Duration(days: 180)),
       helpText: 'متى موعد امتحانك؟',
     );
     if (d != null) setState(() => _examDate = d);
   }
 
-  Widget _choice(String title, String value, String selected, ValueChanged<String> onTap) {
+  Widget _choice(
+    String title,
+    String value,
+    String? selected,
+    ValueChanged<String> onTap,
+  ) {
     final active = value == selected;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -77,16 +93,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: active ? Theme.of(context).colorScheme.primary
+              color: active
+                  ? Theme.of(context).colorScheme.primary
                   : Theme.of(context).colorScheme.outlineVariant,
               width: active ? 2 : 1,
             ),
           ),
-          child: Row(children: [
-            Icon(active ? Icons.radio_button_checked : Icons.radio_button_off),
-            const SizedBox(width: 12),
-            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
-          ]),
+          child: Row(
+            children: [
+              Icon(
+                active
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -94,79 +122,160 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _content() {
     if (_page == 0) {
-      return const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.auto_awesome, size: 54),
-        SizedBox(height: 24),
-        Text('خلّينا نبني خطة تناسبك', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-        SizedBox(height: 14),
-        Text('Bac Pro سيستخدم إجاباتك كبداية فقط، ثم يعدّل الخطة لاحقاً حسب أخطائك ومراجعاتك ونتائجك.',
-            style: TextStyle(fontSize: 17, height: 1.5)),
-        SizedBox(height: 24),
-        _Info(icon: Icons.timer_outlined, text: 'نحدد وقت الدراسة اليومي الواقعي.'),
-        _Info(icon: Icons.school_outlined, text: 'نحدد المسار وموعد الامتحان إن كان معروفاً.'),
-        _Info(icon: Icons.track_changes_outlined, text: 'نختار هدفك الأول لتبدأ بخطوات واضحة.'),
-      ]);
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.auto_awesome, size: 54),
+          SizedBox(height: 24),
+          Text(
+            'خلّينا نبني خطة تناسبك',
+            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
+          ),
+          SizedBox(height: 14),
+          Text(
+            'Bac Pro سيستخدم إجاباتك كبداية فقط، ثم يعدّل الخطة لاحقاً حسب أخطائك ومراجعاتك ونتائجك.',
+            style: TextStyle(fontSize: 17, height: 1.5),
+          ),
+          SizedBox(height: 24),
+          _Info(
+            icon: Icons.school_outlined,
+            text: 'أول شيء سنحدّد فرعك: علمي أو أدبي، حتى لا نعطيك أسئلة ومواد من فرع آخر.',
+          ),
+          _Info(
+            icon: Icons.timer_outlined,
+            text: 'نحدد وقت الدراسة اليومي الواقعي.',
+          ),
+          _Info(
+            icon: Icons.track_changes_outlined,
+            text: 'نختار هدفك الأول لتبدأ بخطوات واضحة.',
+          ),
+        ],
+      );
     }
     if (_page == 1) {
-      return ListView(children: [
-        const Text('ملف الدراسة', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        const Text('كم تستطيع أن تدرس يومياً بشكل واقعي؟'),
-        Text('$_minutes دقيقة يومياً', style: Theme.of(context).textTheme.headlineSmall),
-        Slider(min: 30, max: 360, divisions: 11, value: _minutes.toDouble(),
-          onChanged: (v) => setState(() => _minutes = v.round())),
-        const SizedBox(height: 12),
-        const Text('المسار الدراسي'),
-        const SizedBox(height: 10),
-        ..._tracks.map((x) => _choice(x, x, _track, (v) => setState(() => _track = v))),
-      ]);
+      return ListView(
+        children: [
+          const Text(
+            'ملف الدراسة',
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          const Text('ما هو فرعك الدراسي؟'),
+          const SizedBox(height: 10),
+          ..._tracks.map(
+            (x) => _choice(
+              x,
+              x,
+              _track,
+              (v) => setState(() => _track = v),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'هذا الاختيار أساسي: سنستخدمه لتصفية المواد والأسئلة والاختبارات.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 20),
+          const Text('كم تستطيع أن تدرس يومياً بشكل واقعي؟'),
+          Text(
+            '$_minutes دقيقة يومياً',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          Slider(
+            min: 30,
+            max: 360,
+            divisions: 11,
+            value: _minutes.toDouble(),
+            onChanged: (v) => setState(() => _minutes = v.round()),
+          ),
+        ],
+      );
     }
     if (_page == 2) {
-      final label = _examDate == null ? 'لم أحدد الموعد بعد'
+      final label = _examDate == null
+          ? 'لم أحدد الموعد بعد'
           : '${_examDate!.day}/${_examDate!.month}/${_examDate!.year}';
-      return ListView(children: [
-        const Text('موعد الامتحان', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        const Text('إذا كان الموعد معروفاً، سيستخدمه النظام لحساب ضغط الامتحان وترتيب الخطة.'),
-        const SizedBox(height: 20),
-        Card(child: ListTile(
-          leading: const Icon(Icons.event_outlined),
-          title: Text(label),
-          subtitle: const Text('يمكنك تغييره لاحقاً'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: _pickDate,
-        )),
-        if (_examDate != null) TextButton.icon(
-          onPressed: () => setState(() => _examDate = null),
-          icon: const Icon(Icons.clear), label: const Text('إزالة الموعد'),
-        ),
-      ]);
-    }
-    return ListView(children: [
-      const Text('ما الذي يهمك الآن؟', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 10),
-      const Text('هذا يحدد نقطة البداية فقط، وليس حكماً نهائياً على مستواك.'),
-      const SizedBox(height: 18),
-      ..._priorities.map((x) => _choice(x, x, _priorityValue, (v) => setState(() => _priorityValue = v))),
-      const SizedBox(height: 14),
-      const Text('كيف تقيّم ثقتك الحالية؟'),
-      const SizedBox(height: 8),
-      SegmentedButton<int>(
-        segments: const [
-          ButtonSegment(value: 1, label: Text('ضعيفة')),
-          ButtonSegment(value: 2, label: Text('متوسطة')),
-          ButtonSegment(value: 3, label: Text('جيدة')),
-          ButtonSegment(value: 4, label: Text('قوية')),
+      return ListView(
+        children: [
+          const Text(
+            'موعد الامتحان',
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'إذا كان الموعد معروفاً، سيستخدمه النظام لحساب ضغط الامتحان وترتيب الخطة.',
+          ),
+          const SizedBox(height: 20),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.event_outlined),
+              title: Text(label),
+              subtitle: const Text('يمكنك تغييره لاحقاً'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _pickDate,
+            ),
+          ),
+          if (_examDate != null)
+            TextButton.icon(
+              onPressed: () => setState(() => _examDate = null),
+              icon: const Icon(Icons.clear),
+              label: const Text('إزالة الموعد'),
+            ),
         ],
-        selected: {_confidenceValue},
-        onSelectionChanged: (v) => setState(() => _confidenceValue = v.first),
-      ),
-    ]);
+      );
+    }
+    return ListView(
+      children: [
+        const Text(
+          'ما الذي يهمك الآن؟',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'هذا يحدد نقطة البداية فقط، وليس حكماً نهائياً على مستواك.',
+        ),
+        const SizedBox(height: 18),
+        ..._priorities.map(
+          (x) => _choice(
+            x,
+            x,
+            _priorityValue,
+            (v) => setState(() => _priorityValue = v),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('كيف تقيّم ثقتك الحالية؟'),
+        const SizedBox(height: 8),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 1, label: Text('ضعيفة')),
+            ButtonSegment(value: 2, label: Text('متوسطة')),
+            ButtonSegment(value: 3, label: Text('جيدة')),
+            ButtonSegment(value: 4, label: Text('قوية')),
+          ],
+          selected: {_confidenceValue},
+          onSelectionChanged: (v) =>
+              setState(() => _confidenceValue = v.first),
+        ),
+      ],
+    );
   }
 
   void _next() {
-    if (_page == 3) { _finish(); return; }
-    _pages.nextPage(duration: const Duration(milliseconds: 240), curve: Curves.easeOut);
+    if (_page == 1 && _track == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اختر الفرع العلمي أو الأدبي للمتابعة')),
+      );
+      return;
+    }
+    if (_page == 3) {
+      _finish();
+      return;
+    }
+    _pages.nextPage(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOut,
+    );
   }
 
   @override
@@ -215,7 +324,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       onPressed: _saving
                           ? null
                           : () => _pages.previousPage(
-                                duration: const Duration(milliseconds: 220),
+                                duration:
+                                    const Duration(milliseconds: 220),
                                 curve: Curves.easeOut,
                               ),
                       child: const Text('رجوع'),
@@ -249,9 +359,14 @@ class _Info extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon), const SizedBox(width: 12), Expanded(child: Text(text)),
-    ]),
-  );
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text)),
+          ],
+        ),
+      );
 }
