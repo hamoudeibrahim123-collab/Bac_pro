@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/router/app_router.dart';
 import '../../database/app_database.dart';
 import '../mistakes/mistakes_repository.dart';
@@ -38,6 +39,11 @@ class _SubjectLevelAssessmentScreenState extends ConsumerState<SubjectLevelAsses
     final correct = value.trim().toLowerCase() == q.answer.trim().toLowerCase();
     setState(() { _selected = value; _answered = true; if (correct) _correct++; });
     await ref.read(mistakesActionsProvider).recordQuestionOutcome(question: q, correct: correct);
+  }
+
+  Future<void> _saveScore(int score) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('subject_level_score_${_subject!.id}', score);
   }
 
   void _next() {
