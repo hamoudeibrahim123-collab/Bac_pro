@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
 import '../../database/app_database.dart';
 import '../../core/services/branch_scoped_repositories.dart';
+import '../../core/services/student_branch_context.dart';
 import '../mistakes/mistakes_repository.dart';
 import '../questions/questions_repository.dart';
 
@@ -113,7 +115,9 @@ class _DiagnosticExamScreenState extends ConsumerState<DiagnosticExamScreen> {
   Widget _result() {
     final total = _questions.length;
     final percent = total == 0 ? 0 : ((_correct / total) * 100).round();
-    return Scaffold(
+    return FutureBuilder<void>(
+      future: _persistDiagnosticScore(percent),
+      builder: (context, _) => Scaffold(
       appBar: AppBar(title: const Text('نتيجة التشخيص')),
       body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -128,6 +132,14 @@ class _DiagnosticExamScreenState extends ConsumerState<DiagnosticExamScreen> {
           FilledButton(onPressed: () => context.go(AppRoutes.dashboard), child: const Text('العودة للوحة')),
         ],
       ))),
-    );
+    ));
+  }
+
+  Future<void> _persistDiagnosticScore(int score) async {
+    final prefs = await SharedPreferences.getInstance();
+    final branch = prefs.getString('onboarding_branch');
+    if (branch == null) return;
+    await prefs.setInt(branchScopedLevelScoreKey(branch), score);
+    await prefs.setString('branch_level_score_branch', branch);
   }
 }
