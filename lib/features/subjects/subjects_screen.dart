@@ -8,6 +8,8 @@ import '../../core/ui/widgets/error_state.dart';
 import '../../core/ui/widgets/loading_state.dart';
 import '../../database/database_provider.dart';
 import '../../database/database_repositories.dart';
+import '../../core/router/app_router.dart';
+import 'package:go_router/go_router.dart';
 import '../subjects/application/subjects_use_case.dart';
 
 final subjectsProvider = StreamProvider<List<Subject>>((ref) {
@@ -109,7 +111,11 @@ class SubjectsScreen extends ConsumerWidget {
                   subtitle: Text(
                     'الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}',
                   ),
-                  trailing: const Icon(Icons.chevron_left),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.speed_rounded),
+                    tooltip: 'اختبار مستوى المادة',
+                    onPressed: () => context.push(AppRoutes.subjectAssessment),
+                  ),
                 ),
               );
             },
