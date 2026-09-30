@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'local_llm_service.dart';
+import 'ai_output_validator.dart';
 
 abstract class AIEngine {
   Future<String> summarize(String input, {void Function(String token)? onToken});
@@ -161,7 +162,7 @@ class LocalAIEngine implements AIEngine {
       temperature: 0.05,
     );
     try {
-      return AIJsonParser.parseQuestions(raw);
+      return AIOutputValidator.validateQuestions(AIJsonParser.parseQuestions(raw));
     } on FormatException {
       final repaired = await _chat(
         'أصلح JSON فقط دون تغيير المحتوى. أعد مصفوفة JSON صالحة فقط.\n$raw',
@@ -169,7 +170,7 @@ class LocalAIEngine implements AIEngine {
         maxTokens: 1200,
         temperature: 0.0,
       );
-      return AIJsonParser.parseQuestions(repaired);
+      return AIOutputValidator.validateQuestions(AIJsonParser.parseQuestions(repaired));
     }
   }
 
@@ -184,7 +185,7 @@ class LocalAIEngine implements AIEngine {
       temperature: 0.05,
     );
     try {
-      return AIJsonParser.parseFlashcards(raw);
+      return AIOutputValidator.validateFlashcards(AIJsonParser.parseFlashcards(raw));
     } on FormatException {
       final repaired = await _chat(
         'أصلح JSON فقط دون تغيير المحتوى. أعد مصفوفة JSON صالحة فقط.\n$raw',
@@ -192,7 +193,7 @@ class LocalAIEngine implements AIEngine {
         maxTokens: 1000,
         temperature: 0.0,
       );
-      return AIJsonParser.parseFlashcards(repaired);
+      return AIOutputValidator.validateFlashcards(AIJsonParser.parseFlashcards(repaired));
     }
   }
 
