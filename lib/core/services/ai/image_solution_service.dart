@@ -2,8 +2,12 @@ import 'dart:io';
 
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
+import 'ai_engine.dart';
+
 class ImageSolutionService {
-  const ImageSolutionService();
+  const ImageSolutionService({AIEngine? engine}) : _engine = engine;
+
+  final AIEngine? _engine;
 
   Future<String> extractText(String imagePath) async {
     final file = File(imagePath);
@@ -29,7 +33,11 @@ class ImageSolutionService {
     if (text.isEmpty) {
       throw StateError('لم يتم العثور على نص قابل للقراءة في الصورة.');
     }
-    return text;
+    final engine = _engine ?? LocalAIEngine();
+    return engine.answerFromCurriculum(
+      'اشرح محتوى هذه الصورة للطالب، واستخرج المطلوب منها كمسألة أو سؤال إن أمكن، ثم قدّم الحل أو الشرح التعليمي خطوة بخطوة. إذا كان النص غير كافٍ قل ذلك صراحة.',
+      text,
+    );
   }
 
   bool supportsPath(String path) {
