@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/services/ai/ai_engine_provider.dart';
 import '../../core/services/ai/web_search_service.dart';
+import '../../core/services/ai/student_learning_memory.dart';
 import '../../database/database_provider.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
 
@@ -89,9 +90,13 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
     });
 
     try {
-      final retrieval = CurriculumRetrievalService(
-        ref.read(databaseProvider),
-      );
+      final db = ref.read(databaseProvider);
+      final lessons = await db.select(db.lessons).get();
+      final mistakes = await db.select(db.mistakes).get();
+      final attempts = await db.select(db.examAttempts).get();
+      await StudentLearningMemory.save(lessons: lessons, mistakes: mistakes, attempts: attempts);
+      final learningMemory = await StudentLearningMemory.context();
+      final retrieval = CurriculumRetrievalService(db);
       final found = await retrieval.search(text, limit: 8);
 
       if (found.isNotEmpty) {
@@ -105,7 +110,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
             .read(localAIEngineProvider)
             .answerFromCurriculum(
               text,
-              retrieval.buildContext(found),
+              learningMemory + '\n\n' + retrieval.buildContext(found),
               onToken: (token) {
                 if (mounted) setState(() => _answer += token);
               },
@@ -152,8 +157,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                 .read(localAIEngineProvider)
                 .answerFromCurriculum(
                   text,
-                  'استخدم الأدلة التالية فقط من مصادر موثوقة مفلترة. إذا لم تكفِ، قل إن المعلومات غير كافية.\n\n' +
-                      context,
+                  'حالة الطالب التعليمية:\n' + learningMemory + '\n\nاستخدم الأدلة التالية فقط من مصادر موثوقة مفلترة. إذا لم تكفِ، قل إن المعلومات غير كافية.\n\n' + context,
                   onToken: (token) {
                     if (mounted) setState(() => _answer += token);
                   },
