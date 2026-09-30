@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/router/app_router.dart';
 
 import 'mistakes_repository.dart';
 
@@ -28,6 +31,19 @@ class MistakesScreen extends ConsumerWidget {
                       subtitle: Text('الإتقان: ' + m.mastery.toString() + '%'),
                       trailing: Wrap(
                         children: [
+                          IconButton(
+                            icon: const Icon(Icons.school_outlined),
+                            tooltip: 'شرح الخطأ',
+                            onPressed: () => context.push(
+                              AppRoutes.smartTutor +
+                                  '?q=' +
+                                  Uri.encodeComponent(
+                                    'لدي هذا الخطأ في الدراسة: ' +
+                                        m.category +
+                                        '. اشرح سبب الخطأ وكيف أتجنبه، ثم أعطني سؤالاً قصيراً للتأكد من الفهم.',
+                                  ),
+                            ),
+                          ),
                           IconButton(
                             icon: const Icon(Icons.close),
                             onPressed: () => ref
