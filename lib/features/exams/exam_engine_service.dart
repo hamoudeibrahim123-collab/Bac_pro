@@ -120,7 +120,7 @@ class ExamEngineService {
       for (final question in source) question.id: question,
     }.values.toList();
     final target = clampQuestionCount(blueprint.totalQuestions, unique.length);
-    final offset = seed.abs() % math.max(1, unique.length);
+    final offset = (seed.abs() % math.max(1, unique.length)).toInt();
     final used = <int>{};
     final result = <Question>[];
 
