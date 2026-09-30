@@ -670,6 +670,15 @@ class _LearningReportCard extends StatelessWidget {
                     child: Text('• $action'),
                   ),
                 ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => context.push(AppRoutes.learningReport),
+                icon: const Icon(Icons.article_outlined),
+                label: const Text('افتح التقرير الكامل'),
+              ),
+            ),
           ],
         ),
       ),
