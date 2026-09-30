@@ -79,8 +79,13 @@ class LearningReportScreen extends ConsumerWidget {
               ...report.actions.map(
                 (action) => Card(
                   child: ListTile(
-                    leading: const Icon(Icons.arrow_back_rounded),
+                    leading: Icon(_actionIcon(action)),
                     title: Text(action),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                    onTap: () {
+                      final route = _actionRoute(action);
+                      if (route != null) context.push(route);
+                    },
                   ),
                 ),
               ),
@@ -102,6 +107,20 @@ class LearningReportScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+IconData _actionIcon(String action) {
+  if (action.contains('الأخطاء')) return Icons.rule_rounded;
+  if (action.contains('درس ضعيف')) return Icons.menu_book_rounded;
+  if (action.contains('الاختبار')) return Icons.quiz_rounded;
+  return Icons.auto_awesome_rounded;
+}
+
+String? _actionRoute(String action) {
+  if (action.contains('الأخطاء')) return AppRoutes.reviews;
+  if (action.contains('درس ضعيف')) return AppRoutes.smartTutor;
+  if (action.contains('الاختبار')) return AppRoutes.smartExam;
+  return AppRoutes.reviews;
 }
 
 class _MetricChip extends StatelessWidget {
