@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
-import '../../database/database_provider.dart';
+import 'branch_subject_filter.dart';
 
 class FoundationQuestionBankService {
   const FoundationQuestionBankService();
@@ -18,6 +18,9 @@ class FoundationQuestionBankService {
     final seeded = <int>{};
 
     for (final subject in subjects) {
+      if (!BranchSubjectFilter.matches(branch: branch, subjectName: subject.name)) {
+        continue;
+      }
       final questions = await (db.select(db.questions)
             ..where((q) => q.subjectId.equals(subject.id)))
           .get();
