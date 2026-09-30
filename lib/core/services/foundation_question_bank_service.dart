@@ -14,6 +14,26 @@ class FoundationQuestionBankService {
     AppDatabase db,
     String branch,
   ) async {
+    const common = [
+      'اللغة العربية',
+      'اللغة الإنكليزية',
+      'اللغة الفرنسية',
+      'اللغة الروسية',
+      'التربية الإسلامية',
+      'التربية الوطنية',
+      'التربية المسيحية',
+    ];
+    final branchSubjects = branch == BranchSubjectFilter.scientific
+        ? const ['الرياضيات', 'الفيزياء', 'الكيمياء', 'علم الأحياء']
+        : const ['الفلسفة', 'التاريخ', 'الجغرافية'];
+    final existing = await db.select(db.subjects).get();
+    for (final name in [...common, ...branchSubjects]) {
+      final normalized = _normalize(name);
+      final exists = existing.any((s) => _normalize(s.name) == normalized);
+      if (!exists) {
+        await db.into(db.subjects).insert(SubjectsCompanion.insert(name: name));
+      }
+    }
     final subjects = await db.select(db.subjects).get();
     final seeded = <int>{};
 
