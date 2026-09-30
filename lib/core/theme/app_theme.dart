@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
+  static const double radiusSmall = 12;
+  static const double radiusMedium = 16;
+  static const double radiusLarge = 22;
+  static const double spaceSmall = 8;
+  static const double spaceMedium = 16;
+  static const double spaceLarge = 24;
   AppTheme._();
 
   static const Color primary = Color(0xFF3157D5);
@@ -46,7 +52,7 @@ class AppTheme {
         color: scheme.surface,
         surfaceTintColor: scheme.surfaceTint,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(radiusLarge),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -57,7 +63,7 @@ class AppTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(radiusLarge),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
@@ -76,7 +82,7 @@ class AppTheme {
         indicatorColor: scheme.primaryContainer,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(radiusMedium),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -97,7 +103,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(radiusMedium),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
