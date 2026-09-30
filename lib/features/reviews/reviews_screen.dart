@@ -63,7 +63,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cards = ref.watch(dueFlashcardsProvider);
+    final cards = ref.watch(branchFlashcardsProvider);
     final mistakes = ref.watch(branchDueMistakesProvider);
 
     return Scaffold(
