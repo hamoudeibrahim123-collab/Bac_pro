@@ -7,9 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/services/branch_subject_filter.dart';
+import '../../core/services/branch_scoped_repositories.dart';
+import '../../core/services/foundation_question_bank_service.dart';
+import '../../database/database_provider.dart';
 import '../../database/app_database.dart';
-import '../mistakes/mistakes_repository.dart';
-import '../questions/questions_repository.dart';
 import '../subjects/subjects_screen.dart';
 
 class SubjectLevelAssessmentScreen extends ConsumerStatefulWidget {
@@ -30,6 +31,9 @@ class _SubjectLevelAssessmentScreenState
   String? _selected;
   bool _answered = false;
   bool _finished = false;
+  bool _comprehensive = false;
+  final Map<int, int> _subjectCorrect = <int, int>{};
+  final Map<int, int> _subjectTotal = <int, int>{};
 
   @override
   void initState() {
@@ -40,6 +44,10 @@ class _SubjectLevelAssessmentScreenState
   Future<void> _loadBranch() async {
     final prefs = await SharedPreferences.getInstance();
     final branch = prefs.getString('onboarding_branch');
+    if (!mounted) return;
+    if (branch == BranchSubjectFilter.scientific || branch == BranchSubjectFilter.literary) {
+      await const FoundationQuestionBankService().ensureForBranch(ref.read(databaseProvider), branch);
+    }
     if (!mounted) return;
     setState(() => _branch = branch);
   }
@@ -58,6 +66,35 @@ class _SubjectLevelAssessmentScreenState
       _selected = null;
       _answered = false;
       _finished = false;
+      _comprehensive = false;
+      _subjectCorrect.clear();
+      _subjectTotal.clear();
+    });
+  }
+
+  void _startComprehensive(List<Subject> subjects, List<Question> source) {
+    final selected = <Question>[];
+    for (final subject in subjects) {
+      final pool = source.where((q) => q.subjectId == subject.id).toList()
+        ..sort((a, b) => a.difficulty.compareTo(b.difficulty));
+      selected.addAll(pool.take(3));
+    }
+    selected.shuffle(Random(DateTime.now().millisecondsSinceEpoch));
+    if (selected.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نحتاج 3 أسئلة على الأقل من مواد الفرع لبدء التقييم الشامل.')));
+      return;
+    }
+    setState(() {
+      _subject = null;
+      _questions = selected;
+      _index = 0;
+      _correct = 0;
+      _selected = null;
+      _answered = false;
+      _finished = false;
+      _comprehensive = true;
+      _subjectCorrect.clear();
+      _subjectTotal.clear();
     });
   }
 
@@ -70,16 +107,27 @@ class _SubjectLevelAssessmentScreenState
       _selected = value;
       _answered = true;
       if (correct) _correct++;
+      if (_comprehensive && q.subjectId != null) {
+        _subjectTotal[q.subjectId!] = (_subjectTotal[q.subjectId!] ?? 0) + 1;
+        if (correct) _subjectCorrect[q.subjectId!] = (_subjectCorrect[q.subjectId!] ?? 0) + 1;
+      }
     });
-    await ref
-        .read(mistakesActionsProvider)
-        .recordQuestionOutcome(question: q, correct: correct);
   }
 
   Future<void> _finishAssessment() async {
     final score = ((_correct / _questions.length) * 100).round();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('subject_level_score_${_subject!.id}', score);
+    if (_comprehensive) {
+      for (final entry in _subjectTotal.entries) {
+        final total = entry.value;
+        final correct = _subjectCorrect[entry.key] ?? 0;
+        await prefs.setInt('subject_level_score_${entry.key}', ((correct / total) * 100).round());
+      }
+      await prefs.setInt('branch_level_score', score);
+      await prefs.setString('branch_level_score_branch', _branch!);
+    } else {
+      await prefs.setInt('subject_level_score_${_subject!.id}', score);
+    }
     if (!mounted) return;
     setState(() => _finished = true);
   }
@@ -98,8 +146,8 @@ class _SubjectLevelAssessmentScreenState
 
   @override
   Widget build(BuildContext context) {
-    final subjects = ref.watch(subjectsProvider);
-    final questions = ref.watch(questionsProvider);
+    final subjects = ref.watch(branchSubjectsProvider);
+    final questions = ref.watch(branchQuestionsProvider);
 
     if (_branch == null) {
       return Scaffold(
@@ -199,6 +247,12 @@ class _SubjectLevelAssessmentScreenState
             ),
           ),
           const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => _startComprehensive(branchSubjects, source),
+            icon: const Icon(Icons.assessment_outlined),
+            label: const Text('تقييم شامل للفرع'),
+          ),
+          const SizedBox(height: 12),
           ...branchSubjects.map((subject) {
             final count =
                 source.where((q) => q.subjectId == subject.id).length;
@@ -209,13 +263,13 @@ class _SubjectLevelAssessmentScreenState
                 ),
                 title: Text(subject.name),
                 subtitle: Text(
-                  count < 3
+                  count < FoundationQuestionBankService.minimumQuestions
                       ? 'الأسئلة المتاحة: $count — نحتاج بنك أسئلة أكبر لنتيجة أدق.'
                       : 'اختبار سريع • النتيجة من 100',
                 ),
                 trailing: const Icon(Icons.chevron_left_rounded),
                 onTap:
-                    count < 3 ? null : () => _start(subject, source),
+                    count < FoundationQuestionBankService.minimumQuestions ? null : () => _start(subject, source),
               ),
             );
           }),
