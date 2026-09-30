@@ -99,3 +99,60 @@ final branchExamPapersProvider = StreamProvider<List<ExamPaper>>((ref) async* {
             .toList(growable: false),
   );
 });
+
+
+final branchMistakesProvider = StreamProvider<List<Mistake>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final subjects = await ref.watch(branchSubjectsProvider.future);
+  final ids = subjects.map((s) => s.id).toSet();
+  final stream = (db.select(db.mistakes)
+        ..orderBy([(t) => OrderingTerm(expression: t.nextReviewAt)]))
+      .watch();
+  yield* stream.map(
+    (items) => items
+        .where((m) => m.subjectId == null || ids.contains(m.subjectId))
+        .toList(growable: false),
+  );
+});
+
+final branchReviewsProvider = StreamProvider<List<Review>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final mistakes = await ref.watch(branchMistakesProvider.future);
+  final ids = mistakes.map((m) => m.id).toSet();
+  final stream = (db.select(db.reviews)
+        ..orderBy([(t) => OrderingTerm.desc(t.scheduledAt)]))
+      .watch();
+  yield* stream.map(
+    (items) => items
+        .where((review) => review.mistakeId == null || ids.contains(review.mistakeId))
+        .toList(growable: false),
+  );
+});
+
+final branchStudySessionsProvider = StreamProvider<List<StudySession>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final subjects = await ref.watch(branchSubjectsProvider.future);
+  final ids = subjects.map((s) => s.id).toSet();
+  final stream = (db.select(db.studySessions)
+        ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
+      .watch();
+  yield* stream.map(
+    (items) => items
+        .where((session) => session.subjectId == null || ids.contains(session.subjectId))
+        .toList(growable: false),
+  );
+});
+
+final branchExamAttemptsProvider = StreamProvider<List<ExamAttempt>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final papers = await ref.watch(branchExamPapersProvider.future);
+  final ids = papers.map((p) => p.id).toSet();
+  final stream = (db.select(db.examAttempts)
+        ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
+      .watch();
+  yield* stream.map(
+    (items) => items
+        .where((attempt) => attempt.paperId == null || ids.contains(attempt.paperId))
+        .toList(growable: false),
+  );
+});
