@@ -237,7 +237,8 @@ void main() {
             description: null,
             mastery: 40,
             estimatedMinutes: 30,
-            createdAt: null,
+            createdAt: DateTime(2026, 1, 1),
+            updatedAt: DateTime(2026, 1, 1),
           ),
           Lesson(
             id: 2,
@@ -246,7 +247,8 @@ void main() {
             description: null,
             mastery: 90,
             estimatedMinutes: 30,
-            createdAt: null,
+            createdAt: DateTime(2026, 1, 1),
+            updatedAt: DateTime(2026, 1, 1),
           ),
         ],
         mistakes: [
@@ -256,7 +258,7 @@ void main() {
             subjectId: 1,
             lessonId: 1,
             category: 'حساب',
-            description: 'خطأ',
+            note: 'خطأ',
             mastery: 30,
             createdAt: DateTime(2026, 1, 1),
             updatedAt: DateTime(2026, 1, 1),
