@@ -102,13 +102,10 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (selected == null || selected == current) return;
     await prefs.setString('onboarding_branch', selected);
+    // Keep each branch's history isolated and recoverable. Switching branches
+    // must not delete prior assessment results or study history.
     await prefs.remove('plan_completed_items');
     await prefs.remove('plan_day');
-    await prefs.remove('branch_level_score');
-    await prefs.remove('branch_level_score_branch');
-    for (final key in prefs.getKeys().where((k) => k.startsWith('subject_level_score_'))) {
-      await prefs.remove(key);
-    }
     ref.invalidate(studentBranchProvider);
     ref.invalidate(branchSubjectsProvider);
     ref.invalidate(branchLessonsProvider);
