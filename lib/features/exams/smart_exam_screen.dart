@@ -180,8 +180,8 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         attemptTitle: 'امتحان ذكي',
         questions: [
           for (var i = 0; i < chosen.length; i++)
-            (id) => ExamQuestionsCompanion.insert(
-                  paperId: id,
+            (paperId) => ExamQuestionsCompanion.insert(
+                  paperId: paperId,
                   sourceQuestionId: Value(chosen[i].id),
                   questionNumber: i + 1,
                   content: chosen[i].question,
