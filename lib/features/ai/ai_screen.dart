@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../../core/services/ai/ai_engine_provider.dart';
 import '../../database/app_database.dart';
@@ -263,6 +264,28 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       }
     } catch (error) {
       if (mounted) setState(() => _status = 'تعذر إيقاف التوليد: ' + error.toString());
+    }
+  }
+
+  Future<void> _importStudyMaterial() async {
+    if (_busy) return;
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt', 'md'],
+        withData: true,
+      );
+      final file = result?.files.single;
+      final bytes = file?.bytes;
+      if (bytes == null || bytes.isEmpty) return;
+      final text = String.fromCharCodes(bytes);
+      if (!mounted) return;
+      setState(() {
+        _input.text = text;
+        _status = 'تم استيراد المادة. راجعها ثم اختر العملية التعليمية المطلوبة.';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _output = 'تعذر استيراد المادة: ' + error.toString());
     }
   }
 
@@ -550,6 +573,12 @@ class _AIScreenState extends ConsumerState<AIScreen> {
             ],
           ),
           const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _importStudyMaterial,
+            icon: const Icon(Icons.file_open_outlined),
+            label: const Text('استيراد مادة TXT/MD'),
+          ),
+          const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _busy ? null : _askCurriculum,
             icon: const Icon(Icons.menu_book_rounded),
