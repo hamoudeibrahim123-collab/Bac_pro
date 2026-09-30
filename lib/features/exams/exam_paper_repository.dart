@@ -2,15 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import '../../database/database_provider.dart';
 
 final examPaperRepositoryProvider = Provider<ExamPaperRepository>((ref) {
   return ExamPaperRepository(ref.watch(databaseProvider));
 });
 
-final examPapersProvider = StreamProvider.autoDispose<List<ExamPaper>>((ref) {
-  return ref.watch(examPaperRepositoryProvider).watchAll();
-});
+final examPapersProvider = branchExamPapersProvider;
 
 class ExamPaperRepository {
   ExamPaperRepository(this.db);
