@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../../core/services/ai/ai_engine_provider.dart';
 import '../../core/services/ai/web_search_service.dart';
 import '../../core/services/ai/student_learning_memory.dart';
 import '../../database/database_provider.dart';
+import '../../core/services/ai/voice_tutor_service.dart';
+import '../../core/services/ai/image_solution_service.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
 
 class SmartTutorScreen extends ConsumerStatefulWidget {
@@ -30,6 +33,9 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
   String _answer = '';
   String _status = '';
   bool _loading = false;
+  bool _voiceListening = false;
+  final VoiceTutorService _voice = VoiceTutorService();
+  final ImageSolutionService _imageSolution = const ImageSolutionService();
   List<CurriculumHit> _localSources = const [];
   List<WebSearchResult> _webSources = const [];
 
@@ -210,6 +216,55 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
     }
   }
 
+  Future<void> toggleVoice() async {
+    if (_voiceListening) {
+      await _voice.stopListening();
+      if (mounted) setState(() => _voiceListening = false);
+      return;
+    }
+    final started = await _voice.listen(
+      onResult: (text, finalResult) {
+        if (!mounted || text.trim().isEmpty) return;
+        setState(() => _q.text = text);
+        if (finalResult && text.trim().isNotEmpty && !_loading) {
+          unawaited(ask());
+        }
+      },
+      onStatus: (_) {},
+    );
+    if (mounted) setState(() => _voiceListening = started);
+  }
+
+  Future<void> speakAnswer() async {
+    if (_answer.trim().isEmpty) return;
+    await _voice.speak(_answer);
+  }
+
+  Future<void> _readImageQuestion() async {
+    if (_loading) return;
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
+      withData: false,
+    );
+    final path = result?.files.single.path;
+    if (path == null) return;
+    try {
+      final text = await _imageSolution.extractText(path);
+      if (!mounted) return;
+      if (text.isEmpty) {
+        setState(() => _status = 'لم أجد نصاً قابلاً للقراءة في الصورة.');
+        return;
+      }
+      setState(() {
+        _q.text = text;
+        _status = 'تم استخراج النص من الصورة. يمكنك تعديله ثم إرساله للمعلّم.';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _status = 'تعذر قراءة الصورة: ' + error.toString());
+    }
+  }
+
   Future<void> stop() async {
     await ref.read(localAIEngineProvider).stop().catchError((_) {});
     if (mounted) {
@@ -325,6 +380,28 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                 onPressed: _loading
                     ? null
                     : () => _q.text = 'أعطني خطوات الحل والقاعدة التي يجب تذكرها.',
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _loading ? null : toggleVoice,
+                icon: Icon(_voiceListening ? Icons.mic_off : Icons.mic),
+                label: Text(_voiceListening ? 'إيقاف الصوت' : 'اسأل صوتياً'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _loading ? null : _readImageQuestion,
+                icon: const Icon(Icons.image_search_outlined),
+                label: const Text('اقرأ صورة'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _answer.isEmpty ? null : speakAnswer,
+                icon: const Icon(Icons.volume_up_outlined),
+                label: const Text('اقرأ الجواب'),
               ),
             ],
           ),
