@@ -27,6 +27,7 @@ void main() {
     await tester.tap(next);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('مستواك'), findsWidgets);
+    expect(find.text('ملف الدراسة'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getString('onboarding_branch'), 'علمي');
   });
 }
