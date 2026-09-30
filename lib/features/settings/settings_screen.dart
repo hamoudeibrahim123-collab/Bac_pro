@@ -8,6 +8,9 @@ import '../../core/security/secure_file_guard.dart';
 import '../../database/database_provider.dart';
 import '../../core/services/backup/backup_service.dart';
 import '../../core/services/notifications/local_notification_service.dart';
+import '../../core/services/branch_subject_filter.dart';
+import '../../core/services/branch_scoped_repositories.dart';
+import '../../core/services/student_branch_context.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/ai_screen.dart';
 import '../auth/auth_screen.dart';
@@ -69,6 +72,60 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _changeBranch(BuildContext context, WidgetRef ref) async {
+    final prefs = await SharedPreferences.getInstance();
+    final current = prefs.getString('onboarding_branch');
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تغيير الفرع'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('سيعاد بناء خطة الدراسة وفق الفرع الجديد، وستعاد اختبارات تحديد المستوى.'),
+            const SizedBox(height: 12),
+            RadioListTile<String>(
+              value: BranchSubjectFilter.scientific,
+              groupValue: current,
+              title: const Text('علمي'),
+              onChanged: (v) => Navigator.pop(dialogContext, v),
+            ),
+            RadioListTile<String>(
+              value: BranchSubjectFilter.literary,
+              groupValue: current,
+              title: const Text('أدبي'),
+              onChanged: (v) => Navigator.pop(dialogContext, v),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || selected == current) return;
+    await prefs.setString('onboarding_branch', selected);
+    await prefs.remove('plan_completed_items');
+    await prefs.remove('plan_day');
+    await prefs.remove('branch_level_score');
+    await prefs.remove('branch_level_score_branch');
+    for (final key in prefs.getKeys().where((k) => k.startsWith('subject_level_score_'))) {
+      await prefs.remove(key);
+    }
+    ref.invalidate(studentBranchProvider);
+    ref.invalidate(branchSubjectsProvider);
+    ref.invalidate(branchLessonsProvider);
+    ref.invalidate(branchTasksProvider);
+    ref.invalidate(branchQuestionsProvider);
+    ref.invalidate(branchExamPapersProvider);
+    ref.invalidate(branchMistakesProvider);
+    ref.invalidate(branchReviewsProvider);
+    ref.invalidate(branchStudySessionsProvider);
+    ref.invalidate(branchExamAttemptsProvider);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم تغيير الفرع إلى $selected وإعادة ضبط خطة الفرع.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(themeModeProvider);
@@ -78,6 +135,16 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.school_outlined),
+              title: const Text('الفرع الدراسي'),
+              subtitle: const Text('تغيير بين العلمي والأدبي يعيد بناء الخطة واختبارات المستوى.'),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => _changeBranch(context, ref),
+            ),
+          ),
+          const SizedBox(height: 12),
           Card(
             child: Column(
               children: [
