@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
+import '../core/services/branch_scoped_repositories.dart';
 import '../pomodoro/application/pomodoro_use_case.dart';
 
 class PomodoroScreen extends ConsumerStatefulWidget {
@@ -118,8 +119,8 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
-    final allLessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
+    final subjects = ref.watch(branchSubjectsProvider).value ?? const <Subject>[];
+    final allLessons = ref.watch(branchLessonsProvider).value ?? const <Lesson>[];
     final lessons = _subjectId == null
         ? const <Lesson>[]
         : allLessons.where((lesson) => lesson.subjectId == _subjectId).toList();
