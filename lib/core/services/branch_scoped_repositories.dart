@@ -1,0 +1,102 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../database/app_database.dart';
+import '../../database/database_provider.dart';
+import '../../database/database_repositories.dart';
+import '../services/branch_subject_filter.dart';
+import '../services/student_branch_context.dart';
+
+final branchSubjectsProvider = StreamProvider<List<Subject>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final branch = await ref.watch(studentBranchProvider.future);
+  final stream = (db.select(db.subjects)
+        ..orderBy([(t) => OrderingTerm(expression: t.name)]))
+      .watch();
+  yield* stream.map(
+    (items) => branch == null
+        ? items
+        : items
+            .where(
+              (s) => BranchSubjectFilter.matches(
+                branch: branch,
+                subjectName: s.name,
+              ),
+            )
+            .toList(growable: false),
+  );
+});
+
+final branchLessonsProvider = StreamProvider<List<Lesson>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final subjects = await ref.watch(branchSubjectsProvider.future);
+  final ids = subjects.map((s) => s.id).toSet();
+  final stream = (db.select(db.lessons)
+        ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+      .watch();
+  yield* stream.map(
+    (items) => items
+        .where((lesson) => ids.contains(lesson.subjectId))
+        .toList(growable: false),
+  );
+});
+
+final branchTasksProvider = StreamProvider<List<Task>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final subjects = await ref.watch(branchSubjectsProvider.future);
+  final ids = subjects.map((s) => s.id).toSet();
+  final stream = (db.select(db.tasks)
+        ..orderBy([
+          (t) => OrderingTerm(
+                expression: t.dueDate,
+                mode: OrderingMode.asc,
+              ),
+        ]))
+      .watch();
+  yield* stream.map(
+    (items) => items
+        .where((task) => task.subjectId == null || ids.contains(task.subjectId))
+        .toList(growable: false),
+  );
+});
+
+final branchQuestionsProvider = StreamProvider<List<Question>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final subjects = await ref.watch(branchSubjectsProvider.future);
+  final ids = subjects.map((s) => s.id).toSet();
+  final stream = (db.select(db.questions)
+        ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+      .watch();
+  yield* stream.map(
+    (items) => items
+        .where((q) => q.subjectId == null || ids.contains(q.subjectId))
+        .toList(growable: false),
+  );
+});
+
+final branchExamPapersProvider = StreamProvider<List<ExamPaper>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final branch = await ref.watch(studentBranchProvider.future);
+  final stream = (db.select(db.examPapers)
+        ..orderBy([
+          (t) => OrderingTerm.desc(t.year),
+          (t) => OrderingTerm.asc(t.session),
+        ]))
+      .watch();
+
+  yield* stream.map(
+    (items) => branch == null
+        ? items
+        : items
+            .where(
+              (paper) =>
+                  paper.branch == 'smart' ||
+                  paper.branch == branch ||
+                  (branch == BranchSubjectFilter.scientific &&
+                      paper.branch == 'علمي') ||
+                  (branch == BranchSubjectFilter.literary &&
+                      paper.branch == 'أدبي'),
+            )
+            .toList(growable: false),
+  );
+});
