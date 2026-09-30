@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_database.dart';
 import '../core/services/study_intelligence/study_intelligence.dart';
 import '../core/services/study_intelligence/adaptive_study_engine.dart';
+import '../core/services/branch_scoped_repositories.dart';
 import '../features/mistakes/mistakes_repository.dart';
 import 'database_provider.dart';
 
@@ -443,17 +445,31 @@ final subjectSignalsProvider = Provider<List<SubjectSignal>>((ref) {
   }).toList();
 });
 
+final diagnosticScoresProvider = FutureProvider<Map<int, int>>((ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  final scores = <int, int>{};
+  for (final key in prefs.getKeys().where((k) => k.startsWith('subject_level_score_'))) {
+    final id = int.tryParse(key.substring('subject_level_score_'.length));
+    final score = prefs.getInt(key);
+    if (id != null && score != null) {
+      scores[id] = score.clamp(0, 100);
+    }
+  }
+  return scores;
+});
+
 final smartRecommendationsProvider =
     Provider<List<StudyRecommendation>>((ref) {
-  final subjects = ref.watch(subjectsProvider).value ?? const <Subject>[];
-  final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
-  final mistakes = ref.watch(mistakesProvider).value ?? const <Mistake>[];
+  final subjects = ref.watch(branchSubjectsProvider).value ?? const <Subject>[];
+  final lessons = ref.watch(branchLessonsProvider).value ?? const <Lesson>[];
+  final mistakes = ref.watch(branchMistakesProvider).value ?? const <Mistake>[];
   final sessions =
-      ref.watch(studySessionsProvider).value ?? const <StudySession>[];
-  final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
-  final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
-  final exams = ref.watch(examPapersDataProvider).value ?? const <ExamPaper>[];
-  final examAttempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+      ref.watch(branchStudySessionsProvider).value ?? const <StudySession>[];
+  final tasks = ref.watch(branchTasksProvider).value ?? const <Task>[];
+  final reviews = ref.watch(branchReviewsProvider).value ?? const <Review>[];
+  final exams = ref.watch(branchExamPapersProvider).value ?? const <ExamPaper>[];
+  final examAttempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
+  final diagnosticScores = ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
 
   final adaptive = AdaptiveStudyEngine.build(
     subjects: subjects,
@@ -464,6 +480,7 @@ final smartRecommendationsProvider =
     reviews: reviews,
     exams: exams,
     examAttempts: examAttempts,
+    diagnosticScores: diagnosticScores,
     availableMinutes: 60,
   );
 
