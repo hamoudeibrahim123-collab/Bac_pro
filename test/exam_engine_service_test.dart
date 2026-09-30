@@ -135,6 +135,37 @@ void main() {
     expect(first.map((q) => q.id).toSet(), hasLength(5));
   });
 
+  test('blueprint selection respects priority and difficulty buckets', () {
+    final questions = List.generate(
+      10,
+      (id) => Question(
+        id: id + 1,
+        subjectId: null,
+        lessonId: null,
+        question: 'س$id',
+        answer: 'ج$id',
+        optionsJson: null,
+        explanation: null,
+        source: null,
+        difficulty: id < 3 ? 1 : id < 6 ? 2 : 3,
+        createdAt: DateTime(2026),
+      ),
+    );
+    final blueprint = ExamEngineService.buildBlueprint(
+      totalQuestions: 8,
+      priorityCount: 2,
+    );
+    final selected = ExamEngineService.selectAdaptiveWithBlueprint(
+      questions,
+      blueprint: blueprint,
+      seed: 5,
+      priorityQuestionIds: {1, 2},
+    );
+    expect(selected, hasLength(8));
+    expect(selected.take(2).map((q) => q.id).toSet(), {1, 2});
+    expect(selected.map((q) => q.id).toSet(), hasLength(8));
+  });
+
   test('score never exceeds 100 and respects answer bounds', () {
     expect(
       ExamEngineService.scorePercent(correct: 12, answered: 10, total: 10),
