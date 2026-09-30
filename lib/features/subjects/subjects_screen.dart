@@ -1,25 +1,20 @@
-import '../../database/app_database.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/router/app_router.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/ui/widgets/empty_state.dart';
 import '../../core/ui/widgets/error_state.dart';
 import '../../core/ui/widgets/loading_state.dart';
-import '../../database/database_provider.dart';
-import '../../database/database_repositories.dart';
-import '../../core/router/app_router.dart';
-import 'package:go_router/go_router.dart';
 import '../subjects/application/subjects_use_case.dart';
+import '../../database/app_database.dart';
 
-final subjectAssessmentScoreProvider = FutureProvider.family<int?, int>((ref, subjectId) async {
+final subjectAssessmentScoreProvider =
+    FutureProvider.family<int?, int>((ref, subjectId) async {
   final prefs = await SharedPreferences.getInstance();
   return prefs.getInt('subject_level_score_$subjectId');
-});
-
-final subjectsProvider = StreamProvider<List<Subject>>((ref) {
-  return ref.watch(subjectsRepositoryProvider).watchAll();
 });
 
 class SubjectsScreen extends ConsumerWidget {
@@ -58,12 +53,12 @@ class SubjectsScreen extends ConsumerWidget {
     controller.dispose();
     if (name == null || name.isEmpty) return;
     await ref.read(subjectsUseCaseProvider).addSubject(name: name);
+    ref.invalidate(branchSubjectsProvider);
   }
 
   int _masteryFor(Subject subject, List<Lesson> lessons) {
-    final subjectLessons = lessons
-        .where((l) => l.subjectId == subject.id)
-        .toList();
+    final subjectLessons =
+        lessons.where((l) => l.subjectId == subject.id).toList();
     if (subjectLessons.isEmpty) return 0;
     final total = subjectLessons.fold<int>(
       0,
@@ -74,8 +69,8 @@ class SubjectsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final subjects = ref.watch(subjectsProvider);
-    final lessons = ref.watch(lessonsProvider);
+    final subjects = ref.watch(branchSubjectsProvider);
+    final lessons = ref.watch(branchLessonsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('المواد')),
@@ -88,8 +83,8 @@ class SubjectsScreen extends ConsumerWidget {
         data: (items) {
           if (items.isEmpty) {
             return const EmptyState(
-              title: 'لا توجد مواد بعد',
-              subtitle: 'أضف أول مادة للبدء في خطتك الدراسية.',
+              title: 'لا توجد مواد لهذا الفرع',
+              subtitle: 'أضف مادة أو حمّل بنك مواد الفرع للبدء.',
               icon: Icons.book_outlined,
             );
           }
@@ -101,14 +96,13 @@ class SubjectsScreen extends ConsumerWidget {
             itemBuilder: (context, index) {
               final subject = items[index];
               final mastery = _masteryFor(subject, lessonItems);
-              final levelScore = ref.watch(subjectAssessmentScoreProvider(subject.id)).value;
+              final levelScore =
+                  ref.watch(subjectAssessmentScoreProvider(subject.id)).value;
               return Card(
                 child: ListTile(
                   leading: CircleAvatar(
                     child: Text(
-                      subject.name.isEmpty
-                          ? '?'
-                          : subject.name.characters.first,
+                      subject.name.isEmpty ? '?' : subject.name.characters.first,
                     ),
                   ),
                   title: Text(
@@ -133,7 +127,7 @@ class SubjectsScreen extends ConsumerWidget {
         loading: () => const LoadingState(message: 'جاري تحميل المواد...'),
         error: (error, stackTrace) => ErrorState(
           message: 'حدث خطأ: $error',
-          onRetry: () => ref.invalidate(subjectsProvider),
+          onRetry: () => ref.invalidate(branchSubjectsProvider),
         ),
       ),
     );
