@@ -1,4 +1,5 @@
 import 'package:bac_pro/core/services/ai/ai_engine.dart';
+import 'package:bac_pro/core/services/ai/ai_output_validator.dart';
 import 'package:bac_pro/features/exams/exam_engine_service.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
@@ -207,6 +208,27 @@ void main() {
   });
 
   group('local AI boundary', () {
+
+    test('AI output validator removes duplicates and invalid MCQs', () {
+      final result = AIOutputValidator.validateQuestions([
+        {'question': 'سؤال صحيح', 'answer': 'أ', 'options': ['أ', 'ب'], 'difficulty': 2},
+        {'question': 'سؤال صحيح', 'answer': 'أ', 'options': ['أ', 'ب'], 'difficulty': 2},
+        {'question': 'قصير', 'answer': '', 'options': []},
+        {'question': 'سؤال بلا جواب ضمن الخيارات', 'answer': 'ج', 'options': ['أ', 'ب']},
+      ]);
+      expect(result, hasLength(1));
+      expect(result.single['question'], 'سؤال صحيح');
+    });
+
+    test('AI output validator removes duplicate flashcards', () {
+      final result = AIOutputValidator.validateFlashcards([
+        {'front': 'تعريف', 'back': 'جواب'},
+        {'front': 'تعريف', 'back': 'جواب آخر'},
+        {'front': '', 'back': 'ناقص'},
+      ]);
+      expect(result, hasLength(1));
+      expect(result.single['back'], 'جواب');
+    });
     test('structured parser accepts an explicit empty result', () {
       expect(AIJsonParser.parseQuestions('[]'), isEmpty);
     });
