@@ -96,7 +96,7 @@ class DashboardScreen extends ConsumerWidget {
               openMistakes: openMistakes,
               pendingTasks: pendingTasks,
               onReview: () => context.push(AppRoutes.reviews),
-              onMistakes: () => context.push('/mistakes'),
+              onMistakes: () => context.push(AppRoutes.mistakes),
               onTasks: () => context.push(AppRoutes.tasks),
             ),
             const SizedBox(height: 14),
@@ -539,7 +539,7 @@ class _ActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-      leading: const CircleAvatar(child: Icon(Icons.auto_awesome)),
+      leading: CircleAvatar(child: Icon(icon)),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(subtitle),
       trailing: const Icon(Icons.chevron_left_rounded),
