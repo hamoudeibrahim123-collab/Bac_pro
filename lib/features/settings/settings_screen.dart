@@ -303,6 +303,48 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.flag_outlined),
+                  title: const Text('الأهداف والإنجازات'),
+                  subtitle: const Text('تابع هدف الدراسة اليومي والسلسلة.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.goals),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.calculate_outlined),
+                  title: const Text('حاسبة المعدل'),
+                  subtitle: const Text('احسب المعدل الحالي والمتوقع بالمعاملات.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.gpa),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.calendar_month_outlined),
+                  title: const Text('التقويم الدراسي'),
+                  subtitle: const Text('راجع جلسات الدراسة والمهام حسب اليوم.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.calendar),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.emoji_events_outlined),
+                  title: const Text('الإنجازات والشارات'),
+                  subtitle: const Text('النقاط، المستوى، السلسلة والشارات.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.gamification),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.shield_outlined),
+                  title: const Text('الأمان'),
+                  subtitle: const Text('فحص الملفات وإعدادات الحماية.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.security),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
             child: FutureBuilder<bool>(
               future: SharedPreferences.getInstance().then((p) => p.getBool('study_reminders_enabled') ?? false),
               builder: (context, snapshot) {
