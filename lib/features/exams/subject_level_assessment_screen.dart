@@ -11,7 +11,6 @@ import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/foundation_question_bank_service.dart';
 import '../../database/database_provider.dart';
 import '../../database/app_database.dart';
-import '../subjects/subjects_screen.dart';
 
 class SubjectLevelAssessmentScreen extends ConsumerStatefulWidget {
   const SubjectLevelAssessmentScreen({super.key});
@@ -46,7 +45,7 @@ class _SubjectLevelAssessmentScreenState
     final branch = prefs.getString('onboarding_branch');
     if (!mounted) return;
     if (branch == BranchSubjectFilter.scientific || branch == BranchSubjectFilter.literary) {
-      await const FoundationQuestionBankService().ensureForBranch(ref.read(databaseProvider), branch);
+      await const FoundationQuestionBankService().ensureForBranch(ref.read(databaseProvider), branch!);
     }
     if (!mounted) return;
     setState(() => _branch = branch);
