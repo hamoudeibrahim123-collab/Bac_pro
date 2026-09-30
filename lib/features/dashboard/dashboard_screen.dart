@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
+import '../../core/services/study_intelligence/student_learning_report.dart';
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
 import '../mistakes/mistakes_repository.dart';
@@ -45,6 +46,11 @@ class DashboardScreen extends ConsumerWidget {
       lessons: lessons,
       mistakes: mistakes,
       reviews: reviews,
+      attempts: attempts,
+    );
+    final learningReport = const StudentLearningReportService().build(
+      lessons: lessons,
+      mistakes: mistakes,
       attempts: attempts,
     );
 
@@ -90,6 +96,8 @@ class DashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             _ReadinessCard(readiness: readiness),
+            const SizedBox(height: 14),
+            _LearningReportCard(report: learningReport),
             if (exams.any((e) => e.examDate != null && e.examDate!.isAfter(DateTime.now())))
               _ExamCountdownCard(exams: exams),
             const SizedBox(height: 14),
@@ -618,5 +626,53 @@ class _SummaryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Chip(avatar: Icon(icon, size: 18), label: Text(text));
+  }
+}
+
+
+class _LearningReportCard extends StatelessWidget {
+  const _LearningReportCard({required this.report});
+
+  final StudentLearningReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'لقطة تعليمية',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Text(report.headline),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Chip(label: Text('دروس ${report.lessonCount}')),
+                Chip(label: Text('متقن ${report.masteredLessons}')),
+                Chip(label: Text('ضعيف ${report.weakLessons}')),
+                Chip(label: Text('أخطاء ${report.openMistakes}')),
+                Chip(label: Text('دقة ${report.examAccuracy}%')),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...report.actions.take(2).map(
+                  (action) => Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text('• $action'),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
   }
 }
