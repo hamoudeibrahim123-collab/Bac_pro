@@ -7,12 +7,13 @@ import '../../database/app_database.dart';
 import 'exam_paper_repository.dart';
 import 'exam_attempt_repository.dart';
 import '../mistakes/mistakes_repository.dart';
+import '../core/services/branch_scoped_repositories.dart';
 
 class ExamPapersScreen extends ConsumerWidget {
   const ExamPapersScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final papers = ref.watch(examPapersProvider);
+    final papers = ref.watch(branchExamPapersProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('الدورات والنماذج')),
       body: papers.when(
