@@ -168,3 +168,76 @@ final branchDueMistakesProvider = StreamProvider<List<Mistake>>((ref) async* {
       .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(DateTime.now()))
       .toList(growable: false);
 });
+
+
+final branchFlashcardsProvider = StreamProvider<List<Flashcard>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final subjects = await ref.watch(branchSubjectsProvider.future);
+  final ids = subjects.map((s) => s.id).toSet();
+  final stream = (db.select(db.flashcards)
+        ..orderBy([(t) => OrderingTerm.desc(t.nextReviewAt)]))
+      .watch();
+  yield* stream.map(
+    (items) => items
+        .where((card) => card.subjectId == null || ids.contains(card.subjectId))
+        .toList(growable: false),
+  );
+});
+
+final branchTodayStudyMinutesProvider = Provider<int>((ref) {
+  final sessions = ref.watch(branchStudySessionsProvider).value ?? const <StudySession>[];
+  final now = DateTime.now();
+  return sessions
+      .where((s) => s.isFocusSession &&
+          s.startedAt.year == now.year &&
+          s.startedAt.month == now.month &&
+          s.startedAt.day == now.day)
+      .fold(0, (sum, s) => sum + s.durationMinutes);
+});
+
+final branchTotalStudyMinutesProvider = Provider<int>((ref) {
+  final sessions = ref.watch(branchStudySessionsProvider).value ?? const <StudySession>[];
+  return sessions.where((s) => s.isFocusSession).fold(0, (sum, s) => sum + s.durationMinutes);
+});
+
+final branchStudyStreakProvider = Provider<int>((ref) {
+  final sessions = ref.watch(branchStudySessionsProvider).value ?? const <StudySession>[];
+  final days = sessions
+      .where((s) => s.isFocusSession && s.durationMinutes > 0)
+      .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day))
+      .toSet();
+  var cursor = DateTime.now();
+  cursor = DateTime(cursor.year, cursor.month, cursor.day);
+  if (!days.contains(cursor)) {
+    final yesterday = cursor.subtract(const Duration(days: 1));
+    if (days.contains(yesterday)) cursor = yesterday;
+  }
+  var streak = 0;
+  while (days.contains(cursor)) {
+    streak++;
+    cursor = cursor.subtract(const Duration(days: 1));
+  }
+  return streak;
+});
+
+final branchLongestStudyStreakProvider = Provider<int>((ref) {
+  final sessions = ref.watch(branchStudySessionsProvider).value ?? const <StudySession>[];
+  final days = sessions
+      .where((s) => s.isFocusSession && s.durationMinutes > 0)
+      .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day))
+      .toSet()
+      .toList()
+    ..sort();
+  if (days.isEmpty) return 0;
+  var longest = 1;
+  var current = 1;
+  for (var i = 1; i < days.length; i++) {
+    if (days[i].difference(days[i - 1]).inDays == 1) {
+      current++;
+      if (current > longest) longest = current;
+    } else {
+      current = 1;
+    }
+  }
+  return longest;
+});
