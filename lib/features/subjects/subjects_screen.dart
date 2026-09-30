@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/services/branch_scoped_repositories.dart';
+import '../../core/services/student_branch_context.dart';
 import '../../core/ui/widgets/empty_state.dart';
 import '../../core/ui/widgets/error_state.dart';
 import '../../core/ui/widgets/loading_state.dart';
@@ -14,7 +15,9 @@ import '../../database/app_database.dart';
 final subjectAssessmentScoreProvider =
     FutureProvider.family<int?, int>((ref, subjectId) async {
   final prefs = await SharedPreferences.getInstance();
-  return prefs.getInt('subject_level_score_$subjectId');
+  final branch = prefs.getString('onboarding_branch');
+  if (branch == null) return null;
+  return prefs.getInt(branchScopedSubjectScoreKey(branch, subjectId));
 });
 
 class SubjectsScreen extends ConsumerWidget {
