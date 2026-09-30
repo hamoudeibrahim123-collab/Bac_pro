@@ -28,6 +28,11 @@ class GamificationScreen extends ConsumerWidget {
             const SizedBox(height: 8), Text('${snapshot.points} نقطة • ${snapshot.pointsIntoLevel}/100 للمستوى التالي'),
           ]))),
           const SizedBox(height: 12),
+          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('تحدي اليوم', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            Text(snapshot.currentStreak > 0 ? 'حافظ على السلسلة اليوم: أنجز جلسة دراسة واحدة على الأقل.' : 'ابدأ سلسلة جديدة: أنجز أول جلسة دراسة اليوم.'),
+          ]))),
           Card(child: Column(children: [
             ListTile(leading: const Icon(Icons.timer), title: Text('${snapshot.studyMinutes} دقيقة دراسة')),
             ListTile(leading: const Icon(Icons.task_alt), title: Text('${snapshot.completedTasks} مهمة مكتملة')),
