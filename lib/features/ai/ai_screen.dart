@@ -270,7 +270,7 @@ class _AIScreenState extends ConsumerState<AIScreen> {
   Future<void> _importStudyMaterial() async {
     if (_busy) return;
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['txt', 'md'],
         withData: true,
