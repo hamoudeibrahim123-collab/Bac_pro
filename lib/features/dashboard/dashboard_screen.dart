@@ -135,6 +135,13 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   _ActionTile(
+                    icon: Icons.speed_rounded,
+                    title: 'تحديد مستوى كل مادة',
+                    subtitle: 'أسئلة قصيرة لكل مادة ونتيجة من 100 لتعرف نقطة البداية.',
+                    onTap: () => context.push(AppRoutes.subjectAssessment),
+                  ),
+                  const Divider(height: 1),
+                  _ActionTile(
                     icon: Icons.assignment_outlined,
                     title: 'محاكاة امتحان',
                     subtitle: 'اختبر نفسك وسجّل نتائجك لتصبح الخطة أذكى.',
