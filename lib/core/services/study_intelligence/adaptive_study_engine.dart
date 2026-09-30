@@ -166,17 +166,15 @@ class AdaptiveStudyEngine {
               ? 20
               : 15;
       final allocated = minutes.clamp(10, left);
-      final action = candidate.examAccuracyPenalty >= 15
-          ? AdaptiveStudyAction.practiceQuestions
-          : (diagnosticScore != null && diagnosticScore < 50)
-              ? AdaptiveStudyAction.focusLesson
-              : candidate.examAccuracyPenalty >= 15
-          ? AdaptiveStudyAction.practiceQuestions
-          : candidate.dueReviews > 0
-              ? AdaptiveStudyAction.spacedReview
-              : candidate.mistakeCount > 0
-                  ? AdaptiveStudyAction.reviewMistakes
-                  : AdaptiveStudyAction.focusLesson;
+      final action = diagnosticScore != null && diagnosticScore < 50
+          ? AdaptiveStudyAction.focusLesson
+          : candidate.examAccuracyPenalty >= 15
+              ? AdaptiveStudyAction.practiceQuestions
+              : candidate.dueReviews > 0
+                  ? AdaptiveStudyAction.spacedReview
+                  : candidate.mistakeCount > 0
+                      ? AdaptiveStudyAction.reviewMistakes
+                      : AdaptiveStudyAction.focusLesson;
       final reason = diagnosticScore != null && diagnosticScore < 50
           ? 'اختبار المستوى: $diagnosticScore/100 — نبدأ من الأساسيات قبل التدريب المتقدم'
           : candidate.examAccuracyPenalty >= 15
