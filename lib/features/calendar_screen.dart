@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
+import '../core/services/branch_scoped_repositories.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -17,7 +18,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       a.year == b.year && a.month == b.month && a.day == b.day;
   @override
   Widget build(BuildContext context) {
-    final tasks = ref.watch(tasksProvider).value ?? const <Task>[];
+    final tasks = ref.watch(branchTasksProvider).value ?? const <Task>[];
     final day = tasks
         .where((t) => t.dueDate != null && same(t.dueDate!, selected))
         .toList();
