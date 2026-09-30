@@ -1,5 +1,7 @@
 name: Flutter CI
 
+# Full verification pipeline for the main branch.
+
 on:
   push:
     branches: [main]
@@ -79,12 +81,8 @@ jobs:
             echo "Release signing secrets are required; refusing to produce a debug-signed release APK." >&2
             exit 1
           fi
-          flutter build apk --release \
-            --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" \
-            --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
-          flutter build appbundle --release \
-            --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" \
-            --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          flutter build apk --release             --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL"             --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          flutter build appbundle --release             --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL"             --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
           "$APKSIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk
           if "$APKSIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk | grep -q "CN=Android Debug"; then
