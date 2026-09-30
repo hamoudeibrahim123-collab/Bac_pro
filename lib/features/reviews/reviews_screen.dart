@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/app_database.dart';
 import '../flashcards/flashcards_repository.dart';
 import '../mistakes/mistakes_repository.dart';
+import '../core/services/branch_scoped_repositories.dart';
 
 class ReviewsScreen extends ConsumerStatefulWidget {
   const ReviewsScreen({super.key});
@@ -63,7 +64,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     final cards = ref.watch(dueFlashcardsProvider);
-    final mistakes = ref.watch(dueMistakesProvider);
+    final mistakes = ref.watch(branchDueMistakesProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('جلسة المراجعة')),
