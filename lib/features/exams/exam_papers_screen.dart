@@ -7,7 +7,7 @@ import '../../database/app_database.dart';
 import 'exam_paper_repository.dart';
 import 'exam_attempt_repository.dart';
 import '../mistakes/mistakes_repository.dart';
-import '../core/services/branch_scoped_repositories.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 
 class ExamPapersScreen extends ConsumerWidget {
   const ExamPapersScreen({super.key});
