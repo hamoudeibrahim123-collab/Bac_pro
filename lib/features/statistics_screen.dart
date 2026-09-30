@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
-import '../core/services/branch_scoped_repositories.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import 'mistakes/mistakes_repository.dart';
 
 class StatisticsScreen extends ConsumerWidget {
