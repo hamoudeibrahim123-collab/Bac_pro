@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
-import '../core/services/branch_scoped_repositories.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import '../pomodoro/application/pomodoro_use_case.dart';
 
 class PomodoroScreen extends ConsumerStatefulWidget {
