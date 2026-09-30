@@ -3,15 +3,14 @@ import '../../database/app_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/ui/widgets/empty_state.dart';
 import '../../core/ui/widgets/error_state.dart';
 import '../../core/ui/widgets/loading_state.dart';
 import '../../database/database_provider.dart';
 import '../tasks/application/tasks_use_case.dart';
 
-final tasksProvider = StreamProvider<List<Task>>((ref) {
-  return ref.watch(tasksRepositoryProvider).watchAll();
-});
+final tasksProvider = branchTasksProvider;
 
 class TasksScreen extends ConsumerWidget {
   const TasksScreen({super.key});
