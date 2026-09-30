@@ -7,6 +7,7 @@ import '../../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
 import '../exams/exam_attempt_repository.dart';
+import '../mistakes/mistakes_repository.dart';
 import '../exams/exam_paper_repository.dart';
 
 class DashboardScreen extends ConsumerWidget {
