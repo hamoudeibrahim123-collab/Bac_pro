@@ -10,6 +10,7 @@ import '../questions/questions_repository.dart';
 import 'exam_attempt_repository.dart';
 import '../../database/database_provider.dart';
 import 'exam_engine_service.dart';
+import '../../core/services/ai/adaptive_exam_generation_service.dart';
 import 'exam_paper_repository.dart';
 import '../mistakes/mistakes_repository.dart';
 
@@ -23,6 +24,11 @@ class SmartExamScreen extends ConsumerStatefulWidget {
 
 class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
   int count = 10;
+  ExamBlueprint get _blueprint => const AdaptiveExamGenerationService().blueprint(
+        questionCount: 10,
+        priorityQuestions: 4,
+        availableMinutes: 30,
+      );
   List<Question> selected = const [];
   List<int> examQuestionIds = const [];
   int current = 0;
@@ -409,6 +415,13 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
                       ),
                     ],
                   ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text('التوزيع التكيفي: ${_blueprint.priorityQuestions} أولوية • ${_blueprint.easyQuestions} سهل • ${_blueprint.mediumQuestions} متوسط • ${_blueprint.hardQuestions} صعب'),
                 ),
               ),
               const SizedBox(height: 12),
