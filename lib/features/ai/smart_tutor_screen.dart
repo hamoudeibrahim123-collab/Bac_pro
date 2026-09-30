@@ -8,7 +8,9 @@ import '../../database/database_provider.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
 
 class SmartTutorScreen extends ConsumerStatefulWidget {
-  const SmartTutorScreen({super.key});
+  const SmartTutorScreen({super.key, this.initialQuestion});
+
+  final String? initialQuestion;
 
   @override
   ConsumerState<SmartTutorScreen> createState() => _SmartTutorScreenState();
@@ -17,6 +19,13 @@ class SmartTutorScreen extends ConsumerStatefulWidget {
 class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
   final _q = TextEditingController();
   final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialQuestion?.trim();
+    if (initial != null && initial.isNotEmpty) _q.text = initial;
+  }
 
   String _answer = '';
   String _status = '';
