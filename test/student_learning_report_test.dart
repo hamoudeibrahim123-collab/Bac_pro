@@ -1,0 +1,41 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:bac_pro/core/services/study_intelligence/student_learning_report.dart';
+import 'package:bac_pro/database/app_database.dart';
+
+void main() {
+  test('report prioritizes unresolved mistakes', () {
+    final lessons = [
+      Lesson(id: 1, subjectId: null, title: 'ضعيف', content: '', mastery: 30, createdAt: DateTime(2026), updatedAt: DateTime(2026)),
+      Lesson(id: 2, subjectId: null, title: 'متقن', content: '', mastery: 90, createdAt: DateTime(2026), updatedAt: DateTime(2026)),
+    ];
+    final mistakes = [
+      Mistake(id: 1, questionId: null, category: 'حساب', mastery: 20, note: 'خطأ', createdAt: DateTime(2026), nextReviewAt: null, repetitions: 0),
+    ];
+    final report = const StudentLearningReportService().build(
+      lessons: lessons,
+      mistakes: mistakes,
+      attempts: const [],
+    );
+
+    expect(report.lessonCount, 2);
+    expect(report.masteredLessons, 1);
+    expect(report.weakLessons, 1);
+    expect(report.openMistakes, 1);
+    expect(report.actions.first, contains('الأخطاء المفتوحة'));
+  });
+
+  test('report uses finished attempts only for accuracy', () {
+    final attempts = [
+      ExamAttempt(id: 1, paperId: null, title: 'منتهي', totalQuestions: 10, answeredQuestions: 10, correctQuestions: 8, startedAt: DateTime(2026), finishedAt: DateTime(2026), durationSeconds: 100),
+      ExamAttempt(id: 2, paperId: null, title: 'مفتوح', totalQuestions: 10, answeredQuestions: 2, correctQuestions: 2, startedAt: DateTime(2026), finishedAt: null, durationSeconds: null),
+    ];
+    final report = const StudentLearningReportService().build(
+      lessons: const [],
+      mistakes: const [],
+      attempts: attempts,
+    );
+
+    expect(report.examAttempts, 1);
+    expect(report.examAccuracy, 80);
+  });
+}
