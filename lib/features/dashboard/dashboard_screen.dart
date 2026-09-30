@@ -24,9 +24,10 @@ class DashboardScreen extends ConsumerWidget {
     final exams = ref.watch(branchExamPapersProvider).value ?? const [];
     final reviews = ref.watch(branchReviewsProvider).value ?? const <Review>[];
     final attempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
+    final diagnosticScores = ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
 
-    final todayMinutes = ref.watch(todayStudyMinutesProvider);
-    final streak = ref.watch(studyStreakProvider);
+    final todayMinutes = ref.watch(branchTodayStudyMinutesProvider);
+    final streak = ref.watch(branchStudyStreakProvider);
     final dueCards = ref.watch(dueFlashcardsCountProvider);
     final openMistakes = ref.watch(openMistakesCountProvider);
     final pendingTasks = ref.watch(pendingTasksProvider);
@@ -40,6 +41,7 @@ class DashboardScreen extends ConsumerWidget {
       reviews: reviews,
       exams: exams,
       examAttempts: attempts,
+      diagnosticScores: diagnosticScores,
       availableMinutes: 90,
     );
 
