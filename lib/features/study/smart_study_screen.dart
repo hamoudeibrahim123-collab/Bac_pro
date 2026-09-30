@@ -7,6 +7,7 @@ import '../../database/database_repositories.dart';
 import '../../database/app_database.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../../core/services/branch_scoped_repositories.dart';
+import '../../core/services/student_branch_context.dart';
 import '../exams/exam_attempt_repository.dart';
 import '../exams/exam_paper_repository.dart';
 import '../mistakes/mistakes_repository.dart';
@@ -30,8 +31,9 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final prefs = await SharedPreferences.getInstance();
     final storedGoal = prefs.getInt('daily_study_goal');
     final dayKey = _dayKey(DateTime.now());
-    final storedDay = prefs.getString('plan_day');
-    final storedItems = prefs.getStringList('plan_completed_items') ?? <String>[];
+    final branch = prefs.getString('onboarding_branch') ?? 'unknown';
+    final storedDay = prefs.getString('plan_day_$branch');
+    final storedItems = prefs.getStringList('plan_completed_items_$branch') ?? <String>[];
     if (!mounted) return;
     setState(() {
       dailyGoal = storedGoal ?? 90;
@@ -51,8 +53,9 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
         completedPlanItems.add(key);
       }
     });
-    await prefs.setString('plan_day', _dayKey(DateTime.now()));
-    await prefs.setStringList('plan_completed_items', completedPlanItems.toList());
+    final branch = prefs.getString('onboarding_branch') ?? 'unknown';
+    await prefs.setString('plan_day_$branch', _dayKey(DateTime.now()));
+    await prefs.setStringList('plan_completed_items_$branch', completedPlanItems.toList());
     ref.invalidate(mistakesProvider);
     ref.invalidate(reviewsProvider);
     ref.invalidate(studySessionsProvider);
@@ -68,6 +71,7 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final exams = ref.watch(branchExamPapersProvider).value ?? const [];
     final reviews = ref.watch(branchReviewsProvider).value ?? const <Review>[];
     final attempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
+    final diagnosticScores = ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
     final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, reviews: reviews, exams: exams, examAttempts: attempts, availableMinutes: minutes);
     final totalLessons = lessons.length;
     final mastered = lessons.where((x) => x.mastery >= 80).length;
@@ -141,8 +145,8 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
 class _AttemptAnalysis extends ConsumerWidget {
   const _AttemptAnalysis();
   @override Widget build(BuildContext context, WidgetRef ref) {
-    return StreamBuilder(stream: ref.watch(examAttemptRepositoryProvider).watchAll(), builder: (context, snap) {
-      final items = snap.data ?? const [];
+    return StreamBuilder(stream: ref.watch(branchExamAttemptsProvider), builder: (context, snap) {
+      final items = snap.data ?? const <ExamAttempt>[];
       final finished = items.where((x) => x.finishedAt != null).toList();
       if (finished.isEmpty) return const Card(child: ListTile(title: Text('تحليل الامتحانات'), subtitle: Text('بعد إنهاء محاكاة امتحان سيظهر التحليل هنا.')));
       final correct = finished.fold<int>(0, (s, x) => s + x.correctQuestions);
