@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/router/app_router.dart';
 import '../../database/database_repositories.dart';
 import '../../database/app_database.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
@@ -51,6 +52,10 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     });
     await prefs.setString('plan_day', _dayKey(DateTime.now()));
     await prefs.setStringList('plan_completed_items', completedPlanItems.toList());
+    ref.invalidate(mistakesProvider);
+    ref.invalidate(reviewsProvider);
+    ref.invalidate(studySessionsProvider);
+    ref.invalidate(examAttemptsProvider);
   }
 
   @override Widget build(BuildContext context) {
@@ -124,10 +129,10 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
 
   void _openAction(BuildContext context, AdaptiveStudyAction action) {
     final route = switch (action) {
-      AdaptiveStudyAction.reviewMistakes => '/mistakes',
-      AdaptiveStudyAction.spacedReview => '/reviews',
-      AdaptiveStudyAction.practiceQuestions => '/questions',
-      AdaptiveStudyAction.focusLesson => '/subjects',
+      AdaptiveStudyAction.reviewMistakes => AppRoutes.mistakes,
+      AdaptiveStudyAction.spacedReview => AppRoutes.reviews,
+      AdaptiveStudyAction.practiceQuestions => AppRoutes.questions,
+      AdaptiveStudyAction.focusLesson => AppRoutes.subjects,
     };
     context.push(route);
   }
