@@ -51,7 +51,12 @@ class _DiagnosticExamScreenState extends ConsumerState<DiagnosticExamScreen> {
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => Scaffold(body: Center(child: Text('تعذر تحميل أسئلة التشخيص: $e'))),
       data: (questions) {
-        if (_questions.isEmpty && !_finished && questions.isNotEmpty) _start(questions);
+        if (_questions.isEmpty && !_finished && questions.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _questions.isEmpty) _start(questions);
+          });
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
         if (questions.isEmpty) {
           return const Scaffold(body: Center(child: Padding(
             padding: EdgeInsets.all(24),
