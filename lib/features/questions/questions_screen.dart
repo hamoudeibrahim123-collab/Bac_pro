@@ -6,6 +6,7 @@ import '../../database/app_database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../mistakes/mistakes_repository.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import 'questions_repository.dart';
 
 class QuestionsScreen extends ConsumerStatefulWidget {
@@ -58,7 +59,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final questions = ref.watch(questionsProvider);
+    final questions = ref.watch(branchQuestionsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('بنك الأسئلة')),
