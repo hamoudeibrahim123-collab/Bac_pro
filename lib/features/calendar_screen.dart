@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
-import '../core/services/branch_scoped_repositories.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
