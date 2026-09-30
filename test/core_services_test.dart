@@ -285,6 +285,7 @@ void main() {
             category: 'حساب',
             note: 'خطأ',
             mastery: 30,
+            repetitions: 0,
             createdAt: DateTime(2026, 1, 1),
             updatedAt: DateTime(2026, 1, 1),
           ),
