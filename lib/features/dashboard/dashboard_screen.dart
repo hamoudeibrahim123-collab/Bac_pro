@@ -2,31 +2,55 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../database/database_repositories.dart';
 import '../../core/router/app_router.dart';
+import '../../core/services/study_intelligence/adaptive_study_engine.dart';
+import '../../database/app_database.dart';
+import '../../database/database_repositories.dart';
+import '../exams/exam_attempt_repository.dart';
+import '../exams/exam_paper_repository.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final subjects = ref.watch(subjectsCountProvider);
-    final lessons = ref.watch(lessonsCountProvider);
-    final tasks = ref.watch(tasksCountProvider);
-    final completed = ref.watch(completedTasksCountProvider);
-    final minutes = ref.watch(totalStudyMinutesProvider);
-    final streak = ref.watch(studyStreakProvider);
+    final subjects = ref.watch(subjectsProvider).value ?? const [];
+    final lessons = ref.watch(lessonsProvider).value ?? const [];
+    final mistakes = ref.watch(mistakesProvider).value ?? const [];
+    final sessions = ref.watch(studySessionsProvider).value ?? const [];
+    final tasks = ref.watch(tasksProvider).value ?? const [];
+    final exams = ref.watch(examPapersProvider).value ?? const [];
+    final reviews = ref.watch(reviewsProvider).value ?? const <Review>[];
+    final attempts = ref.watch(examAttemptsProvider).value ?? const <ExamAttempt>[];
+
     final todayMinutes = ref.watch(todayStudyMinutesProvider);
-    final pending = ref.watch(pendingTasksProvider);
-    final overdue = ref.watch(overdueTasksProvider);
-    final recommendations = ref.watch(smartRecommendationsProvider);
+    final streak = ref.watch(studyStreakProvider);
     final dueCards = ref.watch(dueFlashcardsCountProvider);
     final openMistakes = ref.watch(openMistakesCountProvider);
-    final examAccuracy = ref.watch(completedExamAccuracyProvider);
+    final pendingTasks = ref.watch(pendingTasksProvider);
+
+    final plan = AdaptiveStudyEngine.build(
+      subjects: subjects,
+      lessons: lessons,
+      mistakes: mistakes,
+      sessions: sessions,
+      tasks: tasks,
+      reviews: reviews,
+      exams: exams,
+      examAttempts: attempts,
+      availableMinutes: 90,
+    );
+
+    final readiness = _readiness(
+      lessons: lessons,
+      mistakes: mistakes,
+      reviews: reviews,
+      attempts: attempts,
+    );
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('باك — نظام الدراسة الذكي'),
+        title: const Text('باك'),
         actions: [
           IconButton(
             onPressed: () => context.push(AppRoutes.ai),
@@ -42,258 +66,167 @@ class DashboardScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(subjectsCountProvider);
-          ref.invalidate(lessonsCountProvider);
-          ref.invalidate(tasksCountProvider);
-          ref.invalidate(completedTasksCountProvider);
-          ref.invalidate(totalStudyMinutesProvider);
+          ref.invalidate(subjectsProvider);
+          ref.invalidate(lessonsProvider);
+          ref.invalidate(mistakesProvider);
+          ref.invalidate(studySessionsProvider);
+          ref.invalidate(tasksProvider);
+          ref.invalidate(examPapersProvider);
+          ref.invalidate(reviewsProvider);
+          ref.invalidate(examAttemptsProvider);
+          ref.invalidate(todayStudyMinutesProvider);
+          ref.invalidate(dueFlashcardsCountProvider);
+          ref.invalidate(openMistakesCountProvider);
+          ref.invalidate(pendingTasksProvider);
         },
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            _WelcomeCard(streak: streak),
+            _HeaderCard(streak: streak, todayMinutes: todayMinutes),
             const SizedBox(height: 14),
-            _QuickPulse(
-              todayMinutes: todayMinutes,
+            _TodayPlanCard(
+              plan: plan,
+              onStart: () => context.push(AppRoutes.smartStudy),
+            ),
+            const SizedBox(height: 14),
+            _ReadinessCard(readiness: readiness),
+            const SizedBox(height: 14),
+            _AttentionCard(
               dueCards: dueCards,
               openMistakes: openMistakes,
-              onStudy: () => context.push(AppRoutes.smartStudy),
+              pendingTasks: pendingTasks,
               onReview: () => context.push(AppRoutes.reviews),
-              onTutor: () => context.push(AppRoutes.smartTutor),
+              onMistakes: () => context.push('/mistakes'),
+              onTasks: () => context.push(AppRoutes.tasks),
+            ),
+            const SizedBox(height: 14),
+            _ProgressSummary(
+              subjects: subjects.length,
+              lessons: lessons.length,
+              todayMinutes: todayMinutes,
+              streak: streak,
+            ),
+            const SizedBox(height: 14),
+            Card(
+              child: Column(
+                children: [
+                  _ActionTile(
+                    icon: Icons.auto_awesome,
+                    title: 'المعلّم الذكي',
+                    subtitle: 'اسأل عن درس، اطلب شرحاً، أو افهم خطأً سابقاً.',
+                    onTap: () => context.push(AppRoutes.smartTutor),
+                  ),
+                  const Divider(height: 1),
+                  _ActionTile(
+                    icon: Icons.assignment_outlined,
+                    title: 'محاكاة امتحان',
+                    subtitle: 'اختبر نفسك وسجّل نتائجك لتصبح الخطة أذكى.',
+                    onTap: () => context.push(AppRoutes.exams),
+                  ),
+                  const Divider(height: 1),
+                  _ActionTile(
+                    icon: Icons.bar_chart_rounded,
+                    title: 'تحليل تقدّمك',
+                    subtitle: 'شاهد الإحصائيات ونقاط القوة والضعف بالتفصيل.',
+                    onTap: () => context.push(AppRoutes.statistics),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static int? _readiness({
+    required List<Lesson> lessons,
+    required List<Mistake> mistakes,
+    required List<Review> reviews,
+    required List<ExamAttempt> attempts,
+  }) {
+    if (lessons.isEmpty) return null;
+
+    final mastered = lessons.where((x) => x.mastery >= 80).length;
+    final mastery = mastered / lessons.length * 100;
+
+    final unresolved = mistakes.where((x) => x.mastery < 80).length;
+    final mistakeScore =
+        (100 - unresolved / lessons.length * 100).clamp(0, 100).toDouble();
+
+    final now = DateTime.now();
+    final due = reviews
+        .where((x) => x.completedAt == null && !x.scheduledAt.isAfter(now))
+        .length;
+    final completedDue = reviews
+        .where((x) => x.completedAt != null && !x.scheduledAt.isAfter(now))
+        .length;
+    final totalReviews = due + completedDue;
+    final reviewScore =
+        totalReviews == 0 ? null : completedDue / totalReviews * 100;
+
+    final finished =
+        attempts.where((x) => x.finishedAt != null && x.answeredQuestions > 0);
+    final answered =
+        finished.fold<int>(0, (sum, x) => sum + x.answeredQuestions);
+    final correct =
+        finished.fold<int>(0, (sum, x) => sum + x.correctQuestions);
+    final examScore = answered == 0 ? null : correct / answered * 100;
+
+    final values = <double>[mastery, mistakeScore];
+    if (reviewScore != null) values.add(reviewScore);
+    if (examScore != null) values.add(examScore);
+
+    return (values.reduce((a, b) => a + b) / values.length).round().clamp(0, 100);
+  }
+}
+
+class _HeaderCard extends StatelessWidget {
+  const _HeaderCard({required this.streak, required this.todayMinutes});
+
+  final int streak;
+  final int todayMinutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'أهلاً بك 👋',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              streak > 0
+                  ? 'مستمر منذ ' + streak.toString() + ' أيام. حافظ على تقدمك اليوم.'
+                  : 'ابدأ أول جلسة اليوم وابنِ عادتك الدراسية.',
             ),
             const SizedBox(height: 18),
-            Text(
-              'ملخصك الدراسي',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.35,
+            Row(
               children: [
-                _StatCard(
-                  icon: Icons.menu_book,
-                  title: 'المواد',
-                  value: subjects.when(
-                    data: (v) => '$v',
-                    loading: () => '…',
-                    error: (_, __) => '-',
+                Expanded(
+                  child: _MiniMetric(
+                    icon: Icons.timer_outlined,
+                    label: 'اليوم',
+                    value: todayMinutes.toString() + ' د',
                   ),
                 ),
-                _StatCard(
-                  icon: Icons.auto_stories,
-                  title: 'الدروس',
-                  value: lessons.when(
-                    data: (v) => '$v',
-                    loading: () => '…',
-                    error: (_, __) => '-',
-                  ),
-                ),
-                _StatCard(
-                  icon: Icons.task_alt,
-                  title: 'المهام المكتملة',
-                  value: completed.when(
-                    data: (v) => '$v',
-                    loading: () => '…',
-                    error: (_, __) => '-',
-                  ),
-                ),
-                _StatCard(
-                  icon: Icons.schedule,
-                  title: 'وقت الدراسة',
-                  value: minutes.when(
-                    data: (v) => '${v ~/ 60}س ${v % 60}د',
-                    loading: () => '…',
-                    error: (_, __) => '-',
-                  ),
-                ),
-                _StatCard(
-                  icon: Icons.local_fire_department_outlined,
-                  title: 'أيام متتالية',
-                  value: '$streak',
-                ),
-                _StatCard(
-                  icon: Icons.timer_outlined,
-                  title: 'دراسة اليوم',
-                  value: '${todayMinutes}د',
-                ),
-                _StatCard(
-                  icon: Icons.style_outlined,
-                  title: 'بطاقات مستحقة',
-                  value: dueCards.when(
-                    data: (v) => v.toString(),
-                    loading: () => '…',
-                    error: (_, __) => '-',
-                  ),
-                ),
-                _StatCard(
-                  icon: Icons.error_outline,
-                  title: 'أخطاء مفتوحة',
-                  value: openMistakes.when(
-                    data: (v) => v.toString(),
-                    loading: () => '…',
-                    error: (_, __) => '-',
-                  ),
-                ),
-                _StatCard(
-                  icon: Icons.fact_check_outlined,
-                  title: 'دقة الامتحانات',
-                  value: examAccuracy == null
-                      ? '—'
-                      : (examAccuracy * 100).round().toString() + '%',
-                ),
-                _StatCard(
-                  icon: Icons.pending_actions,
-                  title: 'مهام غير مكتملة',
-                  value: pending.when(
-                    data: (v) => '$v',
-                    loading: () => '…',
-                    error: (_, __) => '-',
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MiniMetric(
+                    icon: Icons.local_fire_department_outlined,
+                    label: 'السلسلة',
+                    value: streak.toString(),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const CircleAvatar(
-                          child: Icon(Icons.psychology_outlined),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'اقتراحك الدراسي الآن',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    if (recommendations.isEmpty)
-                      const Text(
-                        'لا توجد توصية جديدة الآن. أكمل الدراسة وسجّل نتائجك لتصبح الخطة أدق.',
-                      )
-                    else
-                      ...recommendations
-                          .take(3)
-                          .map(
-                            (item) => ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: CircleAvatar(
-                                radius: 16,
-                                child: Text('${item.priority}'),
-                              ),
-                              title: Text(item.title),
-                              subtitle: Text(item.reason),
-                            ),
-                          ),
-                    const SizedBox(height: 4),
-                    overdue.when(
-                      data: (value) => value > 0
-                          ? Text(
-                              'تنبيه: لديك $value مهمة متأخرة.',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            )
-                          : const Text('لا توجد مهام متأخرة.'),
-                      loading: () => const LinearProgressIndicator(),
-                      error: (_, __) => const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _SectionCard(
-              icon: Icons.auto_awesome,
-              title: 'الذكاء الاصطناعي المحلي',
-              text: 'النموذج المحلي يدعم التلخيص وتوليد الأسئلة والبطاقات وشرح الأخطاء بدون الاعتماد على الإنترنت بعد تحميل ملف GGUF.',
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => context.push(AppRoutes.smartStudy),
-                      icon: const Icon(Icons.auto_awesome),
-                      label: const Text('خطة ذكية'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.smartExam),
-                      icon: const Icon(Icons.auto_awesome_motion),
-                      label: const Text('امتحان ذكي'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.smartTutor),
-                      icon: const Icon(Icons.school_outlined),
-                      label: const Text('المعلّم الذكي'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.reviews),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('المراجعة'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.exams),
-                      icon: const Icon(Icons.assignment_outlined),
-                      label: const Text('محاكاة امتحان'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.statistics),
-                      icon: const Icon(Icons.bar_chart),
-                      label: const Text('الإحصائيات'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.gpa),
-                      icon: const Icon(Icons.calculate_outlined),
-                      label: const Text('حاسبة المعدل'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.goals),
-                      icon: const Icon(Icons.flag_outlined),
-                      label: const Text('الأهداف'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.gamification),
-                      icon: const Icon(Icons.workspace_premium_outlined),
-                      label: const Text('الإنجازات'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push(AppRoutes.calendar),
-                      icon: const Icon(Icons.calendar_month_outlined),
-                      label: const Text('التقويم'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            tasks.when(
-              data: (value) => _SectionCard(
-                icon: Icons.pending_actions,
-                title: 'المهام الحالية',
-                text: 'لديك حاليًا $value مهمة في قاعدة البيانات.',
-              ),
-              loading: () => const LinearProgressIndicator(),
-              error: (_, __) => const Text('تعذر تحميل المهام'),
             ),
           ],
         ),
@@ -302,46 +235,152 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _WelcomeCard extends StatelessWidget {
-  const _WelcomeCard({required this.streak});
-  final int streak;
+class _TodayPlanCard extends StatelessWidget {
+  const _TodayPlanCard({required this.plan, required this.onStart});
+
+  final List<AdaptiveStudyItem> plan;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.today_rounded, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'ماذا تدرس اليوم؟',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              plan.isEmpty
+                  ? 'سجّل بعض الدروس أو النتائج لنبدأ ببناء خطة مناسبة لك.'
+                  : 'هذه أولوياتك الحالية بناءً على مستواك وأخطائك ووقت الدراسة.',
+            ),
+            const SizedBox(height: 14),
+            if (plan.isEmpty)
+              OutlinedButton.icon(
+                onPressed: onStart,
+                icon: const Icon(Icons.auto_awesome),
+                label: const Text('افتح الخطة الذكية'),
+              )
+            else ...[
+              ...plan.take(3).map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _PlanItem(item: item),
+                    ),
+                  ),
+              const SizedBox(height: 4),
+              FilledButton.icon(
+                onPressed: onStart,
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('ابدأ خطة اليوم'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlanItem extends StatelessWidget {
+  const _PlanItem({required this.item});
+
+  final AdaptiveStudyItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(radius: 15, child: Text(item.priority.toString())),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.reason,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            item.minutes.toString() + ' د',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReadinessCard extends StatelessWidget {
+  const _ReadinessCard({required this.readiness});
+
+  final int? readiness;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = readiness?.clamp(0, 100);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
         child: Row(
           children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Icon(
-                Icons.school,
-                size: 30,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+            SizedBox(
+              width: 62,
+              height: 62,
+              child: value == null
+                  ? const Icon(Icons.insights_rounded, size: 34)
+                  : CircularProgressIndicator(
+                      value: value / 100,
+                      strokeWidth: 7,
+                    ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'أهلًا بك 👋',
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                  const Text(
+                    'جاهزيتك الحالية',
+                    style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    streak > 0
-                        ? '🔥 مستمر منذ $streak أيام — لا تكسر السلسلة اليوم.'
-                        : 'ابدأ أول جلسة اليوم وابنِ سلسلة دراسية جديدة.',
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    value == null
+                        ? 'نحتاج مزيداً من النتائج حتى يكون المؤشر مفيداً.'
+                        : value.toString() +
+                            '% — يتغير المؤشر مع دراستك ونتائجك.',
                   ),
                 ],
               ),
@@ -353,149 +392,201 @@ class _WelcomeCard extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String value;
-
-  const _StatCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            Text(title),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String text;
-
-  const _SectionCard({
-    required this.icon,
-    required this.title,
-    required this.text,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(12),
-        leading: CircleAvatar(child: Icon(icon)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(text),
-        ),
-      ),
-    );
-  }
-}
-
-
-class _QuickPulse extends StatelessWidget {
-  const _QuickPulse({
-    required this.todayMinutes,
+class _AttentionCard extends StatelessWidget {
+  const _AttentionCard({
     required this.dueCards,
     required this.openMistakes,
-    required this.onStudy,
+    required this.pendingTasks,
     required this.onReview,
-    required this.onTutor,
+    required this.onMistakes,
+    required this.onTasks,
   });
 
-  final int todayMinutes;
   final AsyncValue<int> dueCards;
   final AsyncValue<int> openMistakes;
-  final VoidCallback onStudy;
+  final AsyncValue<int> pendingTasks;
   final VoidCallback onReview;
-  final VoidCallback onTutor;
+  final VoidCallback onMistakes;
+  final VoidCallback onTasks;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final cards = dueCards.value ?? 0;
-    final mistakes = openMistakes.value ?? 0;
-
     return Card(
-      color: scheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.bolt_rounded, color: scheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'نبض يومك الدراسي',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Text(
-                  '$todayMinutes د',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
+            const Text(
+              'أشياء تحتاج انتباهك',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 10),
-            Text(
-              cards == 0 && mistakes == 0
-                  ? 'ممتاز. لا توجد مراجعات متراكمة.'
-                  : 'لديك $cards بطاقات و$mistakes أخطاء تحتاج انتباهك.',
+            const SizedBox(height: 12),
+            _AttentionRow(
+              icon: Icons.style_outlined,
+              title: 'مراجعات مستحقة',
+              value: dueCards.value ?? 0,
+              onTap: onReview,
             ),
-            const SizedBox(height: 14),
+            _AttentionRow(
+              icon: Icons.error_outline_rounded,
+              title: 'أخطاء مفتوحة',
+              value: openMistakes.value ?? 0,
+              onTap: onMistakes,
+            ),
+            _AttentionRow(
+              icon: Icons.pending_actions_rounded,
+              title: 'مهام غير مكتملة',
+              value: pendingTasks.value ?? 0,
+              onTap: onTasks,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AttentionRow extends StatelessWidget {
+  const _AttentionRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final int value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon),
+      title: Text(title),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(value.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_left_rounded),
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+class _ProgressSummary extends StatelessWidget {
+  const _ProgressSummary({
+    required this.subjects,
+    required this.lessons,
+    required this.todayMinutes,
+    required this.streak,
+  });
+
+  final int subjects;
+  final int lessons;
+  final int todayMinutes;
+  final int streak;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'ملخص سريع',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
-                  onPressed: onStudy,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('ابدأ جلسة'),
-                ),
-                FilledButton.tonalIcon(
-                  onPressed: onReview,
-                  icon: const Icon(Icons.replay_rounded),
-                  label: const Text('راجع الآن'),
-                ),
-                FilledButton.tonalIcon(
-                  onPressed: onTutor,
-                  icon: const Icon(Icons.psychology_rounded),
-                  label: const Text('اسأل المعلّم'),
-                ),
+                _SummaryChip(icon: Icons.menu_book, text: subjects.toString() + ' مواد'),
+                _SummaryChip(icon: Icons.auto_stories, text: lessons.toString() + ' دروس'),
+                _SummaryChip(icon: Icons.timer_outlined, text: todayMinutes.toString() + ' د اليوم'),
+                _SummaryChip(icon: Icons.local_fire_department, text: streak.toString() + ' أيام متتالية'),
               ],
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+      leading: const CircleAvatar(child: Icon(Icons.auto_awesome)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_left_rounded),
+      onTap: onTap,
+    );
+  }
+}
+
+class _MiniMetric extends StatelessWidget {
+  const _MiniMetric({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Chip(avatar: Icon(icon, size: 18), label: Text(text));
   }
 }
