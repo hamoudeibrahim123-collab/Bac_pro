@@ -1,3 +1,4 @@
+import '../../core/services/branch_scoped_repositories.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -126,9 +127,9 @@ class CurriculumScreen extends ConsumerWidget {
     if (sourceType == null || !context.mounted) return;
 
     final subjects =
-        ref.read(db_repos.subjectsProvider).value ?? const <Subject>[];
+        ref.watch(branchSubjectsProvider).value ?? const <Subject>[];
     final lessons =
-        ref.read(db_repos.lessonsProvider).value ?? const <Lesson>[];
+        ref.watch(branchLessonsProvider).value ?? const <Lesson>[];
 
     final selection = await showDialog<_CurriculumLinkSelection>(
       context: context,
