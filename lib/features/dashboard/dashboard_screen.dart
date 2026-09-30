@@ -28,9 +28,9 @@ class DashboardScreen extends ConsumerWidget {
 
     final todayMinutes = ref.watch(branchTodayStudyMinutesProvider);
     final streak = ref.watch(branchStudyStreakProvider);
-    final dueCards = ref.watch(dueFlashcardsCountProvider);
+    final dueCards = ref.watch(branchDueFlashcardsCountProvider);
     final openMistakes = ref.watch(openMistakesCountProvider);
-    final pendingTasks = ref.watch(pendingTasksProvider);
+    final pendingTasks = ref.watch(branchPendingTasksProvider);
 
     final plan = AdaptiveStudyEngine.build(
       subjects: subjects,
