@@ -158,12 +158,12 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
           .whereType<int>()
           .toSet();
 
-      final chosen = ExamEngineService.selectAdaptive(
+      final chosen = ExamEngineService.selectAdaptiveWithBlueprint(
         all,
-        count: target,
+        blueprint: _blueprint,
         seed: DateTime.now().millisecondsSinceEpoch,
         priorityQuestionIds: priorityQuestionIds,
-      );
+      ).take(target).toList(growable: false);
       if (chosen.isEmpty) return;
 
       final repo = ref.read(examPaperRepositoryProvider);
