@@ -82,19 +82,26 @@ jobs:
           flutter build apk --release \
             --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" \
             --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          flutter build appbundle --release \
+            --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" \
+            --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
           "$APKSIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk
           if "$APKSIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk | grep -q "CN=Android Debug"; then
             echo "Debug signing detected; release artifact rejected." >&2
             exit 1
           fi
-          sha256sum build/app/outputs/flutter-apk/app-release.apk
+          JARSIGNER="$JAVA_HOME/bin/jarsigner"
+          "$JARSIGNER" -verify -verbose -certs build/app/outputs/bundle/release/app-release.aab
+          sha256sum build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
 
-      - name: Upload APK
+      - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: bac-pro-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: bac-pro-release-artifacts
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
 
   server_tests:
     runs-on: ubuntu-latest
