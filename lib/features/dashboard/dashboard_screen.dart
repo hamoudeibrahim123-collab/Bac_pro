@@ -90,6 +90,8 @@ class DashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             _ReadinessCard(readiness: readiness),
+            if (exams.any((e) => e.examDate != null && e.examDate!.isAfter(DateTime.now())))
+              _ExamCountdownCard(exams: exams),
             const SizedBox(height: 14),
             _AttentionCard(
               dueCards: dueCards,
@@ -347,6 +349,27 @@ class _PlanItem extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _ExamCountdownCard extends StatelessWidget {
+  const _ExamCountdownCard({required this.exams});
+  final List<ExamPaper> exams;
+  @override
+  Widget build(BuildContext context) {
+    final upcoming = exams.where((e) => e.examDate != null && e.examDate!.isAfter(DateTime.now())).toList()
+      ..sort((a,b) => a.examDate!.compareTo(b.examDate!));
+    if (upcoming.isEmpty) return const SizedBox.shrink();
+    final exam = upcoming.first;
+    final days = exam.examDate!.difference(DateTime.now()).inDays;
+    return Card(child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
+      const Icon(Icons.event_available_rounded, size: 32), const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('الامتحان القادم', style: TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4), Text(exam.title),
+      ])),
+      Column(children: [Text('$days', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)), const Text('يوم')]),
+    ])));
   }
 }
 
