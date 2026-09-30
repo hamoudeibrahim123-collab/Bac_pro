@@ -356,6 +356,8 @@ class _SubjectLevelAssessmentScreenState
 
   Widget _result() {
     final score = ((_correct / _questions.length) * 100).round();
+    final subjects = ref.read(branchSubjectsProvider).value ?? const <Subject>[];
+    final names = {for (final subject in subjects) subject.id: subject.name};
     final label = score >= 80
         ? 'مستوى قوي'
         : score >= 60
@@ -373,7 +375,9 @@ class _SubjectLevelAssessmentScreenState
             const Icon(Icons.insights_rounded, size: 70),
             const SizedBox(height: 14),
             Text(
-              '${_subject!.name}: $score/100',
+              _comprehensive
+                  ? 'مستواك العام في فرع $_branch: $score/100'
+                  : '${_subject!.name}: $score/100',
               style: const TextStyle(
                 fontSize: 34,
                 fontWeight: FontWeight.w900,
@@ -384,9 +388,25 @@ class _SubjectLevelAssessmentScreenState
             Text(label, style: const TextStyle(fontSize: 18)),
             const SizedBox(height: 8),
             Text('$_correct من ${_questions.length} إجابات صحيحة'),
+            if (_comprehensive) ...[
+              const SizedBox(height: 18),
+              const Text('نتائج المواد', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800), textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              ..._subjectTotal.entries.map((entry) {
+                final total = entry.value;
+                final correct = _subjectCorrect[entry.key] ?? 0;
+                final value = ((correct / total) * 100).round();
+                return Card(
+                  child: ListTile(
+                    title: Text(names[entry.key] ?? 'المادة'),
+                    trailing: Text('$value/100', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                );
+              }),
+            ],
             const SizedBox(height: 18),
             const Text(
-              'هذه النتيجة تقديرية لتحديد نقطة البداية، وليست حكماً نهائياً على مستواك.',
+              'هذه النتيجة تقديرية لتحديد نقطة البداية وليست حكماً نهائياً على مستواك. إجابات هذا الاختبار لا تُضاف إلى سجل الأخطاء.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
