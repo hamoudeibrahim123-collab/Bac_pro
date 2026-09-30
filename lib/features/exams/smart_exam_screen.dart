@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import '../questions/questions_repository.dart';
 import 'exam_attempt_repository.dart';
 import '../../database/database_provider.dart';
@@ -388,7 +389,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(questionsProvider).value ?? const <Question>[];
+    final all = ref.watch(branchQuestionsProvider).value ?? const <Question>[];
 
     return Scaffold(
       appBar: AppBar(title: const Text('الامتحان الذكي')),
