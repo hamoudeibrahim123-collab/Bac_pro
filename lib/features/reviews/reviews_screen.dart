@@ -100,6 +100,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
             ],
           ),
           const SizedBox(height: 14),
+          _ReviewStrategyCard(cards: cards, mistakes: mistakes),
           if (_tab == 0)
             cards.when(
               loading: () => const Center(
@@ -279,6 +280,25 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
         ],
       ),
     );
+  }
+}
+
+class _ReviewStrategyCard extends StatelessWidget {
+  const _ReviewStrategyCard({required this.cards, required this.mistakes});
+  final AsyncValue<List<Flashcard>> cards;
+  final AsyncValue<List<Mistake>> mistakes;
+  @override
+  Widget build(BuildContext context) {
+    final cardCount = cards.value?.length ?? 0;
+    final mistakeCount = mistakes.value?.length ?? 0;
+    final total = cardCount + mistakeCount;
+    return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('خطة المراجعة', style: TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      Text(total == 0 ? 'لا يوجد شيء مستحق الآن.' : 'ابدأ بالأخطاء المفتوحة ثم ثبّت المعلومات بالبطاقات.'),
+      const SizedBox(height: 8),
+      LinearProgressIndicator(value: total == 0 ? 1 : 0),
+    ])));
   }
 }
 
