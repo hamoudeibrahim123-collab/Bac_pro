@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/services/branch_subject_filter.dart';
+import '../../core/services/student_branch_context.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/foundation_question_bank_service.dart';
 import '../../database/database_provider.dart';
@@ -120,12 +121,12 @@ class _SubjectLevelAssessmentScreenState
       for (final entry in _subjectTotal.entries) {
         final total = entry.value;
         final correct = _subjectCorrect[entry.key] ?? 0;
-        await prefs.setInt('subject_level_score_${entry.key}', ((correct / total) * 100).round());
+        await prefs.setInt(branchScopedSubjectScoreKey(_branch!, entry.key), ((correct / total) * 100).round());
       }
-      await prefs.setInt('branch_level_score', score);
+      await prefs.setInt(branchScopedLevelScoreKey(_branch!), score);
       await prefs.setString('branch_level_score_branch', _branch!);
     } else {
-      await prefs.setInt('subject_level_score_${_subject!.id}', score);
+      await prefs.setInt(branchScopedSubjectScoreKey(_branch!, _subject!.id), score);
     }
     if (!mounted) return;
     setState(() => _finished = true);
