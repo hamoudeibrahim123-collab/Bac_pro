@@ -143,4 +143,4 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Run student flow E2E
-        run: flutter test integration_test/student_branch_flow_test.dart
+        run: flutter test test/student_branch_flow_test.dart
