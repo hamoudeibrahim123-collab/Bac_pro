@@ -25,6 +25,7 @@ import '../../features/tasks/tasks_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/exams/diagnostic_exam_screen.dart';
+import '../../features/exams/subject_level_assessment_screen.dart';
 import '../../features/settings/security_screen.dart';
 import '../../features/gamification/gamification_screen.dart';
 import '../../features/learning_report/learning_report_screen.dart';
@@ -33,6 +34,7 @@ import '../widgets/app_shell.dart';
 class AppRoutes {
   static const onboarding = '/onboarding';
   static const diagnostic = '/diagnostic';
+  static const subjectAssessment = '/subject-assessment';
   static const dashboard = '/dashboard';
   static const subjects = '/subjects';
   static const tasks = '/tasks';
@@ -66,6 +68,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: AppRoutes.onboarding, builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: AppRoutes.diagnostic, builder: (context, state) => const DiagnosticExamScreen()),
+      GoRoute(path: AppRoutes.subjectAssessment, builder: (context, state) => const SubjectLevelAssessmentScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
