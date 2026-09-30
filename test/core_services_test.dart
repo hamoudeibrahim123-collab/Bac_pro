@@ -4,6 +4,8 @@ import 'package:bac_pro/features/exams/exam_engine_service.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
 import 'package:bac_pro/core/services/study_intelligence/student_learning_report.dart';
+import 'package:bac_pro/core/services/ai/adaptive_exam_generation_service.dart';
+import 'package:bac_pro/core/services/ai/image_solution_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -223,6 +225,29 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('advanced AI boundaries', () {
+    test('adaptive generation follows exam blueprint', () {
+      final service = const AdaptiveExamGenerationService();
+      final plan = service.blueprint(
+        questionCount: 20,
+        priorityQuestions: 8,
+        availableMinutes: 40,
+      );
+      final prompt = service.generationPrompt(
+        curriculumContext: 'قانون السرعة = المسافة / الزمن',
+        plan: plan,
+      );
+      expect(prompt, contains('عدد الأسئلة: 20'));
+      expect(prompt, contains('أسئلة أولوية مرتبطة بنقاط الضعف: 8'));
+    });
+
+    test('image service recognizes supported formats', () {
+      final service = const ImageSolutionService();
+      expect(service.supportsPath('solution.png'), isTrue);
+      expect(service.supportsPath('solution.txt'), isFalse);
     });
   });
 
