@@ -143,6 +143,10 @@ class StatisticsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Text('ما الذي يجب أن تفعله الآن؟', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  ..._actions(subjects, lessons, mistakes, attempts),
+                  const SizedBox(height: 16),
                   const Text(
                     'آخر 7 أيام',
                     style: TextStyle(fontWeight: FontWeight.bold),
@@ -189,6 +193,19 @@ class StatisticsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  List<Widget> _actions(List<Subject> subjects, List<Lesson> lessons, List<Mistake> mistakes, List<ExamAttempt> attempts) {
+    final weak = lessons.where((l) => l.mastery < 60).length;
+    final open = mistakes.where((m) => m.mastery < 80).length;
+    final finished = attempts.where((a) => a.finishedAt != null && a.answeredQuestions > 0).toList();
+    final accuracy = finished.isEmpty ? 0 : (finished.fold<int>(0, (s,a)=>s+a.correctQuestions) / finished.fold<int>(0,(s,a)=>s+a.answeredQuestions) * 100).round();
+    final items = <String>[];
+    if (open > 0) items.add('راجع $open أخطاء مفتوحة');
+    if (weak > 0) items.add('ثبّت $weak دروس منخفضة الإتقان');
+    if (accuracy < 70 && finished.isNotEmpty) items.add('حل أسئلة تدريبية إضافية');
+    if (items.isEmpty) items.add('حافظ على المراجعة والدراسة اليومية');
+    return items.take(3).map((x) => ListTile(leading: const Icon(Icons.arrow_back_rounded), title: Text(x), contentPadding: EdgeInsets.zero)).toList();
   }
 }
 
