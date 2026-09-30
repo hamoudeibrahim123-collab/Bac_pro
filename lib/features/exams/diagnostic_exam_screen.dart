@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
 import '../../database/app_database.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import '../mistakes/mistakes_repository.dart';
 import '../questions/questions_repository.dart';
 
@@ -47,7 +48,7 @@ class _DiagnosticExamScreenState extends ConsumerState<DiagnosticExamScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(questionsProvider);
+    final async = ref.watch(branchQuestionsProvider);
     return async.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => Scaffold(body: Center(child: Text('تعذر تحميل أسئلة التشخيص: $e'))),
