@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
-import '../../database/database_repositories.dart';
-import '../services/branch_subject_filter.dart';
-import '../services/student_branch_context.dart';
+import 'branch_subject_filter.dart';
+import 'student_branch_context.dart';
 
 final branchSubjectsProvider = StreamProvider<List<Subject>>((ref) async* {
   final db = ref.watch(databaseProvider);
