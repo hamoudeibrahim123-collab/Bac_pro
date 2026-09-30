@@ -108,6 +108,57 @@ class ExamEngineService {
     return ordered.take(target).toList(growable: false);
   }
 
+  static List<Question> selectAdaptiveWithBlueprint(
+    List<Question> source, {
+    required ExamBlueprint blueprint,
+    required int seed,
+    Set<int> priorityQuestionIds = const <int>{},
+  }) {
+    if (source.isEmpty || blueprint.totalQuestions <= 0) return const [];
+
+    final unique = <int, Question>{
+      for (final question in source) question.id: question,
+    }.values.toList();
+    final target = clampQuestionCount(blueprint.totalQuestions, unique.length);
+    final offset = seed.abs() % math.max(1, unique.length);
+    final used = <int>{};
+    final result = <Question>[];
+
+    List<Question> poolFor(int Function(Question) predicate) =>
+        unique.where((q) => !used.contains(q.id) && predicate(q)).toList();
+
+    void takeFrom(List<Question> pool, int amount) {
+      final limit = math.min(amount, pool.length);
+      for (var i = 0; i < limit && result.length < target; i++) {
+        final item = pool[(i + offset) % pool.length];
+        if (used.add(item.id)) result.add(item);
+      }
+    }
+
+    takeFrom(
+      unique.where((q) => priorityQuestionIds.contains(q.id)).toList(),
+      blueprint.priorityQuestions,
+    );
+    takeFrom(
+      poolFor((q) => q.difficulty >= 3),
+      blueprint.hardQuestions,
+    );
+    takeFrom(
+      poolFor((q) => q.difficulty == 2),
+      blueprint.mediumQuestions,
+    );
+    takeFrom(
+      poolFor((q) => q.difficulty < 2),
+      blueprint.easyQuestions,
+    );
+    takeFrom(
+      poolFor((_) => true),
+      target - result.length,
+    );
+
+    return result.take(target).toList(growable: false);
+  }
+
   static int scorePercent({
     required int correct,
     required int answered,
