@@ -34,6 +34,7 @@ class AdaptiveStudyEngine {
     List<Review> reviews = const [],
     List<ExamPaper> exams = const [],
     List<ExamAttempt> examAttempts = const [],
+    Map<int, int> diagnosticScores = const {},
     required int availableMinutes,
     DateTime? now,
   }) {
@@ -120,6 +121,10 @@ class AdaptiveStudyEngine {
             ),
       ).fold<int>(0, (sum, s) => sum + s.durationMinutes);
 
+      final diagnosticScore = diagnosticScores[subject.id];
+      final diagnosticGap = diagnosticScore == null
+          ? 0
+          : (subject.targetMastery - diagnosticScore).clamp(0, 100);
       final gap = (subject.targetMastery - mastery).clamp(0, 100);
       final score = gap * 2 +
           subjectMistakes.length * 8 +
@@ -129,7 +134,8 @@ class AdaptiveStudyEngine {
           examPressure +
           examAccuracyPenalty +
           (recentStudy == 0 ? 15 : 0) +
-          (studyMinutes == 0 ? 20 : 0);
+          (studyMinutes == 0 ? 20 : 0) +
+          diagnosticGap * 2;
       if (score <= 0) continue;
 
       subjectLessons.sort((a, b) => a.mastery.compareTo(b.mastery));
@@ -151,7 +157,8 @@ class AdaptiveStudyEngine {
     var left = availableMinutes.clamp(0, 600);
     for (final candidate in candidates) {
       if (left <= 0) break;
-      final minutes = (candidate.gap >= 35 ||
+      final diagnosticScore = diagnosticScores[candidate.subject.id];
+      final minutes = ((diagnosticScore != null && diagnosticScore < 50) || candidate.gap >= 35 ||
               candidate.mistakeCount >= 3 ||
               candidate.examAccuracyPenalty >= 15)
           ? 30
@@ -161,12 +168,18 @@ class AdaptiveStudyEngine {
       final allocated = minutes.clamp(10, left);
       final action = candidate.examAccuracyPenalty >= 15
           ? AdaptiveStudyAction.practiceQuestions
+          : (diagnosticScore != null && diagnosticScore < 50)
+              ? AdaptiveStudyAction.focusLesson
+              : candidate.examAccuracyPenalty >= 15
+          ? AdaptiveStudyAction.practiceQuestions
           : candidate.dueReviews > 0
               ? AdaptiveStudyAction.spacedReview
               : candidate.mistakeCount > 0
                   ? AdaptiveStudyAction.reviewMistakes
                   : AdaptiveStudyAction.focusLesson;
-      final reason = candidate.examAccuracyPenalty >= 15
+      final reason = diagnosticScore != null && diagnosticScore < 50
+          ? 'اختبار المستوى: $diagnosticScore/100 — نبدأ من الأساسيات قبل التدريب المتقدم'
+          : candidate.examAccuracyPenalty >= 15
           ? 'دقة الاختبارات الأخيرة منخفضة وتحتاج تدريباً إضافياً'
           : candidate.dueReviews > 0
               ? 'لديك ${candidate.dueReviews} مراجعة مستحقة'
