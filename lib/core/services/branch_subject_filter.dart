@@ -67,7 +67,9 @@ class BranchSubjectFilter {
       );
     }
 
-    return false;
+    // Unknown names are user-created/custom subjects. Keep them visible in
+    // every branch rather than silently deleting them from the student's view.
+    return true;
   }
 
   static String _normalize(String value) {
