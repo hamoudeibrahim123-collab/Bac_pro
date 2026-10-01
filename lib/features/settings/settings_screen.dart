@@ -17,6 +17,11 @@ import '../ai/ai_screen.dart';
 import '../auth/auth_screen.dart';
 import '../curriculum/curriculum_screen.dart';
 
+final studyReminderEnabledProvider = FutureProvider<bool>((ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getBool('study_reminders_enabled') ?? false;
+});
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -346,27 +351,58 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Card(
-            child: FutureBuilder<bool>(
-              future: SharedPreferences.getInstance().then((p) => p.getBool('study_reminders_enabled') ?? false),
-              builder: (context, snapshot) {
-                final enabled = snapshot.data ?? false;
-                return SwitchListTile(
-                  secondary: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('تذكير الدراسة اليومي'),
-                  subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
-                  value: enabled,
-                  onChanged: (value) async {
+            child: ref.watch(studyReminderEnabledProvider).when(
+              loading: () => const ListTile(
+                leading: Icon(Icons.notifications_active_outlined),
+                title: Text('تذكير الدراسة اليومي'),
+                subtitle: Text('جاري تحميل إعداد التذكير…'),
+              ),
+              error: (_, __) => SwitchListTile(
+                secondary: const Icon(Icons.notifications_active_outlined),
+                title: const Text('تذكير الدراسة اليومي'),
+                subtitle: const Text('تعذر تحميل إعداد التذكير.'),
+                value: false,
+                onChanged: null,
+              ),
+              data: (enabled) => SwitchListTile(
+                secondary: const Icon(Icons.notifications_active_outlined),
+                title: const Text('تذكير الدراسة اليومي'),
+                subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
+                value: enabled,
+                onChanged: (value) async {
+                  try {
                     final prefs = await SharedPreferences.getInstance();
-                    await prefs.setBool('study_reminders_enabled', value);
                     if (value) {
-                      await LocalNotificationService.instance.scheduleDailyStudyReminder();
+                      await LocalNotificationService.instance
+                          .scheduleDailyStudyReminder();
                     } else {
-                      await LocalNotificationService.instance.cancelDailyStudyReminder();
+                      await LocalNotificationService.instance
+                          .cancelDailyStudyReminder();
                     }
-                    if (context.mounted) (context as Element).markNeedsBuild();
-                  },
-                );
-              },
+                    await prefs.setBool('study_reminders_enabled', value);
+                    ref.invalidate(studyReminderEnabledProvider);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            value
+                                ? 'تم تفعيل تذكير الدراسة.'
+                                : 'تم إيقاف تذكير الدراسة.',
+                          ),
+                        ),
+                      );
+                    }
+                  } catch (error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('تعذر تغيير التذكير: $error'),
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
             ),
           ),
           const SizedBox(height: 12),
