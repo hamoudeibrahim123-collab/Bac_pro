@@ -39,16 +39,26 @@ class MistakesActions {
     int? lessonId,
     String category = 'understanding',
     String? note,
-  }) =>
-      db.into(db.mistakes).insert(
-        MistakesCompanion.insert(
-          questionId: Value(questionId),
-          subjectId: Value(subjectId),
-          lessonId: Value(lessonId),
-          category: Value(category),
-          note: Value(note),
+  }) {
+    final normalizedCategory = category.trim();
+    final normalizedNote = note?.trim();
+    if (normalizedCategory.isEmpty) {
+      throw ArgumentError('تصنيف الخطأ مطلوب.');
+    }
+    return db.into(db.mistakes).insert(
+      MistakesCompanion.insert(
+        questionId: Value(questionId),
+        subjectId: Value(subjectId),
+        lessonId: Value(lessonId),
+        category: Value(normalizedCategory),
+        note: Value(
+          normalizedNote == null || normalizedNote.isEmpty
+              ? null
+              : normalizedNote,
         ),
-      );
+      ),
+    );
+  }
 
   Future<void> resolve(Mistake mistake, {required bool understood}) async {
     final now = DateTime.now();
