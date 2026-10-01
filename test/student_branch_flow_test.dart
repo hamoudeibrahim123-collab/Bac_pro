@@ -10,7 +10,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
 
-    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
+    await tester.pumpWidget(MaterialApp(home: OnboardingScreen(key: ValueKey(branch))));
     await tester.pumpAndSettle(const Duration(seconds: 2));
 
     expect(find.text('خلّينا نبني خطة تناسبك'), findsOneWidget);
