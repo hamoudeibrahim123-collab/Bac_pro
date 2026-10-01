@@ -59,6 +59,7 @@ class FlashcardsActions {
           difficulty: Value(safeDifficulty),
         ),
       );
+  }
 
   Future<void> review(Flashcard card, int quality) async {
     final now = DateTime.now();
