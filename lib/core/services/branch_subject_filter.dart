@@ -33,38 +33,45 @@ class BranchSubjectFilter {
       return true;
     }
 
+    const scientificOnly = [
+      'رياضيات',
+      'الرياضيات',
+      'فيزياء',
+      'الفيزياء',
+      'كيمياء',
+      'الكيمياء',
+      'علم الاحياء',
+      'علم الأحياء',
+      'احياء',
+      'أحياء',
+    ];
+    const literaryOnly = [
+      'تاريخ',
+      'التاريخ',
+      'جغرافيا',
+      'الجغرافيا',
+      'جغرافية',
+      'الجغرافية',
+      'فلسفة',
+      'الفلسفة',
+    ];
+
     if (branch == scientific) {
-      const scientificOnly = [
-        'رياضيات',
-        'الرياضيات',
-        'فيزياء',
-        'الفيزياء',
-        'كيمياء',
-        'الكيمياء',
-        'علم الاحياء',
-        'علم الأحياء',
-        'احياء',
-        'أحياء',
-      ];
-      return scientificOnly.any(
-        (value) => name.contains(_normalize(value)),
-      );
+      if (scientificOnly.any((value) => name.contains(_normalize(value)))) {
+        return true;
+      }
+      if (literaryOnly.any((value) => name.contains(_normalize(value)))) {
+        return false;
+      }
     }
 
     if (branch == literary) {
-      const literaryOnly = [
-        'تاريخ',
-        'التاريخ',
-        'جغرافيا',
-        'الجغرافيا',
-        'جغرافية',
-        'الجغرافية',
-        'فلسفة',
-        'الفلسفة',
-      ];
-      return literaryOnly.any(
-        (value) => name.contains(_normalize(value)),
-      );
+      if (literaryOnly.any((value) => name.contains(_normalize(value)))) {
+        return true;
+      }
+      if (scientificOnly.any((value) => name.contains(_normalize(value)))) {
+        return false;
+      }
     }
 
     // Unknown names are user-created/custom subjects. Keep them visible in
