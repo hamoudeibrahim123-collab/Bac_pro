@@ -101,14 +101,22 @@ class TasksScreen extends ConsumerWidget {
     titleController.dispose();
     minutesController.dispose();
     if (result != true || title.isEmpty) return;
-    await ref
-        .read(tasksUseCaseProvider)
-        .addTask(
-          title: title,
-          dueDate: dueDate,
-          priority: priority,
-          estimatedMinutes: minutes.clamp(5, 600).toInt(),
+    try {
+      await ref
+          .read(tasksUseCaseProvider)
+          .addTask(
+            title: title,
+            dueDate: dueDate,
+            priority: priority,
+            estimatedMinutes: minutes.clamp(5, 600).toInt(),
+          );
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إضافة المهمة: $error')),
         );
+      }
+    }
   }
 
   @override
