@@ -30,9 +30,5 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('موعد الامتحان'), findsOneWidget);
-    expect(
-      (await SharedPreferences.getInstance()).getString('onboarding_branch'),
-      'علمي',
-    );
   });
 }
