@@ -163,14 +163,18 @@ class DatabaseActions {
     int coefficient = 1,
     int targetMastery = 80,
   }) {
+    final normalizedName = name.trim();
+    if (normalizedName.isEmpty) {
+      throw ArgumentError('اسم المادة مطلوب.');
+    }
     final safeTargetMastery = targetMastery.clamp(0, 100);
     final safeCoefficient = coefficient.clamp(1, 100);
     return db
         .into(db.subjects)
         .insert(
           SubjectsCompanion.insert(
-            name: name,
-            colorHex: Value(colorHex),
+            name: normalizedName,
+            colorHex: Value(colorHex.trim().isEmpty ? '#3157D5' : colorHex.trim()),
             icon: Value(icon),
             coefficient: Value(safeCoefficient),
             targetMastery: Value(safeTargetMastery),
@@ -184,14 +188,18 @@ class DatabaseActions {
     String? description,
     int estimatedMinutes = 30,
   }) {
+    final normalizedTitle = title.trim();
+    if (normalizedTitle.isEmpty) {
+      throw ArgumentError('عنوان الدرس مطلوب.');
+    }
     final safeEstimatedMinutes = estimatedMinutes.clamp(1, 1440);
     return db
         .into(db.lessons)
         .insert(
           LessonsCompanion.insert(
             subjectId: subjectId,
-            title: title,
-            description: Value(description),
+            title: normalizedTitle,
+            description: Value(description?.trim()),
             estimatedMinutes: Value(safeEstimatedMinutes),
           ),
         );
@@ -206,14 +214,18 @@ class DatabaseActions {
     int priority = 2,
     int estimatedMinutes = 30,
   }) {
+    final normalizedTitle = title.trim();
+    if (normalizedTitle.isEmpty) {
+      throw ArgumentError('عنوان المهمة مطلوب.');
+    }
     final safePriority = priority.clamp(1, 5);
     final safeEstimatedMinutes = estimatedMinutes.clamp(1, 1440);
     return db
         .into(db.tasks)
         .insert(
           TasksCompanion.insert(
-            title: title,
-            description: Value(description),
+            title: normalizedTitle,
+            description: Value(description?.trim()),
             subjectId: Value(subjectId),
             lessonId: Value(lessonId),
             dueDate: Value(dueDate),
@@ -268,13 +280,18 @@ class DatabaseActions {
     String? optionsJson,
     int difficulty = 2,
   }) {
+    final normalizedQuestion = question.trim();
+    final normalizedAnswer = answer.trim();
+    if (normalizedQuestion.isEmpty || normalizedAnswer.isEmpty) {
+      throw ArgumentError('نص السؤال والإجابة مطلوبان.');
+    }
     final safeDifficulty = difficulty.clamp(1, 3);
     return db
         .into(db.questions)
         .insert(
           QuestionsCompanion.insert(
-            question: question,
-            answer: answer,
+            question: normalizedQuestion,
+            answer: normalizedAnswer,
             subjectId: Value(subjectId),
             lessonId: Value(lessonId),
             explanation: Value(explanation),
@@ -293,16 +310,22 @@ class DatabaseActions {
     String tags = '',
     int difficulty = 2,
   }) {
+    final normalizedFront = front.trim();
+    final normalizedBack = back.trim();
+    if (normalizedFront.isEmpty || normalizedBack.isEmpty) {
+      throw ArgumentError('محتوى البطاقة مطلوب.');
+    }
+    final safeDifficulty = difficulty.clamp(1, 3);
     return db
         .into(db.flashcards)
         .insert(
           FlashcardsCompanion.insert(
-            front: front,
-            back: back,
+            front: normalizedFront,
+            back: normalizedBack,
             subjectId: Value(subjectId),
             lessonId: Value(lessonId),
-            tags: Value(tags),
-            difficulty: Value(difficulty),
+            tags: Value(tags.trim()),
+            difficulty: Value(safeDifficulty),
             nextReviewAt: Value(DateTime.now()),
           ),
         );
