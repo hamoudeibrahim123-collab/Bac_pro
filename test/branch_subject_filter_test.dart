@@ -3,6 +3,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bac_pro/core/services/branch_subject_filter.dart';
 
 void main() {
+  test('keeps custom subjects visible in either branch', () {
+    expect(
+      BranchSubjectFilter.matches(
+        branch: BranchSubjectFilter.scientific,
+        subjectName: 'مادة اختيارية',
+      ),
+      isTrue,
+    );
+    expect(
+      BranchSubjectFilter.matches(
+        branch: BranchSubjectFilter.literary,
+        subjectName: 'مادة اختيارية',
+      ),
+      isTrue,
+    );
+  });
+
+
   test('scientific branch includes scientific subjects', () {
     expect(
       BranchSubjectFilter.matches(
