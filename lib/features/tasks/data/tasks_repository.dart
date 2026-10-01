@@ -35,7 +35,7 @@ class TasksRepository {
         .insert(
           TasksCompanion.insert(
             title: normalizedTitle,
-            description: Value(description),
+            description: Value(description?.trim()),
             subjectId: Value(subjectId),
             lessonId: Value(lessonId),
             dueDate: Value(dueDate),
