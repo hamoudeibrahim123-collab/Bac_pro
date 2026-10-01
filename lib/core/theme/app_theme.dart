@@ -25,7 +25,6 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor:
           brightness == Brightness.light ? backgroundLight : backgroundDark,
-      fontFamily: 'sans',
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       pageTransitionsTheme: const PageTransitionsTheme(
