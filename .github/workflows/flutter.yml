@@ -182,7 +182,7 @@ jobs:
           gcloud firebase test android run \
             --project=bac-pro-e141a \
             --type=robo \
-            --app=firebase-artifacts/build/app/outputs/flutter-apk/app-release.apk \
+            --app=firebase-artifacts/flutter-apk/app-release.apk \
             --device=model=y2q,version=33,locale=en,orientation=portrait \
             --timeout=5m \
             --record-video \
