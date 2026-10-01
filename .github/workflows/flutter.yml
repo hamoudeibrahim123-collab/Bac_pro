@@ -140,5 +140,7 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
       - name: Run student flow E2E
         run: flutter test test/student_branch_flow_test.dart
