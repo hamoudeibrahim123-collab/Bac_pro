@@ -346,55 +346,64 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-              child: Row(
-                children: [
-                  Text(
-                    'Bac Pro',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Bac Pro',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const Spacer(),
+                      Text('${_page + 1}/4'),
+                    ],
                   ),
-                  const Spacer(),
-                  Text('${_page + 1}/4'),
-                ],
-              ),
-            ),
-            LinearProgressIndicator(value: (_page + 1) / 4),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final horizontalPadding =
-                      constraints.maxWidth < 360 ? 16.0 : 20.0;
-                  final topPadding =
-                      constraints.maxHeight < 560 ? 16.0 : 28.0;
+                ),
+                LinearProgressIndicator(value: (_page + 1) / 4),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final horizontalPadding =
+                          constraints.maxWidth < 360 ? 16.0 : 20.0;
+                      final topPadding =
+                          constraints.maxHeight < 560 ? 16.0 : 28.0;
 
-                  return PageView.builder(
-                    controller: _pages,
-                    physics: const NeverScrollableScrollPhysics(),
-                    onPageChanged: (v) => setState(() => _page = v),
-                    itemCount: 4,
-                    itemBuilder: (context, index) {
                       return Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          horizontalPadding,
-                          topPadding,
-                          horizontalPadding,
-                          8,
+                        padding: const EdgeInsets.only(bottom: 84),
+                        child: PageView.builder(
+                          controller: _pages,
+                          physics: const NeverScrollableScrollPhysics(),
+                          onPageChanged: (v) => setState(() => _page = v),
+                          itemCount: 4,
+                          itemBuilder: (context, index) {
+                            return Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                horizontalPadding,
+                                topPadding,
+                                horizontalPadding,
+                                8,
+                              ),
+                              child: _content(index),
+                            );
+                          },
                         ),
-                        child: _content(index),
                       );
                     },
-                  );
-                },
-              ),
+                  ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
               child: Row(
                 children: [
                   if (_page > 0)
