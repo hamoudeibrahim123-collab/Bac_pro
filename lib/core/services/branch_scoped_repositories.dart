@@ -34,47 +34,35 @@ final branchLessonsProvider = StreamProvider<List<Lesson>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final subjects = await ref.watch(branchSubjectsProvider.future);
   final ids = subjects.map((s) => s.id).toSet();
-  final stream = (db.select(db.lessons)
-        ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
-      .watch();
-  yield* stream.map(
-    (items) => items
-        .where((lesson) => ids.contains(lesson.subjectId))
-        .toList(growable: false),
-  );
+  final query = db.select(db.lessons)
+    ..where((lesson) => lesson.subjectId.isIn(ids))
+    ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]);
+  yield* query.watch();
 });
 
 final branchTasksProvider = StreamProvider<List<Task>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final subjects = await ref.watch(branchSubjectsProvider.future);
   final ids = subjects.map((s) => s.id).toSet();
-  final stream = (db.select(db.tasks)
-        ..orderBy([
-          (t) => OrderingTerm(
-                expression: t.dueDate,
-                mode: OrderingMode.asc,
-              ),
-        ]))
-      .watch();
-  yield* stream.map(
-    (items) => items
-        .where((task) => task.subjectId == null || ids.contains(task.subjectId))
-        .toList(growable: false),
-  );
+  final query = db.select(db.tasks)
+    ..where((task) => task.subjectId.isNull() | task.subjectId.isIn(ids))
+    ..orderBy([
+      (t) => OrderingTerm(
+            expression: t.dueDate,
+            mode: OrderingMode.asc,
+          ),
+    ]);
+  yield* query.watch();
 });
 
 final branchQuestionsProvider = StreamProvider<List<Question>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final subjects = await ref.watch(branchSubjectsProvider.future);
   final ids = subjects.map((s) => s.id).toSet();
-  final stream = (db.select(db.questions)
-        ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
-      .watch();
-  yield* stream.map(
-    (items) => items
-        .where((q) => q.subjectId == null || ids.contains(q.subjectId))
-        .toList(growable: false),
-  );
+  final query = db.select(db.questions)
+    ..where((q) => q.subjectId.isNull() | q.subjectId.isIn(ids))
+    ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]);
+  yield* query.watch();
 });
 
 final branchExamPapersProvider = StreamProvider<List<ExamPaper>>((ref) async* {
@@ -109,56 +97,40 @@ final branchMistakesProvider = StreamProvider<List<Mistake>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final subjects = await ref.watch(branchSubjectsProvider.future);
   final ids = subjects.map((s) => s.id).toSet();
-  final stream = (db.select(db.mistakes)
-        ..orderBy([(t) => OrderingTerm(expression: t.nextReviewAt)]))
-      .watch();
-  yield* stream.map(
-    (items) => items
-        .where((m) => m.subjectId == null || ids.contains(m.subjectId))
-        .toList(growable: false),
-  );
+  final query = db.select(db.mistakes)
+    ..where((m) => m.subjectId.isNull() | m.subjectId.isIn(ids))
+    ..orderBy([(t) => OrderingTerm(expression: t.nextReviewAt)]);
+  yield* query.watch();
 });
 
 final branchReviewsProvider = StreamProvider<List<Review>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final mistakes = await ref.watch(branchMistakesProvider.future);
   final ids = mistakes.map((m) => m.id).toSet();
-  final stream = (db.select(db.reviews)
-        ..orderBy([(t) => OrderingTerm.desc(t.scheduledAt)]))
-      .watch();
-  yield* stream.map(
-    (items) => items
-        .where((review) => review.mistakeId == null || ids.contains(review.mistakeId))
-        .toList(growable: false),
-  );
+  final query = db.select(db.reviews)
+    ..where((review) => review.mistakeId.isNull() | review.mistakeId.isIn(ids))
+    ..orderBy([(t) => OrderingTerm.desc(t.scheduledAt)]);
+  yield* query.watch();
 });
 
 final branchStudySessionsProvider = StreamProvider<List<StudySession>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final subjects = await ref.watch(branchSubjectsProvider.future);
   final ids = subjects.map((s) => s.id).toSet();
-  final stream = (db.select(db.studySessions)
-        ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
-      .watch();
-  yield* stream.map(
-    (items) => items
-        .where((session) => session.subjectId == null || ids.contains(session.subjectId))
-        .toList(growable: false),
-  );
+  final query = db.select(db.studySessions)
+    ..where((session) => session.subjectId.isNull() | session.subjectId.isIn(ids))
+    ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]);
+  yield* query.watch();
 });
 
 final branchExamAttemptsProvider = StreamProvider<List<ExamAttempt>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final papers = await ref.watch(branchExamPapersProvider.future);
   final ids = papers.map((p) => p.id).toSet();
-  final stream = (db.select(db.examAttempts)
-        ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
-      .watch();
-  yield* stream.map(
-    (items) => items
-        .where((attempt) => attempt.paperId == null || ids.contains(attempt.paperId))
-        .toList(growable: false),
-  );
+  final query = db.select(db.examAttempts)
+    ..where((attempt) => attempt.paperId.isNull() | attempt.paperId.isIn(ids))
+    ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]);
+  yield* query.watch();
 });
 
 
@@ -174,14 +146,10 @@ final branchFlashcardsProvider = StreamProvider<List<Flashcard>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final subjects = await ref.watch(branchSubjectsProvider.future);
   final ids = subjects.map((s) => s.id).toSet();
-  final stream = (db.select(db.flashcards)
-        ..orderBy([(t) => OrderingTerm.desc(t.nextReviewAt)]))
-      .watch();
-  yield* stream.map(
-    (items) => items
-        .where((card) => card.subjectId == null || ids.contains(card.subjectId))
-        .toList(growable: false),
-  );
+  final query = db.select(db.flashcards)
+    ..where((card) => card.subjectId.isNull() | card.subjectId.isIn(ids))
+    ..orderBy([(t) => OrderingTerm.desc(t.nextReviewAt)]);
+  yield* query.watch();
 });
 
 final branchTodayStudyMinutesProvider = Provider<int>((ref) {
