@@ -57,7 +57,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('موعد الامتحان'), findsOneWidget);
 
-      await tester.binding.setSurfaceSize(const Size(320, 568));
+      await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
+      await tester.pumpAndSettle();
       await prefs.clear();
     }
   });
