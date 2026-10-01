@@ -79,6 +79,7 @@ void main() {
 
     await tester.pumpWidget(
       RepaintBoundary(
+        key: const ValueKey('onboarding-test-root'),
         child: MaterialApp(
           theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
@@ -108,7 +109,7 @@ void main() {
     expect(decoration.color, const Color(0xFFB8C1FF));
 
     final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byType(RepaintBoundary),
+      find.byKey(const ValueKey('onboarding-test-root')),
     );
     final image = await boundary.toImage(pixelRatio: 1);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
