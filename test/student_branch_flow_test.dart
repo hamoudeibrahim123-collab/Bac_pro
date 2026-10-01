@@ -44,11 +44,16 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     for (final branch in ['علمي', 'أدبي']) {
+      await prefs.clear();
       await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
       await tester.pumpAndSettle();
+
+      expect(find.text('خلّينا نبني خطة تناسبك'), findsOneWidget);
       await tester.tap(find.text('التالي'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(branch).first);
+
+      expect(find.text('ما هو فرعك الدراسي؟'), findsOneWidget);
+      await tester.tap(find.text(branch), warnIfMissed: false);
       await tester.pumpAndSettle();
 
       expect(find.text('التالي'), findsOneWidget);
@@ -56,10 +61,6 @@ void main() {
       await tester.tap(find.text('التالي'));
       await tester.pumpAndSettle();
       expect(find.text('موعد الامتحان'), findsOneWidget);
-
-      await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
-      await tester.pumpAndSettle();
-      await prefs.clear();
     }
   });
 
