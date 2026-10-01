@@ -111,6 +111,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
       final lessons = await ref.read(branchLessonsProvider.future);
       final mistakes = await ref.read(branchMistakesProvider.future);
       final attempts = await ref.read(branchExamAttemptsProvider.future);
+      final db = ref.read(databaseProvider);
       await StudentLearningMemory.save(
         lessons: lessons,
         mistakes: mistakes,
