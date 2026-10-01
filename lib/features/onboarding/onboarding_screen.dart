@@ -110,7 +110,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
       // Mark completion last so a partial save never looks like a completed profile.
       await p.setBool(_done, true);
-      if (mounted) context.go(AppRoutes.dashboard);
+      if (mounted) {
+        setState(() => _saving = false);
+        context.go(AppRoutes.dashboard);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
