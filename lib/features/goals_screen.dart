@@ -19,8 +19,16 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   }
 
   Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
-    if (mounted) setState(() => target = p.getInt('daily_study_goal') ?? 120);
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (mounted) {
+        setState(() {
+          target = (p.getInt('daily_study_goal') ?? 120).clamp(1, 1440);
+        });
+      }
+    } catch (_) {
+      // Keep the default goal if local preferences are unavailable.
+    }
   }
 
   Future<void> _setTarget() async {
@@ -48,9 +56,17 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     );
     c.dispose();
     if (v == null || v <= 0) return;
-    final p = await SharedPreferences.getInstance();
-    await p.setInt('daily_study_goal', v);
-    if (mounted) setState(() => target = v);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setInt('daily_study_goal', v.clamp(1, 1440));
+      if (mounted) setState(() => target = v.clamp(1, 1440));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ الهدف: $error')),
+        );
+      }
+    }
   }
 
   @override
