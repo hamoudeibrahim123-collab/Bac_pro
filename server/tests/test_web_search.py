@@ -138,3 +138,25 @@ def test_last_seen_is_recorded_for_authenticated_user():
             user = session.scalar(main.select(main.User).where(main.User.email == "seen@example.com"))
             assert user is not None
             assert user.last_seen_at is not None
+
+
+def test_audit_ip_hash_is_available_when_enabled():
+    previous = main.AUDIT_COLLECT_IP
+    main.AUDIT_COLLECT_IP = True
+    try:
+        with TestClient(main.app) as client:
+            response = client.post(
+                "/v1/auth/register",
+                json={"email": "audit-ip@example.com", "password": "AuditPass123!"},
+            )
+            assert response.status_code == 201, response.text
+            with main.SessionLocal() as session:
+                row = session.scalar(
+                    main.select(main.LoginAudit)
+                    .where(main.LoginAudit.email == "audit-ip@example.com")
+                    .order_by(main.LoginAudit.id.desc())
+                )
+                assert row is not None
+                assert row.ip_hash
+    finally:
+        main.AUDIT_COLLECT_IP = previous
