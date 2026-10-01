@@ -56,8 +56,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _priorityValue = p.getString(_priority) ?? 'معالجة نقاط الضعف';
       _confidenceValue = p.getInt(_confidence) ?? 2;
       final rawExam = p.getString(_exam);
-      _examDate = rawExam == null ? null : DateTime.tryParse(rawExam);
-    });
+        _examDate = rawExam == null ? null : DateTime.tryParse(rawExam);
+      });
+    } catch (_) {
+      // Keep safe in-memory defaults if local preferences are temporarily unavailable.
+    }
   }
 
   @override
