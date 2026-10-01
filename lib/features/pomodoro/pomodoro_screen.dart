@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
-import '../../database/database_repositories.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../pomodoro/application/pomodoro_use_case.dart';
 
@@ -69,16 +68,27 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
         _seconds = (_focusMode ? _focusMinutes : _breakMinutes) * 60;
       });
       if (wasFocus && started != null) {
-        await ref
-            .read(pomodoroUseCaseProvider)
-            .completeFocusSession(
-              subjectId: _subjectId,
-              lessonId: _lessonId,
-              startedAt: started,
-              endedAt: DateTime.now(),
-              durationMinutes: (_focusedElapsedSeconds / 60).round().clamp(1, _focusMinutes).toInt(),
+        try {
+          await ref
+              .read(pomodoroUseCaseProvider)
+              .completeFocusSession(
+                subjectId: _subjectId,
+                lessonId: _lessonId,
+                startedAt: started,
+                endedAt: DateTime.now(),
+                durationMinutes: (_focusedElapsedSeconds / 60)
+                    .round()
+                    .clamp(1, _focusMinutes)
+                    .toInt(),
+              );
+          _focusedElapsedSeconds = 0;
+        } catch (error) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('تعذر تسجيل جلسة التركيز: $error')),
             );
-        _focusedElapsedSeconds = 0;
+          }
+        }
       }
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
@@ -124,7 +134,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
     final lessons = _subjectId == null
         ? const <Lesson>[]
         : allLessons.where((lesson) => lesson.subjectId == _subjectId).toList();
-    final todayMinutes = ref.watch(todayStudyMinutesProvider);
+    final todayMinutes = ref.watch(branchTodayStudyMinutesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('جلسة التركيز')),
       body: ListView(
