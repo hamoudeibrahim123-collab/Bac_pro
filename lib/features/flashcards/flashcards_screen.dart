@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../database/app_database.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import 'flashcards_repository.dart';
 
@@ -28,7 +29,7 @@ class FlashcardsScreen extends ConsumerWidget {
 }
 
 class _FlashcardTile extends ConsumerStatefulWidget {
-  final dynamic card;
+  final Flashcard card;
   const _FlashcardTile({required this.card});
   @override
   ConsumerState<_FlashcardTile> createState() => _FlashcardTileState();
@@ -36,6 +37,24 @@ class _FlashcardTile extends ConsumerStatefulWidget {
 
 class _FlashcardTileState extends ConsumerState<_FlashcardTile> {
   bool shown = false;
+  bool busy = false;
+
+  Future<void> _review(int quality) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await ref.read(flashcardsActionsProvider).review(widget.card, quality);
+      if (mounted) setState(() => shown = false);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ مراجعة البطاقة: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
@@ -58,15 +77,11 @@ class _FlashcardTileState extends ConsumerState<_FlashcardTile> {
               alignment: WrapAlignment.end,
               children: [
                 TextButton(
-                  onPressed: () => ref
-                      .read(flashcardsActionsProvider)
-                      .review(widget.card, 1),
+                  onPressed: busy ? null : () => _review(1),
                   child: const Text('نسيت'),
                 ),
                 FilledButton(
-                  onPressed: () => ref
-                      .read(flashcardsActionsProvider)
-                      .review(widget.card, 4),
+                  onPressed: busy ? null : () => _review(4),
                   child: const Text('عرفتها'),
                 ),
               ],
