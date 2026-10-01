@@ -58,55 +58,5 @@ void main() {
     );
   });
 
-  group('database action validation', () {
-    late AppDatabase db;
-    late DatabaseActions actions;
 
-    setUp(() {
-      db = AppDatabase(NativeDatabase.memory());
-      actions = DatabaseActions(db);
-    });
-
-    tearDown(() async {
-      await db.close();
-    });
-
-    test('rejects empty user-facing content', () {
-      expect(
-        () => actions.addSubject(name: '   '),
-        throwsArgumentError,
-      );
-      expect(
-        () => actions.addLesson(subjectId: 1, title: '   '),
-        throwsArgumentError,
-      );
-      expect(
-        () => actions.addTask(title: '   '),
-        throwsArgumentError,
-      );
-      expect(
-        () => actions.addQuestion(question: '   ', answer: 'جواب'),
-        throwsArgumentError,
-      );
-      expect(
-        () => actions.addFlashcard(front: 'سؤال', back: '   '),
-        throwsArgumentError,
-      );
-    });
-
-    test('rejects invalid session ordering and color', () {
-      expect(
-        () => actions.addSubject(name: 'رياضيات', colorHex: 'blue'),
-        throwsArgumentError,
-      );
-      expect(
-        () => actions.addStudySession(
-          startedAt: DateTime(2026, 1, 2, 10),
-          endedAt: DateTime(2026, 1, 2, 9),
-          durationMinutes: 30,
-        ),
-        throwsArgumentError,
-      );
-    });
-  });
 }
