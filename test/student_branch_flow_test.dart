@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,11 +78,13 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
+      RepaintBoundary(
+        child: MaterialApp(
+          theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
-        themeMode: ThemeMode.dark,
-        home: const OnboardingScreen(),
+          themeMode: ThemeMode.dark,
+          home: const OnboardingScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -101,6 +106,25 @@ void main() {
     );
     final decoration = decorated.decoration as BoxDecoration;
     expect(decoration.color, const Color(0xFFB8C1FF));
+
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byType(RepaintBoundary),
+    );
+    final image = await boundary.toImage(pixelRatio: 1);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    expect(bytes, isNotNull);
+
+    final rect = tester.getRect(action);
+    final sampleX = rect.left.round() + 12;
+    final sampleY = rect.top.round() + 12;
+    final offset = (sampleY * image.width + sampleX) * 4;
+    final painted = Color.fromARGB(
+      bytes!.getUint8(offset + 3),
+      bytes.getUint8(offset),
+      bytes.getUint8(offset + 1),
+      bytes.getUint8(offset + 2),
+    );
+    expect(painted, const Color(0xFFB8C1FF));
   });
 
   testWidgets('onboarding fits a compact phone without overflow', (tester) async {
