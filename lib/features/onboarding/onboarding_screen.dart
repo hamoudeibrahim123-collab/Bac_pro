@@ -150,10 +150,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _content() {
-    if (_page == 0) {
-      return const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _content(int page) {
+    if (page == 0) {
+      return ListView(
+        padding: EdgeInsets.zero,
         children: [
           Icon(Icons.auto_awesome, size: 54),
           SizedBox(height: 24),
@@ -182,7 +182,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ],
       );
     }
-    if (_page == 1) {
+    if (page == 1) {
       return ListView(
         children: [
           const Text(
@@ -221,7 +221,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ],
       );
     }
-    if (_page == 2) {
+    if (page == 2) {
       final label = _examDate == null
           ? 'لم أحدد الموعد بعد'
           : '${_examDate!.day}/${_examDate!.month}/${_examDate!.year}';
@@ -352,7 +352,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           horizontalPadding,
                           8,
                         ),
-                        child: _content(),
+                        child: _content(index),
                       );
                     },
                   );
