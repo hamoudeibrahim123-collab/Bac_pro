@@ -46,16 +46,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final p = await SharedPreferences.getInstance();
       final completed = p.getBool(_done) ?? false;
       if (completed) {
-      if (mounted) context.go(AppRoutes.dashboard);
+        if (mounted) context.go(AppRoutes.dashboard);
         return;
       }
       if (!mounted) return;
       setState(() {
         _track = p.getString(_branch);
-      _minutes = p.getInt(_goal) ?? 120;
-      _priorityValue = p.getString(_priority) ?? 'معالجة نقاط الضعف';
-      _confidenceValue = p.getInt(_confidence) ?? 2;
-      final rawExam = p.getString(_exam);
+        _minutes = (p.getInt(_goal) ?? 120).clamp(30, 360);
+        final savedPriority = p.getString(_priority);
+        _priorityValue = _priorities.contains(savedPriority)
+            ? savedPriority!
+            : 'معالجة نقاط الضعف';
+        _confidenceValue = (p.getInt(_confidence) ?? 2).clamp(1, 4);
+        final rawExam = p.getString(_exam);
         _examDate = rawExam == null ? null : DateTime.tryParse(rawExam);
       });
     } catch (_) {
