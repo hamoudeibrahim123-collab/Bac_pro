@@ -35,6 +35,33 @@ void main() {
       'علمي',
     );
   });
+  testWidgets('next action stays visible after either branch selection', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    for (final branch in ['علمي', 'أدبي']) {
+      await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('التالي'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(branch).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('التالي'), findsOneWidget);
+      expect(tester.getSize(find.text('التالي')), isNot(Size.zero));
+      await tester.tap(find.text('التالي'));
+      await tester.pumpAndSettle();
+      expect(find.text('موعد الامتحان'), findsOneWidget);
+
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      await prefs.clear();
+    }
+  });
+
   testWidgets('onboarding fits a compact phone without overflow', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
