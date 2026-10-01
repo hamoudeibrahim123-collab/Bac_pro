@@ -426,23 +426,70 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               if (_page > 0) const SizedBox(width: 12),
               Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: _saving ? null : _next,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            _page == 3 ? 'ابدأ الدراسة' : 'التالي',
-                          ),
-                  ),
+                child: _OnboardingActionButton(
+                  label: _page == 3 ? 'ابدأ الدراسة' : 'التالي',
+                  enabled: !_saving,
+                  loading: _saving,
+                  onPressed: _next,
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OnboardingActionButton extends StatelessWidget {
+  const _OnboardingActionButton({
+    required this.label,
+    required this.enabled,
+    required this.loading,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool enabled;
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Material(
+        color: enabled ? colors.primary : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled ? onPressed : null,
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(
+            height: 48,
+            child: Center(
+              child: loading
+                  ? SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.onPrimary,
+                      ),
+                    )
+                  : Text(
+                      label,
+                      style: TextStyle(
+                        color: enabled
+                            ? colors.onPrimary
+                            : colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+            ),
           ),
         ),
       ),
