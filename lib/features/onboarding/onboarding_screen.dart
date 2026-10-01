@@ -41,6 +41,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  Future<void> _selectTrack(String value) async {
+    setState(() => _track = value);
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_branch, value);
+  }
+
   Future<void> _finish() async {
     if (_track == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -167,7 +173,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               x,
               x,
               _track,
-              (v) => setState(() => _track = v),
+              _selectTrack,
             ),
           ),
           const SizedBox(height: 12),
