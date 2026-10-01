@@ -61,7 +61,7 @@ class AuthApi {
           _uri(baseUrl, path),
           headers: const {'content-type': 'application/json'},
           body: jsonEncode({
-            'email': email.trim().toLowerCase(),
+            'email': normalizedEmail,
             'password': password,
           }),
         )
