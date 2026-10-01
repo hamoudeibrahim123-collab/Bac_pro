@@ -48,6 +48,15 @@ android {
             }
         }
     }
+    // Store native .so files compressed in the APK. The current release APK was
+    // packaging them uncompressed without proper page alignment, which can make
+    // Android reject the APK as invalid during installation (especially on 16 KB
+    // page-size devices).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
     dependencies {
         coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     }
