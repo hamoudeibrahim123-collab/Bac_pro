@@ -332,48 +332,84 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             LinearProgressIndicator(value: (_page + 1) / 4),
             Expanded(
-              child: PageView(
-                controller: _pages,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (v) => setState(() => _page = v),
-                children: List.generate(
-                  4,
-                  (_) => Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
-                    child: _content(),
-                  ),
-                ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final horizontalPadding =
+                      constraints.maxWidth < 360 ? 16.0 : 20.0;
+                  final topPadding =
+                      constraints.maxHeight < 560 ? 16.0 : 28.0;
+
+                  return PageView.builder(
+                    controller: _pages,
+                    physics: const NeverScrollableScrollPhysics(),
+                    onPageChanged: (v) => setState(() => _page = v),
+                    itemCount: 4,
+                    itemBuilder: (context, index) {
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding,
+                          topPadding,
+                          horizontalPadding,
+                          8,
+                        ),
+                        child: _content(),
+                      );
+                    },
+                  );
+                },
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: Row(
-                children: [
-                  if (_page > 0)
-                    OutlinedButton(
-                      onPressed: _saving
-                          ? null
-                          : () => _pages.previousPage(
-                                duration:
-                                    const Duration(milliseconds: 220),
-                                curve: Curves.easeOut,
-                              ),
-                      child: const Text('رجوع'),
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: const [
+                    BoxShadow(
+                      blurRadius: 14,
+                      offset: Offset(0, -3),
                     ),
-                  if (_page > 0) const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _saving ? null : _next,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(_page == 3 ? 'ابدأ الدراسة' : 'التالي'),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    if (_page > 0)
+                      OutlinedButton(
+                        onPressed: _saving
+                            ? null
+                            : () => _pages.previousPage(
+                                  duration:
+                                      const Duration(milliseconds: 220),
+                                  curve: Curves.easeOut,
+                                ),
+                        child: const Text('رجوع'),
+                      ),
+                    if (_page > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: FilledButton(
+                          onPressed: _saving ? null : _next,
+                          child: _saving
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(
+                                  _page == 3 ? 'ابدأ الدراسة' : 'التالي',
+                                ),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
