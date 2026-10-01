@@ -374,7 +374,7 @@ class BackupService {
               ),
             );
       }
-      for (final x in asMap<List<dynamic>>(p['notes'])) {
+      for (final x in asMap<List<dynamic>>(p['notes'] ?? const <dynamic>[])) {
         final r = Map<String, dynamic>.from(x);
         await db.into(db.notes).insert(
           NotesCompanion.insert(
@@ -388,7 +388,7 @@ class BackupService {
           ),
         );
       }
-      for (final x in asMap<List<dynamic>>(p['formulas'])) {
+      for (final x in asMap<List<dynamic>>(p['formulas'] ?? const <dynamic>[])) {
         final r = Map<String, dynamic>.from(x);
         await db.into(db.formulas).insert(
           FormulasCompanion.insert(
