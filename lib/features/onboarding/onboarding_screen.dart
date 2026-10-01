@@ -90,16 +90,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() => _saving = true);
     try {
       final p = await SharedPreferences.getInstance();
-    await p.setBool(_done, true);
-    await p.setString(_branch, _track!);
-    await p.setInt(_goal, _minutes);
-    await p.setString(_priority, _priorityValue);
-    await p.setInt(_confidence, _confidenceValue);
-    if (_examDate == null) {
-      await p.remove(_exam);
-    } else {
-      await p.setString(_exam, _examDate!.toIso8601String());
-    }
+      await p.setString(_branch, _track!);
+      await p.setInt(_goal, _minutes);
+      await p.setString(_priority, _priorityValue);
+      await p.setInt(_confidence, _confidenceValue);
+      if (_examDate == null) {
+        await p.remove(_exam);
+      } else {
+        await p.setString(_exam, _examDate!.toIso8601String());
+      }
+      // Mark completion last so a partial save never looks like a completed profile.
+      await p.setBool(_done, true);
       if (mounted) context.go(AppRoutes.dashboard);
     } catch (error) {
       if (!mounted) return;
