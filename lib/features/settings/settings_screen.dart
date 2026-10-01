@@ -308,7 +308,6 @@ class SettingsScreen extends ConsumerWidget {
                   title: const Text('أدوات الدراسة'),
                   subtitle: const Text('البطاقات، الأسئلة، الامتحان الذكي، وتقرير التعلم.'),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () {},
                 ),
                 ListTile(
                   leading: const Icon(Icons.style_outlined),
