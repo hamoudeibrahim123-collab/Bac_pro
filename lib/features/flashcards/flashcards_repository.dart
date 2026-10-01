@@ -40,16 +40,23 @@ class FlashcardsActions {
     required String back,
     String tags = '',
     int difficulty = 2,
-  }) => db
+  }) {
+    final normalizedFront = front.trim();
+    final normalizedBack = back.trim();
+    if (normalizedFront.isEmpty || normalizedBack.isEmpty) {
+      throw ArgumentError('وجه البطاقة وإجابتها مطلوبان.');
+    }
+    final safeDifficulty = difficulty.clamp(1, 3);
+    return db
       .into(db.flashcards)
       .insert(
         FlashcardsCompanion.insert(
           subjectId: Value(subjectId),
           lessonId: Value(lessonId),
-          front: front,
-          back: back,
-          tags: Value(tags),
-          difficulty: Value(difficulty),
+          front: normalizedFront,
+          back: normalizedBack,
+          tags: Value(tags.trim()),
+          difficulty: Value(safeDifficulty),
         ),
       );
 
