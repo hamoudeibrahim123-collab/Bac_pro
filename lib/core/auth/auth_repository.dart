@@ -171,15 +171,19 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> _restore() async {
     state = state.copyWith(loading: true, clearError: true);
-    final session = await _repository.restore();
-    if (session == null) {
-      state = const AuthState();
-    } else {
-      state = AuthState(
-        userId: session.userId,
-        email: session.email,
-        emailVerified: session.emailVerified,
-      );
+    try {
+      final session = await _repository.restore();
+      if (session == null) {
+        state = const AuthState();
+      } else {
+        state = AuthState(
+          userId: session.userId,
+          email: session.email,
+          emailVerified: session.emailVerified,
+        );
+      }
+    } catch (error) {
+      state = AuthState(error: error.toString());
     }
   }
 
