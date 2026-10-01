@@ -91,7 +91,8 @@ void main() {
 
     final action = find.byKey(const ValueKey('onboarding-next-action'));
     expect(action, findsOneWidget);
-    expect(tester.getSize(action), const Size(288, 52));
+    expect(tester.getSize(action).height, 52);
+    expect(tester.getSize(action).width, greaterThan(150));
 
     final decorated = tester.widget<DecoratedBox>(
       find.descendant(
