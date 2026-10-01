@@ -102,6 +102,33 @@ class BackupService {
             },
           )
           .toList(),
+      'notes': (await db.select(db.notes).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'title': r.title,
+              'content': r.content,
+              'createdAt': dt(r.createdAt),
+              'updatedAt': dt(r.updatedAt),
+            },
+          )
+          .toList(),
+      'formulas': (await db.select(db.formulas).get())
+          .map(
+            (r) => {
+              'id': r.id,
+              'subjectId': r.subjectId,
+              'lessonId': r.lessonId,
+              'name': r.name,
+              'expression': r.expression,
+              'description': r.description,
+              'createdAt': dt(r.createdAt),
+              'updatedAt': dt(r.updatedAt),
+            },
+          )
+          .toList(),
       'flashcards': (await db.select(db.flashcards).get())
           .map(
             (r) => {
@@ -252,6 +279,7 @@ class BackupService {
             (r) => {
               'id': r.id,
               'paperId': r.paperId,
+              'sourceQuestionId': r.sourceQuestionId,
               'questionNumber': r.questionNumber,
               'content': r.content,
               'answer': r.answer,
@@ -285,6 +313,8 @@ class BackupService {
       await db.delete(db.questions).go();
       await db.delete(db.flashcards).go();
       await db.delete(db.studySessions).go();
+      await db.delete(db.formulas).go();
+      await db.delete(db.notes).go();
       await db.delete(db.tasks).go();
       await db.delete(db.lessons).go();
       await db.delete(db.subjects).go();
@@ -343,6 +373,35 @@ class BackupService {
                 updatedAt: Value(req(r['updatedAt'] as String)),
               ),
             );
+      }
+      for (final x in asMap<List<dynamic>>(p['notes'])) {
+        final r = Map<String, dynamic>.from(x);
+        await db.into(db.notes).insert(
+          NotesCompanion.insert(
+            id: Value(r['id'] as int),
+            subjectId: Value(r['subjectId'] as int?),
+            lessonId: Value(r['lessonId'] as int?),
+            title: r['title'] as String,
+            content: r['content'] as String,
+            createdAt: Value(req(r['createdAt'] as String)),
+            updatedAt: Value(req(r['updatedAt'] as String)),
+          ),
+        );
+      }
+      for (final x in asMap<List<dynamic>>(p['formulas'])) {
+        final r = Map<String, dynamic>.from(x);
+        await db.into(db.formulas).insert(
+          FormulasCompanion.insert(
+            id: Value(r['id'] as int),
+            subjectId: Value(r['subjectId'] as int?),
+            lessonId: Value(r['lessonId'] as int?),
+            name: r['name'] as String,
+            expression: r['expression'] as String,
+            description: Value(r['description'] as String?),
+            createdAt: Value(req(r['createdAt'] as String)),
+            updatedAt: Value(req(r['updatedAt'] as String)),
+          ),
+        );
       }
       for (final x in asMap<List<dynamic>>(p['flashcards'])) {
         final r = Map<String, dynamic>.from(x);
@@ -512,6 +571,7 @@ class BackupService {
               ExamQuestionsCompanion.insert(
                 id: Value(r['id'] as int),
                 paperId: r['paperId'] as int,
+                sourceQuestionId: Value(r['sourceQuestionId'] as int?),
                 questionNumber: r['questionNumber'] as int,
                 content: r['content'] as String,
                 answer: Value(r['answer'] as String?),
