@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-import hashlib
 import asyncio
 import os
 import secrets
@@ -73,7 +72,7 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 password_hasher = PasswordHasher(memory_cost=65536, time_cost=3, parallelism=1)
 bearer = HTTPBearer(auto_error=False)
 limiter = Limiter(key_func=get_remote_address, default_limits=["120/minute"])
-app = FastAPI(title="Bac Pro API", version="1.3.0")
+app = FastAPI(title="Bac Pro API", version="1.3.1")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
