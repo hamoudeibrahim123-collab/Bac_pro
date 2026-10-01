@@ -393,41 +393,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 },
               ),
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            children: [
-              if (_page > 0)
-                Flexible(
-                  flex: 0,
-                  child: OutlinedButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _pages.previousPage(
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOut,
-                            ),
-                    child: const Text('رجوع'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Row(
+                children: [
+                  if (_page > 0)
+                    Flexible(
+                      flex: 0,
+                      child: OutlinedButton(
+                        onPressed: _saving
+                            ? null
+                            : () => _pages.previousPage(
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOut,
+                                ),
+                        child: const Text('رجوع'),
+                      ),
+                    ),
+                  if (_page > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: _OnboardingActionButton(
+                      key: const ValueKey('onboarding-next-action'),
+                      label: _page == 3 ? 'ابدأ الدراسة' : 'التالي',
+                      enabled: !_saving,
+                      loading: _saving,
+                      onPressed: _next,
+                    ),
                   ),
-                ),
-              if (_page > 0) const SizedBox(width: 12),
-              Expanded(
-                child: _OnboardingActionButton(
-                  key: const ValueKey('onboarding-next-action'),
-                  label: _page == 3 ? 'ابدأ الدراسة' : 'التالي',
-                  enabled: !_saving,
-                  loading: _saving,
-                  onPressed: _next,
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
