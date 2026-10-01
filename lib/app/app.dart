@@ -31,8 +31,12 @@ class ThemeModeController extends Notifier<ThemeMode> {
 
   Future<void> setMode(ThemeMode mode) async {
     state = mode;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, mode.name);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, mode.name);
+    } catch (_) {
+      // The in-memory theme still applies when persistence is unavailable.
+    }
   }
 }
 
