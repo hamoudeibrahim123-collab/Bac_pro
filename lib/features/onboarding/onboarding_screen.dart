@@ -393,60 +393,57 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 },
               ),
             ),
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).scaffoldBackgroundColor,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: const [
-                    BoxShadow(
-                      blurRadius: 14,
-                      offset: Offset(0, -3),
-                    ),
-                  ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                blurRadius: 14,
+                offset: Offset(0, -3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              if (_page > 0)
+                OutlinedButton(
+                  onPressed: _saving
+                      ? null
+                      : () => _pages.previousPage(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
+                          ),
+                  child: const Text('رجوع'),
                 ),
-                child: Row(
-                  children: [
-                    if (_page > 0)
-                      OutlinedButton(
-                        onPressed: _saving
-                            ? null
-                            : () => _pages.previousPage(
-                                  duration:
-                                      const Duration(milliseconds: 220),
-                                  curve: Curves.easeOut,
-                                ),
-                        child: const Text('رجوع'),
-                      ),
-                    if (_page > 0) const SizedBox(width: 12),
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: FilledButton(
-                          onPressed: _saving ? null : _next,
-                          child: _saving
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(
-                                  _page == 3 ? 'ابدأ الدراسة' : 'التالي',
-                                ),
-                        ),
-                      ),
-                    ),
-                  ],
+              if (_page > 0) const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _next,
+                    child: _saving
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            _page == 3 ? 'ابدأ الدراسة' : 'التالي',
+                          ),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
