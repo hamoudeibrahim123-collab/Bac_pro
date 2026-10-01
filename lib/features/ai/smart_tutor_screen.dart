@@ -8,6 +8,7 @@ import '../../core/services/ai/ai_engine_provider.dart';
 import '../../core/services/ai/web_search_service.dart';
 import '../../core/services/ai/student_learning_memory.dart';
 import '../../database/database_provider.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/ai/voice_tutor_service.dart';
 import '../../core/services/ai/image_solution_service.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
@@ -107,11 +108,14 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
     });
 
     try {
-      final db = ref.read(databaseProvider);
-      final lessons = await db.select(db.lessons).get();
-      final mistakes = await db.select(db.mistakes).get();
-      final attempts = await db.select(db.examAttempts).get();
-      await StudentLearningMemory.save(lessons: lessons, mistakes: mistakes, attempts: attempts);
+      final lessons = await ref.read(branchLessonsProvider.future);
+      final mistakes = await ref.read(branchMistakesProvider.future);
+      final attempts = await ref.read(branchExamAttemptsProvider.future);
+      await StudentLearningMemory.save(
+        lessons: lessons,
+        mistakes: mistakes,
+        attempts: attempts,
+      );
       final learningMemory = await StudentLearningMemory.context();
       final retrieval = CurriculumRetrievalService(db);
       final found = await retrieval.search(text, limit: 8);
