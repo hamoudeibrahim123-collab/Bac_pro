@@ -112,7 +112,6 @@ final branchReviewsProvider = StreamProvider<List<Review>>((ref) async* {
   final query = db.select(db.reviews)
     ..where(
       (review) =>
-          (review.mistakeId.isNull() & review.flashcardId.isNull()) |
           review.mistakeId.isIn(mistakeIds) |
           review.flashcardId.isIn(flashcardIds),
     )
