@@ -20,15 +20,21 @@ class SubjectsRepository {
     int coefficient = 1,
     int targetMastery = 80,
   }) {
+    final normalizedName = name.trim();
+    if (normalizedName.isEmpty) {
+      throw ArgumentError('اسم المادة مطلوب.');
+    }
+    final safeCoefficient = coefficient.clamp(1, 20);
+    final safeTargetMastery = targetMastery.clamp(0, 100);
     return db
         .into(db.subjects)
         .insert(
           SubjectsCompanion.insert(
-            name: name,
-            colorHex: Value(colorHex),
+            name: normalizedName,
+            colorHex: Value(colorHex.trim().isEmpty ? '#3157D5' : colorHex.trim()),
             icon: Value(icon),
-            coefficient: Value(coefficient),
-            targetMastery: Value(targetMastery),
+            coefficient: Value(safeCoefficient),
+            targetMastery: Value(safeTargetMastery),
           ),
         );
   }
