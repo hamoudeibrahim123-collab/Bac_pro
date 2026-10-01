@@ -97,7 +97,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } else {
       await p.setString(_exam, _examDate!.toIso8601String());
     }
-    if (mounted) context.go(AppRoutes.dashboard);
+      if (mounted) context.go(AppRoutes.dashboard);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ ملف الدراسة: $error')),
+      );
+    }
   }
 
   Future<void> _pickDate() async {
