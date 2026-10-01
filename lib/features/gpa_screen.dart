@@ -23,10 +23,10 @@ class _GPAScreenState extends State<GPAScreen> {
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey);
-    if (raw != null) {
-      try {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw != null) {
         final decoded = jsonDecode(raw);
         if (decoded is List) {
           final restored = decoded
@@ -49,6 +49,8 @@ class _GPAScreenState extends State<GPAScreen> {
         // from opening. Discard only the unreadable snapshot.
         await prefs.remove(_storageKey);
       }
+    } catch (_) {
+      // Keep the calculator usable with its default row.
     }
     if (mounted) setState(() => _loaded = true);
   }
