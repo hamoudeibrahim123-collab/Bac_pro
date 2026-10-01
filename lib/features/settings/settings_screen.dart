@@ -13,9 +13,6 @@ import '../../core/services/branch_subject_filter.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/student_branch_context.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../ai/ai_screen.dart';
-import '../auth/auth_screen.dart';
-import '../curriculum/curriculum_screen.dart';
 
 final studyReminderEnabledProvider = FutureProvider<bool>((ref) async {
   final prefs = await SharedPreferences.getInstance();
@@ -205,8 +202,7 @@ class SettingsScreen extends ConsumerWidget {
                     : 'اختياري • لا يمنعك من استخدام التطبيق محلياً',
               ),
               trailing: const Icon(Icons.chevron_left),
-              onTap: () => Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const AuthScreen())),
+              onTap: () => context.push(AppRoutes.auth),
             ),
           ),
           if (auth.isAuthenticated)
@@ -243,9 +239,7 @@ class SettingsScreen extends ConsumerWidget {
                     'إدارة نموذج GGUF وتشغيل أدوات الذكاء المحلي.',
                   ),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const AIScreen())),
+                  onTap: () => context.push(AppRoutes.ai),
                 ),
                 ListTile(
                   leading: const Icon(Icons.menu_book_outlined),
@@ -254,9 +248,7 @@ class SettingsScreen extends ConsumerWidget {
                     'استيراد ملفات PDF وربطها بالمواد والدروس.',
                   ),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CurriculumScreen()),
-                  ),
+                  onTap: () => context.push(AppRoutes.curriculum),
                 ),
               ],
             ),
@@ -302,7 +294,49 @@ class SettingsScreen extends ConsumerWidget {
                   title: const Text('القوانين والصيغ'),
                   subtitle: const Text('حفظ القوانين والصيغ المهمة للمواد.'),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => context.push('/formulas'),
+                  onTap: () => context.push(AppRoutes.formulas),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.style_outlined),
+                  title: const Text('أدوات الدراسة'),
+                  subtitle: const Text('البطاقات، الأسئلة، الامتحان الذكي، وتقرير التعلم.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () {},
+                ),
+                ListTile(
+                  leading: const Icon(Icons.style_outlined),
+                  title: const Text('البطاقات الذكية'),
+                  subtitle: const Text('راجع البطاقات المستحقة للفرع الحالي.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.flashcards),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.quiz_outlined),
+                  title: const Text('بنك الأسئلة'),
+                  subtitle: const Text('حل الأسئلة وسجل الأخطاء لتحسين الخطة.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.questions),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.timer_outlined),
+                  title: const Text('الامتحان الذكي'),
+                  subtitle: const Text('محاكاة تكيفية من بنك الأسئلة المحلي.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.smartExam),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.assessment_outlined),
+                  title: const Text('تقرير التعلم'),
+                  subtitle: const Text('ملخص نقاط القوة والضعف والخطوة التالية.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => context.push(AppRoutes.learningReport),
                 ),
               ],
             ),
