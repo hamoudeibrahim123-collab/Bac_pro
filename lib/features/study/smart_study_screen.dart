@@ -106,7 +106,10 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final due = reviews.where((r) => r.completedAt == null && !r.scheduledAt.isAfter(DateTime.now())).length;
     final completedDue = reviews.where((r) => r.completedAt != null && !r.scheduledAt.isAfter(DateTime.now())).length;
     final reviewScore = due + completedDue == 0 ? null : completedDue / (due + completedDue) * 100;
-    final examScore = finished.isEmpty ? null : finished.map((x) => x.correctQuestions / x.answeredQuestions * 100).reduce((a, b) => a + b) / finished.length;
+    final scoredExams = finished.where((x) => x.answeredQuestions > 0).toList();
+    final examScore = scoredExams.isEmpty
+        ? null
+        : scoredExams.map((x) => (x.correctQuestions / x.answeredQuestions * 100).clamp(0, 100)).reduce((a, b) => a + b) / scoredExams.length;
     final readinessValues = <double>[mastery.toDouble()];
     if (accuracy != null) readinessValues.add(accuracy);
     if (mistakeScore != null) readinessValues.add(mistakeScore);
