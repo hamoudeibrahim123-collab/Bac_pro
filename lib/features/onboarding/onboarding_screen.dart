@@ -398,20 +398,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Row(
                 children: [
                   if (_page > 0)
-                    Flexible(
-                      flex: 0,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(88, 46),
-                        ),
-                        onPressed: _saving
-                            ? null
-                            : () => _pages.previousPage(
-                                  duration: const Duration(milliseconds: 220),
-                                  curve: Curves.easeOut,
-                                ),
-                        child: const Text('رجوع'),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(88, 46),
                       ),
+                      onPressed: _saving
+                          ? null
+                          : () => _pages.previousPage(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOut,
+                              ),
+                      child: const Text('رجوع'),
                     ),
                   if (_page > 0) const SizedBox(width: 12),
                   Expanded(
