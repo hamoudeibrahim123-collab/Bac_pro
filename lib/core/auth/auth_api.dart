@@ -55,6 +55,149 @@ class AuthApi {
     String password,
   ) async {
     _requireUrl(baseUrl);
+    final normalizedEmail = email.trim().toLowerCase();
+    if (!RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
+        .post(
+          _uri(baseUrl, path),
+          headers: const {'content-type': 'application/json'},
+          body: jsonEncode({
+            'email': email.trim().toLowerCase(),
+            'password': password,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+    return _parseSession(response);
+  }
+
+  Future<AuthSession> googleLogin(String baseUrl, String idToken) async {
+    _requireUrl(baseUrl);
+    final response = await _client.post(
+      _uri(baseUrl, '/v1/auth/google'),
+      headers: const {'content-type': 'application/json'},
+      body: jsonEncode({'idToken': idToken}),
+    ).timeout(const Duration(seconds: 20));
+    return _parseSession(response);
+  }
+
+  Future<AuthSession> refresh(String baseUrl, String refreshToken) async {
+    _requireUrl(baseUrl);
+    final response = await _client
+        .post(
+          _uri(baseUrl, '/v1/auth/refresh'),
+          headers: const {'content-type': 'application/json'},
+          body: jsonEncode({'refreshToken': refreshToken}),
+        )
+        .timeout(const Duration(seconds: 15));
+    return _parseSession(response);
+  }
+
+  Future<void> logout(
+    String baseUrl,
+    String accessToken,
+    String refreshToken,
+  ) async {
+    _requireUrl(baseUrl);
+    await _client
+        .post(
+          _uri(baseUrl, '/v1/auth/logout'),
+          headers: {
+            'content-type': 'application/json',
+            'authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode({'refreshToken': refreshToken}),
+        )
+        .timeout(const Duration(seconds: 15));
+  }
+
+  Future<Map<String, dynamic>> me(String baseUrl, String accessToken) async {
+    _requireUrl(baseUrl);
+    final response = await _client
+        .get(
+          _uri(baseUrl, '/v1/auth/me'),
+          headers: {'authorization': 'Bearer $accessToken'},
+        )
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) {
+      throw AuthApiException(_message(response));
+    }
+    return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+  }
+
+  AuthSession _parseSession(http.Response response) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AuthApiException(_message(response));
+    }
+    return AuthSession.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body) as Map),
+    );
+  }
+
+  String _message(http.Response response) {
+    try {
+      final body = jsonDecode(response.body) as Map;
+      switch (body['error']) {
+        case 'EMAIL_EXISTS':
+          return 'هذا البريد مسجل مسبقاً.';
+        case 'INVALID_LOGIN':
+          return 'البريد أو كلمة المرور غير صحيحة.';
+        case 'TOO_MANY_ATTEMPTS':
+          return 'محاولات كثيرة. حاول لاحقاً.';
+        case 'GOOGLE_SIGN_IN_NOT_CONFIGURED':
+          return 'تسجيل Google غير مهيأ على الخادم.';
+        case 'INVALID_GOOGLE_TOKEN':
+        case 'INVALID_GOOGLE_IDENTITY':
+          return 'تعذر التحقق من حساب Google.';
+        case 'EMAIL_LINK_CONFLICT':
+          return 'هذا البريد مرتبط بحساب Google آخر.';
+        case 'INVALID_CREDENTIALS':
+          return 'البريد أو كلمة المرور غير صالحة.';
+        default:
+          return 'تعذر الاتصال بخادم الحساب (' +
+              response.statusCode.toString() +
+              ').';
+      }
+    } catch (_) {
+      return 'تعذر الاتصال بخادم الحساب (' +
+          response.statusCode.toString() +
+          ').';
+    }
+  }
+
+  void _requireUrl(String baseUrl) {
+    final value = baseUrl.trim();
+    final uri = Uri.tryParse(value);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+      throw const AuthApiException('أدخل رابط خادم صالحاً.');
+    }
+    final host = uri.host.toLowerCase();
+    final localHttp =
+        uri.scheme == 'http' &&
+        (host == 'localhost' ||
+            host == '127.0.0.1' ||
+            host == '10.0.2.2' ||
+            host == '::1');
+    if (uri.scheme != 'https' && !localHttp) {
+      throw const AuthApiException(
+        'اتصال الحساب يتطلب HTTPS. HTTP مسموح فقط للخادم المحلي أثناء التطوير.',
+      );
+    }
+  }
+
+  void dispose() => _client.close();
+}
+
+class AuthApiException implements Exception {
+  const AuthApiException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+).hasMatch(normalizedEmail)) {
+      throw const AuthApiException('أدخل بريداً إلكترونياً صالحاً.');
+    }
+    if (password.length < 8) {
+      throw const AuthApiException('كلمة المرور يجب أن تكون 8 محارف على الأقل.');
+    }
     final response = await _client
         .post(
           _uri(baseUrl, path),
