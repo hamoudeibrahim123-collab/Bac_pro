@@ -57,7 +57,8 @@ class ExamEngineService {
     final hard = (remaining * 0.35).round();
     final easy = (remaining * 0.25).round();
     final medium = remaining - hard - easy;
-    final duration = availableMinutes ?? math.max(15, (total * 2.5).ceil());
+    final duration = (availableMinutes ?? math.max(15, (total * 2.5).ceil()))
+        .clamp(15, 480);
     return ExamBlueprint(
       totalQuestions: total,
       priorityQuestions: priority,
