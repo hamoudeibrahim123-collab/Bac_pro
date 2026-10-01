@@ -295,7 +295,7 @@ class SettingsScreen extends ConsumerWidget {
                   title: const Text('ملاحظاتي'),
                   subtitle: const Text('حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.'),
                   trailing: const Icon(Icons.chevron_left),
-                  onTap: () => context.push('/notes'),
+                  onTap: () => context.push(AppRoutes.notes),
                 ),
                 ListTile(
                   leading: const Icon(Icons.functions_outlined),
