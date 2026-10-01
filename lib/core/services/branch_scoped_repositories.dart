@@ -159,6 +159,17 @@ final branchFlashcardsProvider = StreamProvider<List<Flashcard>>((ref) async* {
   yield* query.watch();
 });
 
+final branchDueFlashcardsProvider = StreamProvider<List<Flashcard>>((ref) async* {
+  final cards = await ref.watch(branchFlashcardsProvider.future);
+  final now = DateTime.now();
+  yield cards
+      .where(
+        (card) =>
+            card.nextReviewAt == null || !card.nextReviewAt!.isAfter(now),
+      )
+      .toList(growable: false);
+});
+
 final branchTodayStudyMinutesProvider = Provider<int>((ref) {
   final sessions = ref.watch(branchStudySessionsProvider).value ?? const <StudySession>[];
   final now = DateTime.now();
