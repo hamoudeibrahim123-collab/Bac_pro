@@ -42,9 +42,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _loadSavedProfile() async {
-    final p = await SharedPreferences.getInstance();
-    final completed = p.getBool(_done) ?? false;
-    if (completed) {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final completed = p.getBool(_done) ?? false;
+      if (completed) {
       if (mounted) context.go(AppRoutes.dashboard);
       return;
     }
