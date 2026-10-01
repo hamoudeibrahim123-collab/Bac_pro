@@ -24,11 +24,17 @@ class TasksRepository {
     int priority = 2,
     int estimatedMinutes = 30,
   }) {
+    final normalizedTitle = title.trim();
+    if (normalizedTitle.isEmpty) {
+      throw ArgumentError('عنوان المهمة مطلوب.');
+    }
+    final safePriority = priority.clamp(1, 5);
+    final safeEstimatedMinutes = estimatedMinutes.clamp(1, 1440);
     return db
         .into(db.tasks)
         .insert(
           TasksCompanion.insert(
-            title: title,
+            title: normalizedTitle,
             description: Value(description),
             subjectId: Value(subjectId),
             lessonId: Value(lessonId),
