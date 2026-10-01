@@ -35,4 +35,27 @@ void main() {
       'علمي',
     );
   });
+  testWidgets('onboarding fits a compact phone without overflow', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    expect(find.text('خلّينا نبني خطة تناسبك'), findsOneWidget);
+    expect(find.text('التالي'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ما هو فرعك الدراسي؟'), findsOneWidget);
+    expect(find.text('التالي'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
