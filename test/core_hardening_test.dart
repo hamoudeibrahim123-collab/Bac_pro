@@ -1,6 +1,7 @@
 import 'package:bac_pro/core/auth/auth_api.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/database/database_repositories.dart';
+import 'package:bac_pro/features/exams/exam_engine_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,6 +39,23 @@ void main() {
       expect(session.emailVerified, isTrue);
       expect(session.expiresIn, 900);
     });
+  });
+
+  test('adaptive exam duration stays within safe bounds', () {
+    expect(
+      ExamEngineService.buildBlueprint(
+        totalQuestions: 10,
+        availableMinutes: 1,
+      ).durationMinutes,
+      15,
+    );
+    expect(
+      ExamEngineService.buildBlueprint(
+        totalQuestions: 10,
+        availableMinutes: 999,
+      ).durationMinutes,
+      480,
+    );
   });
 
   group('database action validation', () {
