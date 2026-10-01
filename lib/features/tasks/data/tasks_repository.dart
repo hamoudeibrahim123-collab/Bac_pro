@@ -39,8 +39,8 @@ class TasksRepository {
             subjectId: Value(subjectId),
             lessonId: Value(lessonId),
             dueDate: Value(dueDate),
-            priority: Value(priority),
-            estimatedMinutes: Value(estimatedMinutes),
+            priority: Value(safePriority),
+            estimatedMinutes: Value(safeEstimatedMinutes),
           ),
         );
   }
