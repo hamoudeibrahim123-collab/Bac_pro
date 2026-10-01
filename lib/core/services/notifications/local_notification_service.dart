@@ -17,10 +17,17 @@ class LocalNotificationService {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const settings = InitializationSettings(android: android);
     await _plugin.initialize(settings: settings);
-    await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
   }
 
   Future<void> scheduleDailyStudyReminder({int hour = 19, int minute = 0}) async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+    final permissionGranted = await android?.requestNotificationsPermission();
+    if (permissionGranted == false) {
+      throw StateError('تم رفض إذن الإشعارات.');
+    }
+
     await _plugin.cancel(id: _dailyId);
     final now = tz.TZDateTime.now(tz.local);
     var next = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
