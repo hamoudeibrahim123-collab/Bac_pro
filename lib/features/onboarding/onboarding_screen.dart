@@ -83,8 +83,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
 
+    if (_saving) return;
     setState(() => _saving = true);
-    final p = await SharedPreferences.getInstance();
+    try {
+      final p = await SharedPreferences.getInstance();
     await p.setBool(_done, true);
     await p.setString(_branch, _track!);
     await p.setInt(_goal, _minutes);
