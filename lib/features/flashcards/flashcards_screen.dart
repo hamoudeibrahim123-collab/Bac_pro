@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/services/branch_scoped_repositories.dart';
 import 'flashcards_repository.dart';
 
 class FlashcardsScreen extends ConsumerWidget {
   const FlashcardsScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cards = ref.watch(dueFlashcardsProvider);
+    final cards = ref.watch(branchDueFlashcardsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('البطاقات الذكية')),
       body: cards.when(
