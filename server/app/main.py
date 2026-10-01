@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import hashlib
 import asyncio
 import os
 import secrets
@@ -31,9 +32,18 @@ DATABASE_URL = os.environ["DATABASE_URL"]
 JWT_SECRET = os.environ["JWT_SECRET"]
 if len(JWT_SECRET) < 32:
     raise RuntimeError("JWT_SECRET must be at least 32 characters")
-ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))
-REFRESH_TOKEN_DAYS = int(os.getenv("REFRESH_TOKEN_DAYS", "30"))
-AUDIT_RETENTION_DAYS = int(os.getenv("AUDIT_RETENTION_DAYS", "90"))
+def bounded_int_env(name: str, default: int, minimum: int, maximum: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be an integer") from exc
+    if not minimum <= value <= maximum:
+        raise RuntimeError(f"{name} must be between {minimum} and {maximum}")
+    return value
+
+ACCESS_TOKEN_MINUTES = bounded_int_env("ACCESS_TOKEN_MINUTES", 15, 5, 120)
+REFRESH_TOKEN_DAYS = bounded_int_env("REFRESH_TOKEN_DAYS", 30, 1, 365)
+AUDIT_RETENTION_DAYS = bounded_int_env("AUDIT_RETENTION_DAYS", 90, 7, 3650)
 AUDIT_IP_SECRET = os.getenv("AUDIT_IP_SECRET", JWT_SECRET)
 AUDIT_COLLECT_IP = os.getenv("AUDIT_COLLECT_IP", "false").lower() == "true"
 ADMIN_EMAILS = {x.strip().lower() for x in os.getenv("ADMIN_EMAILS", "").split(",") if x.strip()}
