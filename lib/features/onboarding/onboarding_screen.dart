@@ -401,6 +401,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     Flexible(
                       flex: 0,
                       child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(88, 46),
+                        ),
                         onPressed: _saving
                             ? null
                             : () => _pages.previousPage(
