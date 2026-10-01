@@ -67,6 +67,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
         _focusMode = !_focusMode;
         _seconds = (_focusMode ? _focusMinutes : _breakMinutes) * 60;
       });
+      var focusSaved = true;
       if (wasFocus && started != null) {
         try {
           await ref
@@ -83,6 +84,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               );
           _focusedElapsedSeconds = 0;
         } catch (error) {
+          focusSaved = false;
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('تعذر تسجيل جلسة التركيز: $error')),
@@ -95,7 +97,9 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
           SnackBar(
             content: Text(
               wasFocus
-                  ? 'انتهت جلسة التركيز وسُجلت في الإحصائيات.'
+                  ? (focusSaved
+                      ? 'انتهت جلسة التركيز وسُجلت في الإحصائيات.'
+                      : 'انتهت جلسة التركيز، لكن تعذر تسجيلها.')
                   : 'انتهت الاستراحة.',
             ),
           ),
