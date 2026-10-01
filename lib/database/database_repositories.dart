@@ -537,24 +537,7 @@ final smartRecommendationsProvider =
       )
       .toList(growable: false);
 });
-).hasMatch(normalizedColor)) {
-      throw ArgumentError('لون المادة غير صالح.');
-    }
-    final safeTargetMastery = targetMastery.clamp(0, 100);
-    final safeCoefficient = coefficient.clamp(1, 100);
-    return db
-        .into(db.subjects)
-        .insert(
-          SubjectsCompanion.insert(
-            name: name,
-            colorHex: Value(colorHex),
-            icon: Value(icon),
-            coefficient: Value(safeCoefficient),
-            targetMastery: Value(safeTargetMastery),
-          ),
-        );
   }
-
   Future<int> addLesson({
     required int subjectId,
     required String title,
