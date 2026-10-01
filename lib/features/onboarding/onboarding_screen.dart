@@ -73,9 +73,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _selectTrack(String value) async {
+    if (!_tracks.contains(value)) return;
     setState(() => _track = value);
-    final p = await SharedPreferences.getInstance();
-    await p.setString(_branch, value);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_branch, value);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _track = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ الفرع الدراسي: $error')),
+      );
+    }
   }
 
   Future<void> _finish() async {
@@ -112,12 +121,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _pickDate() async {
+    final today = DateTime.now();
+    final firstDate = DateTime(today.year, today.month, today.day);
+    final lastDate = firstDate.add(const Duration(days: 1000));
+    final savedDate = _examDate;
+    final initialDate = savedDate == null || savedDate.isBefore(firstDate)
+        ? firstDate.add(const Duration(days: 180))
+        : savedDate.isAfter(lastDate)
+            ? lastDate
+            : savedDate;
     final d = await showDatePicker(
       context: context,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 1000)),
-      initialDate:
-          _examDate ?? DateTime.now().add(const Duration(days: 180)),
+      firstDate: firstDate,
+      lastDate: lastDate,
+      initialDate: initialDate,
       helpText: 'متى موعد امتحانك؟',
     );
     if (d != null) setState(() => _examDate = d);
