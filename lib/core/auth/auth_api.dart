@@ -56,7 +56,14 @@ class AuthApi {
   ) async {
     _requireUrl(baseUrl);
     final normalizedEmail = email.trim().toLowerCase();
-    if (!RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
+    final at = normalizedEmail.indexOf('@');
+    if (at <= 0 || at >= normalizedEmail.length - 1 || normalizedEmail.substring(at + 1).contains('@')) {
+      throw const AuthApiException('أدخل بريداً إلكترونياً صالحاً.');
+    }
+    if (password.length < 8) {
+      throw const AuthApiException('كلمة المرور يجب أن تكون 8 محارف على الأقل.');
+    }
+    final response = await _client
         .post(
           _uri(baseUrl, path),
           headers: const {'content-type': 'application/json'},
