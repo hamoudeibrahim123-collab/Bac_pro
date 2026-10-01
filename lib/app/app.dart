@@ -19,10 +19,14 @@ class ThemeModeController extends Notifier<ThemeMode> {
   static const _key = 'theme_mode';
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final value = prefs.getString(_key);
-    if (value == 'light') state = ThemeMode.light;
-    if (value == 'dark') state = ThemeMode.dark;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final value = prefs.getString(_key);
+      if (value == 'light') state = ThemeMode.light;
+      if (value == 'dark') state = ThemeMode.dark;
+    } catch (_) {
+      // Keep the system theme if local preferences are unavailable.
+    }
   }
 
   Future<void> setMode(ThemeMode mode) async {
