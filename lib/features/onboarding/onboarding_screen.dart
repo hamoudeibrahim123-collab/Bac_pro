@@ -47,11 +47,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final completed = p.getBool(_done) ?? false;
       if (completed) {
       if (mounted) context.go(AppRoutes.dashboard);
-      return;
-    }
-    if (!mounted) return;
-    setState(() {
-      _track = p.getString(_branch);
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _track = p.getString(_branch);
       _minutes = p.getInt(_goal) ?? 120;
       _priorityValue = p.getString(_priority) ?? 'معالجة نقاط الضعف';
       _confidenceValue = p.getInt(_confidence) ?? 2;
