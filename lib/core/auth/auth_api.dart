@@ -20,14 +20,32 @@ class AuthSession {
   final int expiresIn;
 
   factory AuthSession.fromJson(Map<String, dynamic> json) {
-    final user = Map<String, dynamic>.from(json['user'] as Map);
+    final rawUser = json['user'];
+    if (rawUser is! Map) {
+      throw const AuthApiException('استجابة الخادم للحساب غير صالحة.');
+    }
+
+    final accessToken = json['accessToken'];
+    final refreshToken = json['refreshToken'];
+    final userId = rawUser['id'];
+    final email = rawUser['email'];
+    final emailVerified = rawUser['emailVerified'];
+    final expiresIn = json['expiresIn'];
+
+    if (accessToken is! String || accessToken.isEmpty ||
+        refreshToken is! String || refreshToken.isEmpty ||
+        userId == null ||
+        email is! String || email.trim().isEmpty) {
+      throw const AuthApiException('استجابة الخادم للحساب غير مكتملة.');
+    }
+
     return AuthSession(
-      accessToken: json['accessToken'] as String,
-      refreshToken: json['refreshToken'] as String,
-      userId: user['id'].toString(),
-      email: user['email'] as String,
-      emailVerified: user['emailVerified'] as bool? ?? false,
-      expiresIn: json['expiresIn'] as int? ?? 900,
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      userId: userId.toString(),
+      email: email.trim().toLowerCase(),
+      emailVerified: emailVerified is bool ? emailVerified : false,
+      expiresIn: expiresIn is int && expiresIn > 0 ? expiresIn : 900,
     );
   }
 }
@@ -57,7 +75,11 @@ class AuthApi {
     _requireUrl(baseUrl);
     final normalizedEmail = email.trim().toLowerCase();
     final at = normalizedEmail.indexOf('@');
-    if (at <= 0 || at >= normalizedEmail.length - 1 || normalizedEmail.substring(at + 1).contains('@')) {
+    if (normalizedEmail.length > 320 ||
+        at <= 0 ||
+        at >= normalizedEmail.length - 1 ||
+        normalizedEmail.substring(at + 1).contains('@') ||
+        normalizedEmail.contains(' ')) {
       throw const AuthApiException('أدخل بريداً إلكترونياً صالحاً.');
     }
     if (password.length < 8) {
@@ -78,6 +100,9 @@ class AuthApi {
 
   Future<AuthSession> googleLogin(String baseUrl, String idToken) async {
     _requireUrl(baseUrl);
+    if (idToken.trim().isEmpty) {
+      throw const AuthApiException('لم يتم الحصول على Google ID token.');
+    }
     final response = await _client.post(
       _uri(baseUrl, '/v1/auth/google'),
       headers: const {'content-type': 'application/json'},
@@ -88,6 +113,9 @@ class AuthApi {
 
   Future<AuthSession> refresh(String baseUrl, String refreshToken) async {
     _requireUrl(baseUrl);
+    if (refreshToken.trim().isEmpty) {
+      throw const AuthApiException('جلسة الدخول غير صالحة.');
+    }
     final response = await _client
         .post(
           _uri(baseUrl, '/v1/auth/refresh'),
@@ -104,6 +132,9 @@ class AuthApi {
     String refreshToken,
   ) async {
     _requireUrl(baseUrl);
+    if (accessToken.trim().isEmpty || refreshToken.trim().isEmpty) {
+      throw const AuthApiException('جلسة الدخول غير صالحة.');
+    }
     await _client
         .post(
           _uri(baseUrl, '/v1/auth/logout'),
