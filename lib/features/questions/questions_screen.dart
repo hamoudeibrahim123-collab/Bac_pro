@@ -50,11 +50,20 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
 
   Future<void> _recordOutcome(Question q, {required bool correct}) async {
     if (_mistakeSaved) return;
-    _mistakeSaved = true;
-    await ref.read(mistakesActionsProvider).recordQuestionOutcome(
-          question: q,
-          correct: correct,
+    try {
+      await ref.read(mistakesActionsProvider).recordQuestionOutcome(
+            question: q,
+            correct: correct,
+          );
+      _mistakeSaved = true;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تسجيل نتيجة السؤال: $error')),
         );
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -148,11 +157,16 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                       ? null
                       : () async {
                           final correct = isCorrect;
-                          setState(() {
-                            _graded = true;
-                            _showAnswer = true;
-                          });
-                          await _recordOutcome(q, correct: correct);
+                          try {
+                            await _recordOutcome(q, correct: correct);
+                            if (!mounted) return;
+                            setState(() {
+                              _graded = true;
+                              _showAnswer = true;
+                            });
+                          } catch (_) {
+                            // Keep the question retryable when persistence fails.
+                          }
                         },
                   child: const Text('تحقق من الإجابة'),
                 ),
