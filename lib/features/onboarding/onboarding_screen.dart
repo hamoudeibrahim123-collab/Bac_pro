@@ -36,6 +36,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadSavedProfile();
+  }
+
+  Future<void> _loadSavedProfile() async {
+    final p = await SharedPreferences.getInstance();
+    final completed = p.getBool(_done) ?? false;
+    if (completed) {
+      if (mounted) context.go(AppRoutes.dashboard);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _track = p.getString(_branch);
+      _minutes = p.getInt(_goal) ?? 120;
+      _priorityValue = p.getString(_priority) ?? 'معالجة نقاط الضعف';
+      _confidenceValue = p.getInt(_confidence) ?? 2;
+      final rawExam = p.getString(_exam);
+      _examDate = rawExam == null ? null : DateTime.tryParse(rawExam);
+    });
+  }
+
+  @override
   void dispose() {
     _pages.dispose();
     super.dispose();
