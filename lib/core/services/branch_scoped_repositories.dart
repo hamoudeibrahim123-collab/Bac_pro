@@ -106,9 +106,16 @@ final branchMistakesProvider = StreamProvider<List<Mistake>>((ref) async* {
 final branchReviewsProvider = StreamProvider<List<Review>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final mistakes = await ref.watch(branchMistakesProvider.future);
-  final ids = mistakes.map((m) => m.id).toSet();
+  final cards = await ref.watch(branchFlashcardsProvider.future);
+  final mistakeIds = mistakes.map((m) => m.id).toSet();
+  final flashcardIds = cards.map((c) => c.id).toSet();
   final query = db.select(db.reviews)
-    ..where((review) => review.mistakeId.isNull() | review.mistakeId.isIn(ids))
+    ..where(
+      (review) =>
+          (review.mistakeId.isNull() & review.flashcardId.isNull()) |
+          review.mistakeId.isIn(mistakeIds) |
+          review.flashcardId.isIn(flashcardIds),
+    )
     ..orderBy([(t) => OrderingTerm.desc(t.scheduledAt)]);
   yield* query.watch();
 });
