@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bac_pro/core/theme/app_theme.dart';
+
 import 'package:bac_pro/features/onboarding/onboarding_screen.dart';
 
 void main() {
@@ -62,6 +64,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('موعد الامتحان'), findsOneWidget);
     }
+  });
+
+  testWidgets('dark onboarding keeps the next action visibly painted', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: ThemeMode.dark,
+        home: const OnboardingScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أدبي'));
+    await tester.pumpAndSettle();
+
+    final action = find.byKey(const ValueKey('onboarding-next-action'));
+    expect(action, findsOneWidget);
+    expect(tester.getSize(action), const Size(276, 52));
+
+    final decorated = tester.widget<DecoratedBox>(
+      find.descendant(
+        of: action,
+        matching: find.byType(DecoratedBox),
+      ).first,
+    );
+    final decoration = decorated.decoration as BoxDecoration;
+    expect(decoration.color, const Color(0xFFB8C1FF));
   });
 
   testWidgets('onboarding fits a compact phone without overflow', (tester) async {
