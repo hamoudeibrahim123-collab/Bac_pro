@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../database/app_database.dart';
-import '../../database/database_repositories.dart';
+import '../../core/router/app_router.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
@@ -63,7 +63,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ...day.map(
             (t) => Card(
               child: ListTile(
-                onTap: () => context.push('/tasks'),
+                onTap: () => context.push(AppRoutes.tasks),
                 trailing: const Icon(Icons.chevron_left),
                 leading: Icon(
                   t.completed ? Icons.check_circle : Icons.event_note,
