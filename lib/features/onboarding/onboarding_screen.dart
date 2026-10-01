@@ -398,35 +398,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                blurRadius: 14,
-                offset: Offset(0, -3),
-              ),
-            ],
-          ),
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: [
               if (_page > 0)
-                OutlinedButton(
-                  onPressed: _saving
-                      ? null
-                      : () => _pages.previousPage(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOut,
-                          ),
-                  child: const Text('رجوع'),
+                Flexible(
+                  flex: 0,
+                  child: OutlinedButton(
+                    onPressed: _saving
+                        ? null
+                        : () => _pages.previousPage(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                            ),
+                    child: const Text('رجوع'),
+                  ),
                 ),
               if (_page > 0) const SizedBox(width: 12),
               Expanded(
                 child: _OnboardingActionButton(
+                  key: const ValueKey('onboarding-next-action'),
                   label: _page == 3 ? 'ابدأ الدراسة' : 'التالي',
                   enabled: !_saving,
                   loading: _saving,
@@ -443,6 +436,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
 class _OnboardingActionButton extends StatelessWidget {
   const _OnboardingActionButton({
+    super.key,
     required this.label,
     required this.enabled,
     required this.loading,
@@ -454,41 +448,62 @@ class _OnboardingActionButton extends StatelessWidget {
   final bool loading;
   final VoidCallback onPressed;
 
+  static const _darkActionColor = Color(0xFFB8C1FF);
+  static const _darkActionTextColor = Color(0xFF111425);
+  static const _lightActionColor = Color(0xFF3157D5);
+  static const _lightActionTextColor = Colors.white;
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final backgroundColor =
+        isDark ? _darkActionColor : _lightActionColor;
+    final foregroundColor =
+        isDark ? _darkActionTextColor : _lightActionTextColor;
+    final disabledBackground =
+        isDark ? const Color(0xFF2A2F3A) : const Color(0xFFE3E6EE);
+    final disabledForeground =
+        isDark ? const Color(0xFF8D94A3) : const Color(0xFF727887);
+
     return Semantics(
       button: true,
       enabled: enabled,
       label: label,
-      child: Material(
-        color: enabled ? colors.primary : colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: enabled ? backgroundColor : disabledBackground,
           borderRadius: BorderRadius.circular(16),
-          child: SizedBox(
-            height: 48,
-            child: Center(
-              child: loading
-                  ? SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colors.onPrimary,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: enabled ? onPressed : null,
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(
+              height: 52,
+              width: double.infinity,
+              child: Center(
+                child: loading
+                    ? SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: foregroundColor,
+                        ),
+                      )
+                    : Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: enabled
+                              ? foregroundColor
+                              : disabledForeground,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    )
-                  : Text(
-                      label,
-                      style: TextStyle(
-                        color: enabled
-                            ? colors.onPrimary
-                            : colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+              ),
             ),
           ),
         ),
