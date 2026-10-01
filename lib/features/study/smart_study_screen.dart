@@ -36,8 +36,8 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final storedItems = prefs.getStringList('plan_completed_items_$branch') ?? <String>[];
     if (!mounted) return;
     setState(() {
-      dailyGoal = storedGoal ?? 90;
-      minutes = dailyGoal.clamp(30, 360);
+      dailyGoal = (storedGoal ?? 90).clamp(30, 360);
+      minutes = dailyGoal;
       if (storedDay == dayKey) completedPlanItems.addAll(storedItems);
     });
   }
@@ -46,20 +46,36 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
 
   Future<void> _togglePlanItem(String key) async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      if (completedPlanItems.contains(key)) {
-        completedPlanItems.remove(key);
-      } else {
-        completedPlanItems.add(key);
-      }
-    });
     final branch = prefs.getString('onboarding_branch') ?? 'unknown';
-    await prefs.setString('plan_day_$branch', _dayKey(DateTime.now()));
-    await prefs.setStringList('plan_completed_items_$branch', completedPlanItems.toList());
-    ref.invalidate(mistakesProvider);
-    ref.invalidate(reviewsProvider);
-    ref.invalidate(studySessionsProvider);
-    ref.invalidate(examAttemptsProvider);
+    final nextItems = {...completedPlanItems};
+    if (nextItems.contains(key)) {
+      nextItems.remove(key);
+    } else {
+      nextItems.add(key);
+    }
+
+    try {
+      await prefs.setString('plan_day_$branch', _dayKey(DateTime.now()));
+      await prefs.setStringList(
+        'plan_completed_items_$branch',
+        nextItems.toList(growable: false),
+      );
+      if (!mounted) return;
+      setState(() {
+        completedPlanItems
+          ..clear()
+          ..addAll(nextItems);
+      });
+      ref.invalidate(branchMistakesProvider);
+      ref.invalidate(branchReviewsProvider);
+      ref.invalidate(branchStudySessionsProvider);
+      ref.invalidate(branchExamAttemptsProvider);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ حالة الخطة: $error')),
+      );
+    }
   }
 
   @override Widget build(BuildContext context) {
