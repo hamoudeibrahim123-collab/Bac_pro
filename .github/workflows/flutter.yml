@@ -172,6 +172,10 @@ jobs:
         with:
           version: '>= 363.0.0'
 
+      - name: Enable Firebase Test Lab APIs
+        run: |
+          gcloud services enable testing.googleapis.com toolresults.googleapis.com --project=bac-pro-e141a
+
       - name: Run Firebase Test Lab Robo test
         run: |
           gcloud firebase test android run \
