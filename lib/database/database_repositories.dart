@@ -169,17 +169,6 @@ class DatabaseActions {
     }
     final normalizedColor = colorHex.trim();
     if (!RegExp(r'^#[0-9A-Fa-f]{6}
-        .into(db.subjects)
-        .insert(
-          SubjectsCompanion.insert(
-            name: normalizedName,
-            colorHex: Value(normalizedColor),
-            icon: Value(icon),
-            coefficient: Value(safeCoefficient),
-            targetMastery: Value(safeTargetMastery),
-          ),
-        );
-  }
 
   Future<int> addLesson({
     required int subjectId,
@@ -537,7 +526,24 @@ final smartRecommendationsProvider =
       )
       .toList(growable: false);
 });
+).hasMatch(normalizedColor)) {
+      throw ArgumentError('لون المادة غير صالح.');
+    }
+    final safeTargetMastery = targetMastery.clamp(0, 100);
+    final safeCoefficient = coefficient.clamp(1, 100);
+    return db
+        .into(db.subjects)
+        .insert(
+          SubjectsCompanion.insert(
+            name: normalizedName,
+            colorHex: Value(normalizedColor),
+            icon: Value(icon),
+            coefficient: Value(safeCoefficient),
+            targetMastery: Value(safeTargetMastery),
+          ),
+        );
   }
+
   Future<int> addLesson({
     required int subjectId,
     required String title,
