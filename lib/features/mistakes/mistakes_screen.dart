@@ -47,15 +47,39 @@ class MistakesScreen extends ConsumerWidget {
                           ),
                           IconButton(
                             icon: const Icon(Icons.close),
-                            onPressed: () => ref
-                                .read(mistakesActionsProvider)
-                                .resolve(m, understood: false),
+                            onPressed: () async {
+                              try {
+                                await ref
+                                    .read(mistakesActionsProvider)
+                                    .resolve(m, understood: false);
+                              } catch (error) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('تعذر حفظ النتيجة: $error'),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
                           ),
                           IconButton(
                             icon: const Icon(Icons.check_circle_outline),
-                            onPressed: () => ref
-                                .read(mistakesActionsProvider)
-                                .resolve(m, understood: true),
+                            onPressed: () async {
+                              try {
+                                await ref
+                                    .read(mistakesActionsProvider)
+                                    .resolve(m, understood: true);
+                              } catch (error) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('تعذر حفظ النتيجة: $error'),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
                           ),
                         ],
                       ),
