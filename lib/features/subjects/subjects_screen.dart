@@ -55,8 +55,16 @@ class SubjectsScreen extends ConsumerWidget {
     );
     controller.dispose();
     if (name == null || name.isEmpty) return;
-    await ref.read(subjectsUseCaseProvider).addSubject(name: name);
-    ref.invalidate(branchSubjectsProvider);
+    try {
+      await ref.read(subjectsUseCaseProvider).addSubject(name: name);
+      ref.invalidate(branchSubjectsProvider);
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إضافة المادة: $error')),
+        );
+      }
+    }
   }
 
   int _masteryFor(Subject subject, List<Lesson> lessons) {
