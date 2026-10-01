@@ -27,33 +27,34 @@ class _GPAScreenState extends State<GPAScreen> {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKey);
       if (raw != null) {
-        final decoded = jsonDecode(raw);
-        if (decoded is List) {
-          final restored = decoded
-              .whereType<Map>()
-              .map(
-                (item) => _RowData.fromMap(Map<String, dynamic>.from(item)),
-              )
-              .toList();
-          if (restored.isNotEmpty) {
-            for (final row in rows) {
-              row.dispose();
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is List) {
+            final restored = decoded
+                .whereType<Map>()
+                .map(
+                  (item) => _RowData.fromMap(Map<String, dynamic>.from(item)),
+                )
+                .toList();
+            if (restored.isNotEmpty) {
+              for (final row in rows) {
+                row.dispose();
+              }
+              rows
+                ..clear()
+                ..addAll(restored);
             }
-            rows
-              ..clear()
-              ..addAll(restored);
           }
+        } catch (_) {
+          await prefs.remove(_storageKey);
         }
-      } catch (_) {
-        // Corrupt or incompatible local data must not prevent the calculator
-        // from opening. Discard only the unreadable snapshot.
-        await prefs.remove(_storageKey);
       }
     } catch (_) {
       // Keep the calculator usable with its default row.
     }
     if (mounted) setState(() => _loaded = true);
   }
+
 
   Future<void> _save() async {
     if (_saving) return;
