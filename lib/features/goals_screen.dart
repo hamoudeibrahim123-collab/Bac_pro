@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../database/database_repositories.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 
 class GoalsScreen extends ConsumerStatefulWidget {
   const GoalsScreen({super.key});
@@ -55,7 +55,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final minutes = ref.watch(todayStudyMinutesProvider);
+    final minutes = ref.watch(branchTodayStudyMinutesProvider);
     final progress = (minutes / target).clamp(0, 1).toDouble();
     return Scaffold(
       appBar: AppBar(title: const Text('الأهداف والإنجازات')),
@@ -96,7 +96,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
             child: ListTile(
               leading: const Icon(Icons.local_fire_department),
               title: const Text('سلسلة الدراسة'),
-              subtitle: Text('${ref.watch(studyStreakProvider)} يوم متتالٍ'),
+              subtitle: Text('${ref.watch(branchStudyStreakProvider)} يوم متتالٍ'),
             ),
           ),
           Card(
