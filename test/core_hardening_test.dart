@@ -1,6 +1,5 @@
 import 'package:bac_pro/core/auth/auth_api.dart';
 import 'package:bac_pro/database/app_database.dart';
-import 'package:bac_pro/database/database_repositories.dart';
 import 'package:bac_pro/features/exams/exam_engine_service.dart';
 import 'package:bac_pro/features/subjects/data/subjects_repository.dart';
 import 'package:bac_pro/features/flashcards/flashcards_repository.dart';
