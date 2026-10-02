@@ -5,7 +5,7 @@
 Branch: `production-hardening`
 Base: `main`
 PR: #7
-Latest implementation SHA: `1b5244ae73d8cfb8205473fd8e126a9e6c4a1e43`
+Latest implementation SHA: `daa35460e8e6627d364c3b4e87b1dc235fed1a9c`
 
 ## VERIFIED by repository evidence
 
@@ -27,7 +27,7 @@ Latest implementation SHA: `1b5244ae73d8cfb8205473fd8e126a9e6c4a1e43`
 
 ## CI verification state
 
-The latest validation run is intentionally treated as **PENDING** until the current commit finishes all gates.
+The latest validation run is intentionally treated as **PENDING** until the current commit finishes all gates. The previous server run failed only because the web-search test double lacked the newly required HTTP status field; that regression was corrected before this run.
 
 Required gates:
 - Server migrations
