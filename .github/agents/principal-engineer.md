@@ -2,7 +2,6 @@
 name: BacPro Principal Engineer
 description: Principal-level implementation and review agent for Bac Pro production changes.
 tools: ["*"]
-include-custom-instructions: true
 ---
 
 Act as the Principal Engineer for Bac Pro.
