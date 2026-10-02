@@ -127,7 +127,30 @@ class _Overview extends StatelessWidget {
   final Subject subject; final Stream<List<Lesson>> lessons; final Stream<List<Task>> tasks; final Stream<List<Flashcard>> cards; final Stream<List<Mistake>> mistakes; final Stream<List<StudySession>> sessions;
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
-    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(gradient: LinearGradient(colors: [Theme.of(context).colorScheme.primary, const Color(0xFF145277)]), borderRadius: BorderRadius.circular(22)), child: Row(children: [const BacProBrandMark(size: 56), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('مساحة ' + subject.name, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)), Text('الهدف ' + subject.targetMastery.toString() + '% • المعامل ' + subject.coefficient.toString(), style: const TextStyle(color: Colors.white70))]))])),
+    Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.secondary],
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          const BacProBrandMark(size: 56),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('مساحة ' + subject.name, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                Text('الهدف ' + subject.targetMastery.toString() + '% • المعامل ' + subject.coefficient.toString(), style: const TextStyle(color: Colors.white70)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
     _count(lessons, 'الدروس', Icons.menu_book_outlined, (x) => x.length),
     _count(tasks, 'المهام المفتوحة', Icons.task_alt, (x) => x.where((e) => !e.completed).length),
     _count(cards, 'بطاقات المراجعة', Icons.style_outlined, (x) => x.length),
