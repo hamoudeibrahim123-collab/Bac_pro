@@ -48,10 +48,21 @@ jobs:
           if [ -z "$base_sha" ] || ! git cat-file -e "$base_sha^{commit}" 2>/dev/null; then
             base_sha="HEAD^"
           fi
-          files="$(git diff --name-only "$base_sha" HEAD -- '*.dart')"
-          if [ -n "$files" ]; then
-            dart format --output=none --set-exit-if-changed $files
+          mapfile -t files < <(git diff --diff-filter=ACMRT --name-only "$base_sha" HEAD -- '*.dart')
+          existing=()
+          for file in "${files[@]}"; do
+            [ -f "$file" ] && existing+=("$file")
+          done
+          if [ "${#existing[@]}" -eq 0 ]; then
+            exit 0
           fi
+          dart format "${existing[@]}"
+          if git diff --quiet -- "${existing[@]}"; then
+            exit 0
+          fi
+          echo "::error::Dart formatting changes are required. Generated diff:"
+          git diff --no-ext-diff --no-color --unified=3 -- "${existing[@]}"
+          exit 1
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
