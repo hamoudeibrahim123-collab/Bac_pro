@@ -174,11 +174,16 @@ class DashboardScreen extends ConsumerWidget {
     if (lessons.isEmpty) return null;
 
     final mastered = lessons.where((x) => x.mastery >= 80).length;
-    final mastery = mastered / lessons.length * 100;
+    final mastery = lessons.isEmpty
+        ? 0.0
+        : mastered / lessons.length * 100;
 
     final unresolved = mistakes.where((x) => x.mastery < 80).length;
-    final mistakeScore =
-        (100 - unresolved / lessons.length * 100).clamp(0, 100).toDouble();
+    final mistakeScore = lessons.isEmpty
+        ? 100.0
+        : (100 - unresolved / lessons.length * 100)
+            .clamp(0, 100)
+            .toDouble();
 
     final now = DateTime.now();
     final due = reviews
