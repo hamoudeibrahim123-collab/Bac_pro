@@ -80,20 +80,21 @@ class _BacProBrandPainter extends CustomPainter {
     canvas.save();
     canvas.translate(52 * s, 62 * s);
     canvas.rotate(-0.42);
-    canvas.drawLine(15 * s, 0, -27 * s, 0, telescope);
     canvas.drawLine(
-      15 * s,
-      0,
-      27 * s,
-      0,
+      Offset(15 * s, 0),
+      Offset(-27 * s, 0),
+      telescope,
+    );
+    canvas.drawLine(
+      Offset(15 * s, 0),
+      Offset(27 * s, 0),
       Paint()
         ..color = const Color(0xFF8FA6B9)
         ..strokeWidth = 12 * s
         ..strokeCap = StrokeCap.round,
     );
     canvas.drawCircle(
-      27 * s,
-      0,
+      Offset(27 * s, 0),
       7 * s,
       Paint()..color = const Color(0xFF193654),
     );
@@ -103,9 +104,21 @@ class _BacProBrandPainter extends CustomPainter {
       ..color = const Color(0xFFAFC0D0)
       ..strokeWidth = 4 * s
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(50 * s, 68 * s, 42 * s, 94 * s, tripod);
-    canvas.drawLine(50 * s, 68 * s, 50 * s, 95 * s, tripod);
-    canvas.drawLine(50 * s, 68 * s, 59 * s, 94 * s, tripod);
+    canvas.drawLine(
+      Offset(50 * s, 68 * s),
+      Offset(42 * s, 94 * s),
+      tripod,
+    );
+    canvas.drawLine(
+      Offset(50 * s, 68 * s),
+      Offset(50 * s, 95 * s),
+      tripod,
+    );
+    canvas.drawLine(
+      Offset(50 * s, 68 * s),
+      Offset(59 * s, 94 * s),
+      tripod,
+    );
   }
 
   @override
