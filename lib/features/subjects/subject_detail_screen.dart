@@ -17,8 +17,9 @@ class SubjectDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final db = ref.watch(databaseProvider);
     return StreamBuilder<Subject?>(
-      stream: (db.select(db.subjects)..where((t) => t.id.equals(subjectId)))
-          .watchSingleOrNull(),
+      stream: (db.select(
+        db.subjects,
+      )..where((t) => t.id.equals(subjectId))).watchSingleOrNull(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -102,9 +103,19 @@ class _SubjectWorkspace extends ConsumerWidget {
           children: [
             _choice(context, 'lesson', Icons.menu_book_outlined, 'إضافة درس'),
             _choice(context, 'task', Icons.task_alt_rounded, 'إضافة مهمة'),
-            _choice(context, 'card', Icons.style_outlined, 'إضافة بطاقة مراجعة'),
+            _choice(
+              context,
+              'card',
+              Icons.style_outlined,
+              'إضافة بطاقة مراجعة',
+            ),
             _choice(context, 'question', Icons.quiz_outlined, 'إضافة سؤال'),
-            _choice(context, 'note', Icons.sticky_note_2_outlined, 'إضافة ملاحظة'),
+            _choice(
+              context,
+              'note',
+              Icons.sticky_note_2_outlined,
+              'إضافة ملاحظة',
+            ),
             _choice(context, 'formula', Icons.functions_rounded, 'إضافة قانون'),
           ],
         ),
@@ -140,11 +151,7 @@ class _SubjectWorkspace extends ConsumerWidget {
           );
         }
       } else if (type == 'question') {
-        final question = await _textDialog(
-          context,
-          'إضافة سؤال',
-          'نص السؤال',
-        );
+        final question = await _textDialog(context, 'إضافة سؤال', 'نص السؤال');
         if (question == null) return;
         final answer = await _textDialog(
           context,
@@ -259,23 +266,24 @@ class _Overview extends ConsumerWidget {
         ref.watch(subjectTasksProvider(subject.id)).value ?? const <Task>[];
     final cards =
         ref.watch(subjectFlashcardsProvider(subject.id)).value ??
-            const <Flashcard>[];
+        const <Flashcard>[];
     final mistakes =
         ref.watch(subjectMistakesProvider(subject.id)).value ??
-            const <Mistake>[];
+        const <Mistake>[];
     final notes =
         ref.watch(subjectNotesProvider(subject.id)).value ?? const <Note>[];
     final formulas =
         ref.watch(subjectFormulasProvider(subject.id)).value ??
-            const <Formula>[];
+        const <Formula>[];
     final papers =
         ref.watch(subjectExamPapersProvider(subject.id)).value ??
-            const <ExamPaper>[];
+        const <ExamPaper>[];
     final attempts =
         ref.watch(subjectExamAttemptsProvider(subject.id)).value ??
-            const <ExamAttempt>[];
-    final completedAttempts =
-        attempts.where((attempt) => attempt.finishedAt != null);
+        const <ExamAttempt>[];
+    final completedAttempts = attempts.where(
+      (attempt) => attempt.finishedAt != null,
+    );
     final answered = completedAttempts.fold<int>(
       0,
       (sum, attempt) =>
@@ -286,10 +294,12 @@ class _Overview extends ConsumerWidget {
       (sum, attempt) =>
           sum + attempt.correctQuestions.clamp(0, attempt.answeredQuestions),
     );
-    final examAccuracy = answered == 0 ? null : (correct / answered * 100).round();
+    final examAccuracy = answered == 0
+        ? null
+        : (correct / answered * 100).round();
     final documents =
         ref.watch(subjectCurriculumDocumentsProvider(subject.id)).value ??
-            const <CurriculumDocument>[];
+        const <CurriculumDocument>[];
     final mastery = ref.watch(subjectMasteryProvider(subject.id)).value ?? 0;
     final totalMinutes =
         ref.watch(subjectStudyMinutesProvider(subject.id)).value ?? 0;
@@ -299,7 +309,9 @@ class _Overview extends ConsumerWidget {
       final next = card.nextReviewAt;
       return next == null || !next.isAfter(DateTime.now());
     }).length;
-    final openMistakes = mistakes.where((mistake) => mistake.mastery < 80).length;
+    final openMistakes = mistakes
+        .where((mistake) => mistake.mastery < 80)
+        .length;
     final openTasks = tasks.where((task) => !task.completed).length;
 
     return ListView(
@@ -345,7 +357,10 @@ class _Overview extends ConsumerWidget {
               icon: Icons.analytics_outlined,
               subtitle: answered == 0
                   ? 'لا توجد إجابات مكتملة'
-                  : correct.toString() + ' من ' + answered.toString() + ' صحيحة',
+                  : correct.toString() +
+                        ' من ' +
+                        answered.toString() +
+                        ' صحيحة',
             ),
             _MetricCard(
               title: 'الأخطاء المفتوحة',
@@ -389,9 +404,8 @@ class _Overview extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         'مسار المادة',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w900,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w900),
                       ),
                     ),
                     Text(
@@ -441,9 +455,7 @@ class _SubjectHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.secondary],
-        ),
+        gradient: LinearGradient(colors: [scheme.primary, scheme.secondary]),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
@@ -571,13 +583,12 @@ class _LessonCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final examQuestions =
         ref.watch(lessonExamQuestionsProvider(lesson.id)).value ??
-            const <ExamQuestion>[];
+        const <ExamQuestion>[];
     final mistakes =
-        ref.watch(lessonMistakesProvider(lesson.id)).value ??
-            const <Mistake>[];
+        ref.watch(lessonMistakesProvider(lesson.id)).value ?? const <Mistake>[];
     final sessions =
         ref.watch(lessonStudySessionsProvider(lesson.id)).value ??
-            const <StudySession>[];
+        const <StudySession>[];
     final minutes = sessions
         .where((session) => session.isFocusSession)
         .fold<int>(0, (sum, session) => sum + session.durationMinutes);
@@ -621,7 +632,11 @@ class _LessonCard extends ConsumerWidget {
                   ),
                   _MiniChip(
                     icon: Icons.error_outline_rounded,
-                    text: mistakes.where((m) => m.mastery < 80).length.toString() +
+                    text:
+                        mistakes
+                            .where((m) => m.mastery < 80)
+                            .length
+                            .toString() +
                         ' أخطاء',
                   ),
                 ],
@@ -660,8 +675,8 @@ class _Tasks extends ConsumerWidget {
                 onChanged: task.completed
                     ? null
                     : (_) => ref
-                        .read(databaseActionsProvider)
-                        .completeTask(task.id),
+                          .read(databaseActionsProvider)
+                          .completeTask(task.id),
                 title: Text(task.title),
                 subtitle: Text(
                   task.estimatedMinutes.toString() +
@@ -686,10 +701,10 @@ class _Review extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cards =
         ref.watch(subjectFlashcardsProvider(subjectId)).value ??
-            const <Flashcard>[];
+        const <Flashcard>[];
     final mistakes =
         ref.watch(subjectMistakesProvider(subjectId)).value ??
-            const <Mistake>[];
+        const <Mistake>[];
     final now = DateTime.now();
     final dueCards = cards.where((card) {
       final next = card.nextReviewAt;
@@ -709,7 +724,8 @@ class _Review extends ConsumerWidget {
         _SectionHeader(
           icon: Icons.replay_rounded,
           title: 'مراجعة المادة',
-          subtitle: dueCards.length.toString() +
+          subtitle:
+              dueCards.length.toString() +
               ' بطاقات و ' +
               dueMistakes.length.toString() +
               ' أخطاء مستحقة',
@@ -721,34 +737,40 @@ class _Review extends ConsumerWidget {
               title: Text('لا توجد مراجعات مستحقة الآن.'),
             ),
           ),
-        ...dueCards.take(20).map(
-          (card) => Card(
-            child: ListTile(
-              leading: const Icon(Icons.style_outlined),
-              title: Text(card.front),
-              subtitle: Text(card.tags.isEmpty ? 'بطاقة مراجعة' : card.tags),
+        ...dueCards
+            .take(20)
+            .map(
+              (card) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.style_outlined),
+                  title: Text(card.front),
+                  subtitle: Text(
+                    card.tags.isEmpty ? 'بطاقة مراجعة' : card.tags,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
         const SizedBox(height: 12),
-        ...dueMistakes.take(20).map(
-          (mistake) => Card(
-            child: ListTile(
-              leading: const Icon(Icons.error_outline_rounded),
-              title: Text(
-                mistake.note?.isNotEmpty == true
-                    ? mistake.note!
-                    : 'خطأ يحتاج إعادة تدريب',
-              ),
-              subtitle: Text(
-                'الإتقان ' +
-                    mistake.mastery.toString() +
-                    '% • ' +
-                    mistake.category,
+        ...dueMistakes
+            .take(20)
+            .map(
+              (mistake) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.error_outline_rounded),
+                  title: Text(
+                    mistake.note?.isNotEmpty == true
+                        ? mistake.note!
+                        : 'خطأ يحتاج إعادة تدريب',
+                  ),
+                  subtitle: Text(
+                    'الإتقان ' +
+                        mistake.mastery.toString() +
+                        '% • ' +
+                        mistake.category,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
       ],
     );
   }
@@ -764,7 +786,7 @@ class _Exams extends ConsumerWidget {
     final papers = ref.watch(subjectExamPapersProvider(subjectId));
     final attempts =
         ref.watch(subjectExamAttemptsProvider(subjectId)).value ??
-            const <ExamAttempt>[];
+        const <ExamAttempt>[];
     return papers.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => Center(child: Text('تعذر تحميل الامتحانات: $error')),
@@ -838,7 +860,7 @@ class _NotesAndFormulas extends ConsumerWidget {
         ref.watch(subjectNotesProvider(subjectId)).value ?? const <Note>[];
     final formulas =
         ref.watch(subjectFormulasProvider(subjectId)).value ??
-            const <Formula>[];
+        const <Formula>[];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
@@ -904,9 +926,7 @@ class _Mistakes extends ConsumerWidget {
       data: (items) {
         final open = items.where((mistake) => mistake.mastery < 80).toList();
         if (items.isEmpty) {
-          return const Center(
-            child: Text('لم تسجل أخطاء لهذه المادة بعد.'),
-          );
+          return const Center(child: Text('لم تسجل أخطاء لهذه المادة بعد.'));
         }
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
@@ -940,7 +960,8 @@ class _Mistakes extends ConsumerWidget {
                     (mistake.lessonId == null
                             ? 'غير مرتبط بدرس'
                             : 'الدرس: ' +
-                                (lessonNames[mistake.lessonId] ?? 'غير معروف')) +
+                                  (lessonNames[mistake.lessonId] ??
+                                      'غير معروف')) +
                         '\nالتصنيف: ' +
                         mistake.category +
                         ' • الإتقان: ' +
@@ -967,7 +988,7 @@ class _RecentStudy extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions =
         ref.watch(subjectStudySessionsProvider(subjectId)).value ??
-            const <StudySession>[];
+        const <StudySession>[];
     return Card(
       child: Column(
         children: [
@@ -983,16 +1004,18 @@ class _RecentStudy extends ConsumerWidget {
                 child: Text('لم تسجل جلسات لهذه المادة بعد.'),
               ),
             ),
-          ...sessions.take(5).map(
-            (session) => ListTile(
-              dense: true,
-              leading: const Icon(Icons.timer_outlined),
-              title: Text(session.durationMinutes.toString() + ' دقيقة'),
-              subtitle: Text(
-                session.sessionType + ' • ' + _date(session.startedAt),
+          ...sessions
+              .take(5)
+              .map(
+                (session) => ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.timer_outlined),
+                  title: Text(session.durationMinutes.toString() + ' دقيقة'),
+                  subtitle: Text(
+                    session.sessionType + ' • ' + _date(session.startedAt),
+                  ),
+                ),
               ),
-            ),
-          ),
         ],
       ),
     );
@@ -1015,7 +1038,7 @@ class _RecentExams extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final attempts =
         ref.watch(subjectExamAttemptsProvider(subjectId)).value ??
-            const <ExamAttempt>[];
+        const <ExamAttempt>[];
     return Card(
       child: Column(
         children: [
@@ -1031,20 +1054,22 @@ class _RecentExams extends ConsumerWidget {
                 child: Text('لا توجد محاولات امتحان لهذه المادة بعد.'),
               ),
             ),
-          ...attempts.take(5).map(
-            (attempt) => ListTile(
-              dense: true,
-              leading: const Icon(Icons.assignment_turned_in_outlined),
-              title: Text(attempt.title),
-              subtitle: Text(
-                attempt.correctQuestions.toString() +
-                    ' / ' +
-                    attempt.totalQuestions.toString() +
-                    ' • ' +
-                    (attempt.finishedAt == null ? 'غير مكتمل' : 'مكتمل'),
+          ...attempts
+              .take(5)
+              .map(
+                (attempt) => ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.assignment_turned_in_outlined),
+                  title: Text(attempt.title),
+                  subtitle: Text(
+                    attempt.correctQuestions.toString() +
+                        ' / ' +
+                        attempt.totalQuestions.toString() +
+                        ' • ' +
+                        (attempt.finishedAt == null ? 'غير مكتمل' : 'مكتمل'),
+                  ),
+                ),
               ),
-            ),
-          ),
         ],
       ),
     );
@@ -1073,9 +1098,8 @@ class _SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w900),
             ),
           ),
           Text(subtitle),
