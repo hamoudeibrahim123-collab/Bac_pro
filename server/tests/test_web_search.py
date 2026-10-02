@@ -55,8 +55,11 @@ def test_web_search_rejects_missing_query():
 
 def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
-    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get)}))
-    monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
+    monkeypatch.setattr(main, "_fetch_pinned_web_page", lambda url: (
+        200,
+        {"content-type": "text/html; charset=utf-8"},
+        FakeResponse.content,
+    ))
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     client = TestClient(main.app)
@@ -71,8 +74,11 @@ def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
 
 def test_web_search_requires_public_resolved_host(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
-    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get)}))
-    monkeypatch.setattr(main, "is_safe_web_host", lambda host: host == "moed.gov.sy")
+    monkeypatch.setattr(main, "_fetch_pinned_web_page", lambda url: (
+        200,
+        {"content-type": "text/html; charset=utf-8"},
+        FakeResponse.content,
+    ))
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     client = TestClient(main.app)
@@ -215,6 +221,65 @@ def test_web_search_rejects_unvalidated_redirect(monkeypatch):
     response = client.get("/v1/web/search", params={"q": "redirect", "count": 5})
     assert response.status_code == 200
     assert response.json()["results"] == []
+
+
+def test_public_addresses_reject_private_dns_answer(monkeypatch):
+    monkeypatch.setattr(
+        main.socket,
+        "getaddrinfo",
+        lambda *args, **kwargs: [
+            (2, 1, 6, "", ("127.0.0.1", 443)),
+        ],
+    )
+    assert main.is_safe_web_host("example.com") is False
+
+
+def test_pinned_fetch_uses_resolved_ip_without_proxy(monkeypatch):
+    seen = {}
+
+    class FakeConnection:
+        def __init__(self, host, resolved_ip, *, context, timeout):
+            seen["host"] = host
+            seen["resolved_ip"] = resolved_ip
+            seen["timeout"] = timeout
+
+        def request(self, method, path, headers):
+            seen["request"] = (method, path, headers)
+
+        def getresponse(self):
+            class Response:
+                status = 200
+
+                def getheader(self, name):
+                    return "0" if name == "Content-Length" else "text/html"
+
+                def getheaders(self):
+                    return [("content-type", "text/html; charset=utf-8")]
+
+                def read(self, size):
+                    return b"<html></html>"
+
+            return Response()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(
+        main,
+        "_public_addresses",
+        lambda host: ("93.184.216.34",),
+    )
+    monkeypatch.setattr(main, "_PinnedHTTPSConnection", FakeConnection)
+
+    status, headers, body = main._fetch_pinned_web_page(
+        "https://example.com/lesson?q=test"
+    )
+    assert status == 200
+    assert headers["content-type"].startswith("text/html")
+    assert body == b"<html></html>"
+    assert seen["host"] == "example.com"
+    assert seen["resolved_ip"] == "93.184.216.34"
+    assert seen["request"][2]["Host"] == "example.com"
 
 def test_google_login_verifies_issuer_and_email(monkeypatch):
     previous_client_id = main.GOOGLE_CLIENT_ID
