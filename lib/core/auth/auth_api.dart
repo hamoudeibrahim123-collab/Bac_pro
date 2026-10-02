@@ -204,6 +204,8 @@ class AuthApi {
           return 'الخادم غير متاح مؤقتاً. حاول لاحقاً.';
         case 'ADMIN_ONLY':
           return 'ليس لديك صلاحية لتنفيذ هذه العملية.';
+        case 'AUTHENTICATION_REQUIRED':
+        case 'INVALID_OR_EXPIRED_TOKEN':
         case 'UNAUTHORIZED':
           return 'جلسة الدخول غير صالحة.';
         case 'ACCOUNT_UNAVAILABLE':
