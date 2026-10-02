@@ -150,7 +150,7 @@ class AuthApi {
         )
         .timeout(const Duration(seconds: 15));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw AuthApiException(_message(response));
+      throw AuthApiException(_message(response), code: _errorCode(response));
     }
   }
 
@@ -163,7 +163,7 @@ class AuthApi {
         )
         .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
-      throw AuthApiException(_message(response));
+      throw AuthApiException(_message(response), code: _errorCode(response));
     }
     return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
   }
@@ -175,6 +175,16 @@ class AuthApi {
     return AuthSession.fromJson(
       Map<String, dynamic>.from(jsonDecode(response.body) as Map),
     );
+  }
+
+  String? _errorCode(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['error'] is String) {
+        return decoded['error'] as String;
+      }
+    } catch (_) {}
+    return null;
   }
 
   String _message(http.Response response) {
@@ -250,8 +260,9 @@ class AuthApi {
 }
 
 class AuthApiException implements Exception {
-  const AuthApiException(this.message);
+  const AuthApiException(this.message, {this.code});
   final String message;
+  final String? code;
   @override
   String toString() => message;
 }
