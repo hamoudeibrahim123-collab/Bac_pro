@@ -19,6 +19,7 @@ def test_create_session_does_not_commit_its_callers_transaction():
         id=42,
         email="transaction@example.com",
         password_hash="hash",
+        email_verified=False,
     )
 
     response = main.create_session(session, user)
