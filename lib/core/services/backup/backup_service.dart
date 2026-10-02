@@ -11,6 +11,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../database/app_database.dart';
 import '../../security/secure_file_guard.dart';
 
+class _RestoreFilePlan {
+  const _RestoreFilePlan({
+    required this.finalPaths,
+    required this.createdFinalPaths,
+    required this.stagedPaths,
+  });
+
+  final Map<String, String> finalPaths;
+  final Set<String> createdFinalPaths;
+  final Set<String> stagedPaths;
+}
+
+class _PreferenceSnapshot {
+  const _PreferenceSnapshot({
+    required this.values,
+    required this.presentKeys,
+    required this.trackedKeys,
+  });
+
+  final Map<String, dynamic> values;
+  final Set<String> presentKeys;
+  final Set<String> trackedKeys;
+}
+
 class BackupService {
   final AppDatabase db;
 
@@ -58,25 +82,47 @@ class BackupService {
 
     final restorePayload = Map<String, dynamic>.from(decoded);
     final isV2 = restorePayload['format'] == 'bac_pro_backup_v2';
-    final stagedFiles = isV2
-        ? await _stageCurriculumFiles(restorePayload['curriculumFiles'])
-        : <String, String>{};
+    _RestoreFilePlan? filePlan;
+    _PreferenceSnapshot? preferenceSnapshot;
+    var preferencesApplied = false;
+
     try {
       if (isV2) {
+        filePlan = await _prepareRestoreFiles(
+          restorePayload['curriculumFiles'],
+        );
         restorePayload['curriculumDocuments'] = _rewriteDocumentPaths(
           restorePayload['curriculumDocuments'],
-          stagedFiles,
+          filePlan.finalPaths,
         );
-      }
-      await _restore(restorePayload);
-      if (isV2) {
-        await _materializeRestoredFiles(stagedFiles);
+        preferenceSnapshot = await _snapshotPreferences(
+          restorePayload['preferences'],
+        );
         await _restorePreferences(restorePayload['preferences']);
-        await _deleteFiles(stagedFiles.values);
+        preferencesApplied = true;
       }
-    } catch (_) {
-      await _deleteFiles(stagedFiles.values);
-      rethrow;
+
+      await _restore(restorePayload);
+    } catch (error) {
+      if (preferencesApplied && preferenceSnapshot != null) {
+        try {
+          await _restorePreferenceSnapshot(preferenceSnapshot);
+        } catch (rollbackError) {
+          throw StateError(
+            'فشل استعادة النسخة الاحتياطية، كما تعذر التراجع عن الإعدادات المحلية: ' +
+                rollbackError.toString(),
+          );
+        }
+      }
+      if (filePlan != null) {
+        await _deleteFiles(filePlan.createdFinalPaths);
+        await _deleteFiles(filePlan.stagedPaths);
+      }
+      throw error;
+    }
+
+    if (filePlan != null) {
+      await _deleteFiles(filePlan.stagedPaths);
     }
     return true;
   }
@@ -379,105 +425,241 @@ class BackupService {
     return values;
   }
 
-  Future<Map<String, String>> _stageCurriculumFiles(dynamic raw) async {
-    if (raw == null) return {};
-    if (raw is! List) throw const FormatException('ملفات المنهاج في النسخة الاحتياطية غير صالحة.');
-    final root = Directory(p.join((await getApplicationDocumentsDirectory()).path, 'curriculum', 'restore_staging'));
+  Future<_RestoreFilePlan> _prepareRestoreFiles(dynamic raw) async {
+    if (raw == null) {
+      return const _RestoreFilePlan(
+        finalPaths: <String, String>{},
+        createdFinalPaths: <String>{},
+        stagedPaths: <String>{},
+      );
+    }
+    if (raw is! List) {
+      throw const FormatException(
+        'ملفات المنهاج في النسخة الاحتياطية غير صالحة.',
+      );
+    }
+
+    final appDocuments = await getApplicationDocumentsDirectory();
+    final root = Directory(p.join(appDocuments.path, 'curriculum'));
     await root.create(recursive: true);
-    final paths = <String, String>{};
+
+    final stagingRoot = Directory(
+      p.join(
+        root.path,
+        'restore_staging_' +
+            DateTime.now().microsecondsSinceEpoch.toString(),
+      ),
+    );
+    await stagingRoot.create(recursive: true);
+
+    final finalPaths = <String, String>{};
+    final createdFinalPaths = <String>{};
+    final stagedPaths = <String>{};
+
     try {
       for (final item in raw) {
-        if (item is! Map) throw const FormatException('مدخل ملف منهاج غير صالح.');
+        if (item is! Map) {
+          throw const FormatException('مدخل ملف منهاج غير صالح.');
+        }
+
         final entry = Map<String, dynamic>.from(item);
         final sha = entry['sha256'];
         final name = entry['fileName'];
         final encoded = entry['bytesBase64'];
-        if (sha is! String || sha.length != 64 || name is! String || encoded is! String) {
-          throw const FormatException('بيانات ملف المنهاج ناقصة.');
+
+        if (sha is! String ||
+            !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(sha) ||
+            name is! String ||
+            encoded is! String) {
+          throw const FormatException(
+            'بيانات ملف المنهاج ناقصة أو غير صالحة.',
+          );
         }
+
         final bytes = base64Decode(encoded);
         SecureFileGuard.validatePdf(name, bytes);
-        if (SecureFileGuard.sha256Bytes(bytes) != sha) throw const FormatException('فشل التحقق من سلامة ملف المنهاج.');
-        final destination = File(p.join(root.path, sha.substring(0, 16) + '_' + SecureFileGuard.safeFileName(name)));
-        if (!SecureFileGuard.isInsideDirectory(destination.path, root.path)) throw const FileSystemException('مسار استعادة المنهاج غير آمن.');
-        await destination.writeAsBytes(bytes, flush: true);
-        paths[sha] = destination.path;
+        if (SecureFileGuard.sha256Bytes(bytes) != sha) {
+          throw const FormatException('فشل التحقق من سلامة ملف المنهاج.');
+        }
+
+        final safeName = SecureFileGuard.safeFileName(name);
+        final fileName = sha.substring(0, 16) + '_' + safeName;
+        final stagedFile = File(p.join(stagingRoot.path, fileName));
+        if (!SecureFileGuard.isInsideDirectory(
+          stagedFile.path,
+          stagingRoot.path,
+        )) {
+          throw const FileSystemException('مسار استعادة المنهاج غير آمن.');
+        }
+        await stagedFile.writeAsBytes(bytes, flush: true);
+        stagedPaths.add(stagedFile.path);
+
+        final finalFile = File(p.join(root.path, fileName));
+        if (!SecureFileGuard.isInsideDirectory(
+          finalFile.path,
+          root.path,
+        )) {
+          throw const FileSystemException('مسار ملف الاستعادة غير آمن.');
+        }
+
+        if (await finalFile.exists()) {
+          final existingBytes = await finalFile.readAsBytes();
+          SecureFileGuard.validatePdf(finalFile.path, existingBytes);
+          if (SecureFileGuard.sha256Bytes(existingBytes) != sha) {
+            throw const FormatException(
+              'يوجد ملف منهاج محلي مختلف عن الملف الموجود في النسخة الاحتياطية.',
+            );
+          }
+        } else {
+          await stagedFile.copy(finalFile.path);
+          createdFinalPaths.add(finalFile.path);
+        }
+
+        finalPaths[sha] = finalFile.path;
       }
-      return paths;
+
+      return _RestoreFilePlan(
+        finalPaths: finalPaths,
+        createdFinalPaths: createdFinalPaths,
+        stagedPaths: stagedPaths,
+      );
     } catch (_) {
-      await _deleteFiles(paths.values);
-      if (await root.exists()) await root.delete(recursive: true);
+      await _deleteFiles(createdFinalPaths);
+      await _deleteFiles(stagedPaths);
+      if (await stagingRoot.exists()) {
+        await stagingRoot.delete(recursive: true);
+      }
       rethrow;
     }
   }
 
-  List<dynamic> _rewriteDocumentPaths(dynamic raw, Map<String, String> files) {
-    if (raw is! List) throw const FormatException('سجلات مستندات المنهاج غير صالحة.');
+  List<dynamic> _rewriteDocumentPaths(
+    dynamic raw,
+    Map<String, String> files,
+  ) {
+    if (raw is! List) {
+      throw const FormatException(
+        'سجلات مستندات المنهاج غير صالحة.',
+      );
+    }
+
     return raw.map((item) {
-      if (item is! Map) throw const FormatException('سجل مستند منهاج غير صالح.');
+      if (item is! Map) {
+        throw const FormatException('سجل مستند منهاج غير صالح.');
+      }
       final document = Map<String, dynamic>.from(item);
       final sha = document['sha256'];
-      if (sha is! String || files[sha] == null) throw const FormatException('ملف مستند المنهاج مفقود من النسخة الاحتياطية.');
-      document['localPath'] = files[sha];
+      final finalPath = sha is String ? files[sha] : null;
+      if (finalPath == null) {
+        throw const FormatException(
+          'ملف مستند المنهاج مفقود من النسخة الاحتياطية.',
+        );
+      }
+      document['localPath'] = finalPath;
       return document;
     }).toList();
   }
 
+  Future<_PreferenceSnapshot> _snapshotPreferences(dynamic raw) async {
+    if (raw == null) {
+      return const _PreferenceSnapshot(
+        values: <String, dynamic>{},
+        presentKeys: <String>{},
+        trackedKeys: <String>{},
+      );
+    }
+    if (raw is! Map) {
+      throw const FormatException('إعدادات النسخة الاحتياطية غير صالحة.');
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final trackedKeys = raw.keys.whereType<String>().toSet();
+    final values = <String, dynamic>{};
+    final presentKeys = <String>{};
+
+    for (final key in trackedKeys) {
+      if (!prefs.containsKey(key)) continue;
+      final value = prefs.get(key);
+      if (value is String ||
+          value is bool ||
+          value is int ||
+          value is double ||
+          value is List<String>) {
+        values[key] = value;
+        presentKeys.add(key);
+      }
+    }
+
+    return _PreferenceSnapshot(
+      values: values,
+      presentKeys: presentKeys,
+      trackedKeys: trackedKeys,
+    );
+  }
+
   Future<void> _restorePreferences(dynamic raw) async {
     if (raw == null) return;
-    if (raw is! Map) throw const FormatException('إعدادات النسخة الاحتياطية غير صالحة.');
+    if (raw is! Map) {
+      throw const FormatException('إعدادات النسخة الاحتياطية غير صالحة.');
+    }
+
     final prefs = await SharedPreferences.getInstance();
     for (final entry in Map<String, dynamic>.from(raw).entries) {
       final value = entry.value;
-      if (value is String) await prefs.setString(entry.key, value);
-      else if (value is bool) await prefs.setBool(entry.key, value);
-      else if (value is int) await prefs.setInt(entry.key, value);
-      else if (value is double) await prefs.setDouble(entry.key, value);
-      else if (value is List && value.every((item) => item is String)) await prefs.setStringList(entry.key, value.cast<String>());
+      if (value is String) {
+        await prefs.setString(entry.key, value);
+      } else if (value is bool) {
+        await prefs.setBool(entry.key, value);
+      } else if (value is int) {
+        await prefs.setInt(entry.key, value);
+      } else if (value is double) {
+        await prefs.setDouble(entry.key, value);
+      } else if (value is List && value.every((item) => item is String)) {
+        await prefs.setStringList(
+          entry.key,
+          value.cast<String>(),
+        );
+      } else {
+        throw FormatException(
+          'نوع إعداد غير مدعوم في النسخة الاحتياطية: ' + entry.key,
+        );
+      }
+    }
+  }
+
+  Future<void> _restorePreferenceSnapshot(
+    _PreferenceSnapshot snapshot,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in snapshot.trackedKeys) {
+      if (snapshot.presentKeys.contains(key)) {
+        final value = snapshot.values[key];
+        if (value is String) {
+          await prefs.setString(key, value);
+        } else if (value is bool) {
+          await prefs.setBool(key, value);
+        } else if (value is int) {
+          await prefs.setInt(key, value);
+        } else if (value is double) {
+          await prefs.setDouble(key, value);
+        } else if (value is List<String>) {
+          await prefs.setStringList(key, value);
+        } else {
+          throw StateError(
+            'نوع إعداد محلي غير مدعوم أثناء التراجع: ' + key,
+          );
+        }
+      } else {
+        await prefs.remove(key);
+      }
     }
   }
 
   Future<void> _deleteFiles(Iterable<String> paths) async {
-    for (final path in paths) {
+    for (final path in paths.toSet()) {
       final file = File(path);
       if (await file.exists()) await file.delete();
     }
-  }
-
-  Future<void> _materializeRestoredFiles(
-    Map<String, String> stagedFiles,
-  ) async {
-    if (stagedFiles.isEmpty) return;
-    final root = Directory(p.join(
-      (await getApplicationDocumentsDirectory()).path,
-      'curriculum',
-    ));
-    await root.create(recursive: true);
-
-    final finalPaths = <String, String>{};
-    for (final entry in stagedFiles.entries) {
-      final source = File(entry.value);
-      if (!await source.exists()) {
-        throw FileSystemException('ملف الاستعادة المؤقت غير موجود.', entry.value);
-      }
-      final name = p.basename(entry.value);
-      final destination = File(p.join(root.path, name));
-      if (!SecureFileGuard.isInsideDirectory(destination.path, root.path)) {
-        throw const FileSystemException('مسار ملف الاستعادة غير آمن.');
-      }
-      await source.copy(destination.path);
-      finalPaths[entry.key] = destination.path;
-    }
-
-    await db.transaction(() async {
-      for (final entry in finalPaths.entries) {
-        await (db.update(db.curriculumDocuments)
-              ..where((t) => t.sha256.equals(entry.key)))
-            .write(
-          CurriculumDocumentsCompanion(localPath: Value(entry.value)),
-        );
-      }
-    });
   }
 
   Future<void> _restore(Map<String, dynamic> p) async {
