@@ -140,8 +140,13 @@ def _fetch_pinned_web_page(url: str, *, max_bytes: int = 2_500_000):
             if 300 <= response.status < 400:
                 return response.status, dict(response.getheaders()), b""
             content_length = response.getheader("Content-Length")
-            if content_length is not None and int(content_length) > max_bytes:
-                return response.status, dict(response.getheaders()), b""
+            if content_length is not None:
+                try:
+                    declared_length = int(content_length)
+                except ValueError:
+                    return response.status, dict(response.getheaders()), b""
+                if declared_length < 0 or declared_length > max_bytes:
+                    return response.status, dict(response.getheaders()), b""
             body = response.read(max_bytes + 1)
             if len(body) > max_bytes:
                 return response.status, dict(response.getheaders()), b""
@@ -160,7 +165,7 @@ def _decode_web_body(body: bytes, content_type: str) -> str:
     marker = "charset="
     lower = content_type.lower()
     if marker in lower:
-        charset = lower.split(marker, 1)[1].split(";", 1)[0].strip(" \\"'")
+        charset = lower.split(marker, 1)[1].split(";", 1)[0].strip(" \\t\"'")
     try:
         return body.decode(charset, errors="replace")
     except LookupError:
