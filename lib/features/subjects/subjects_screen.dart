@@ -234,6 +234,7 @@ class SubjectsScreen extends ConsumerWidget {
                         subject.name,
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
+                      onTap: () => context.push('${AppRoutes.subjects}/${subject.id}'),
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 5),
                         child: Text(
