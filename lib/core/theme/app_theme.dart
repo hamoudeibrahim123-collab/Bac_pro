@@ -117,18 +117,35 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        elevation: 8,
+        elevation: 10,
         height: 78,
-        backgroundColor: isDark ? const Color(0xFF0C2844) : Colors.white,
-        indicatorColor: isDark ? const Color(0xFF18506A) : const Color(0xFFDDEFF0),
-        labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: scheme.onSurface),
+        backgroundColor: navyDeep,
+        indicatorColor: gold,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: states.contains(WidgetState.selected)
+                ? navyDeep
+                : Colors.white70,
+          ),
         ),
-        iconTheme: WidgetStatePropertyAll(IconThemeData(color: scheme.onSurfaceVariant)),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? navyDeep
+                : Colors.white70,
+          ),
+        ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         indicatorShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusMedium),
         ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: gold,
+        foregroundColor: navyDeep,
+        elevation: 6,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
