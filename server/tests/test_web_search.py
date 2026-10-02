@@ -40,6 +40,11 @@ def fake_extract(*args, **kwargs):
     return "محتوى تعليمي موثوق " * 40
 
 
+def test_module_test_database_is_initialized_for_sqlite():
+    if main.DATABASE_URL.startswith("sqlite"):
+        main.Base.metadata.create_all(main.engine)
+
+
 def test_web_search_rejects_missing_query():
     client = TestClient(main.app)
     response = client.get("/v1/web/search")
@@ -117,10 +122,7 @@ def test_admin_can_suspend_user_and_revoke_access():
         )
         assert blocked.status_code == 401
 
-        audits = client.get(
-            "/v1/admin/login-audits",
-            headers={"Authorization": f"Bearer {admin.json()['accessToken']}"},
-        )
+        audits = client.get("/v1/admin/login-audits", headers={"Authorization": f"Bearer {admin.json()['accessToken']}"})
         assert audits.status_code == 200
         assert any(item["result"] == "admin_suspend" for item in audits.json())
 
