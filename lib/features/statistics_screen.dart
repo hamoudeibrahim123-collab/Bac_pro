@@ -6,6 +6,7 @@ import '../../database/database_repositories.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import 'mistakes/mistakes_repository.dart';
 
+import '../../core/widgets/bac_pro_brand_mark.dart';
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
   @override
@@ -31,7 +32,12 @@ class StatisticsScreen extends ConsumerWidget {
         )
         .fold<int>(0, (sum, s) => sum + s.durationMinutes);
     return Scaffold(
-      appBar: AppBar(title: const Text('الإحصائيات')),
+      appBar: AppBar(
+        leading: const Padding(
+          padding: EdgeInsets.all(8),
+          child: BacProBrandMark(size: 40),
+        ),
+        title: const Text('الإحصائيات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
