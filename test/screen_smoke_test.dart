@@ -33,58 +33,51 @@ import 'package:bac_pro/features/subjects/subjects_screen.dart';
 import 'package:bac_pro/features/tasks/tasks_screen.dart';
 
 void main() {
-  testWidgets('all primary route screens build without runtime exceptions', (tester) async {
+  _smoke('subjects', () => const SubjectsScreen());
+  _smoke('tasks', () => const TasksScreen());
+  _smoke('pomodoro', () => const PomodoroScreen());
+  _smoke('settings', () => const SettingsScreen());
+  _smoke('reviews', () => const ReviewsScreen());
+  _smoke('flashcards', () => const FlashcardsScreen());
+  _smoke('questions', () => const QuestionsScreen());
+  _smoke('mistakes', () => const MistakesScreen());
+  _smoke('curriculum', () => const CurriculumScreen());
+  _smoke('ai', () => const AIScreen());
+  _smoke('exams', () => const ExamPapersScreen());
+  _smoke('statistics', () => const StatisticsScreen());
+  _smoke('gpa', () => const GPAScreen());
+  _smoke('goals', () => const GoalsScreen());
+  _smoke('calendar', () => const CalendarScreen());
+  _smoke('smart-study', () => const SmartStudyScreen());
+  _smoke('smart-tutor', () => const SmartTutorScreen());
+  _smoke('smart-exam', () => const SmartExamScreen());
+  _smoke('notes', () => const NotesScreen());
+  _smoke('formulas', () => const FormulasScreen());
+  _smoke('gamification', () => const GamificationScreen());
+  _smoke('learning-report', () => const LearningReportScreen());
+  _smoke('security', () => const SecurityScreen());
+  _smoke('diagnostic', () => const DiagnosticExamScreen());
+  _smoke('subject-assessment', () => const SubjectLevelAssessmentScreen());
+}
+
+void _smoke(String name, Widget Function() builder) {
+  testWidgets('screen smoke: $name', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
 
-    final screens = <String, Widget Function()>{
-      'subjects': () => const SubjectsScreen(),
-      'tasks': () => const TasksScreen(),
-      'pomodoro': () => const PomodoroScreen(),
-      'settings': () => const SettingsScreen(),
-      'reviews': () => const ReviewsScreen(),
-      'flashcards': () => const FlashcardsScreen(),
-      'questions': () => const QuestionsScreen(),
-      'mistakes': () => const MistakesScreen(),
-      'curriculum': () => const CurriculumScreen(),
-      'ai': () => const AIScreen(),
-      'exams': () => const ExamPapersScreen(),
-      'statistics': () => const StatisticsScreen(),
-      'gpa': () => const GPAScreen(),
-      'goals': () => const GoalsScreen(),
-      'calendar': () => const CalendarScreen(),
-      'smart-study': () => const SmartStudyScreen(),
-      'smart-tutor': () => const SmartTutorScreen(),
-      'smart-exam': () => const SmartExamScreen(),
-      'notes': () => const NotesScreen(),
-      'formulas': () => const FormulasScreen(),
-      'gamification': () => const GamificationScreen(),
-      'learning-report': () => const LearningReportScreen(),
-      'security': () => const SecurityScreen(),
-      'diagnostic': () => const DiagnosticExamScreen(),
-      'subject-assessment': () => const SubjectLevelAssessmentScreen(),
-    };
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(home: builder()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
 
-    for (final entry in screens.entries) {
-      final db = AppDatabase(NativeDatabase.memory());
-      try {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [databaseProvider.overrideWithValue(db)],
-            child: MaterialApp(home: entry.value()),
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
-
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'Screen ${entry.key} threw during initial render',
-        );
-      } finally {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-        await db.close();
-      }
-    }
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'Screen $name threw during initial render',
+    );
   });
 }
