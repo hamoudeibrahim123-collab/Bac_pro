@@ -427,12 +427,25 @@ class LocalLLMService {
   Future<void> stop() => _controller.stop();
 
   Future<void> dispose() async {
-    if (_loaded) {
-      await _controller.stop().catchError((_) {});
+    Object? stopError;
+    StackTrace? stopStack;
+    try {
+      if (_loaded) {
+        try {
+          await _controller.stop();
+        } catch (error, stack) {
+          stopError = error;
+          stopStack = stack;
+        }
+      }
+    } finally {
       await _controller.dispose();
       _loaded = false;
       _model = null;
+      _client.close();
     }
-    _client.close();
+    if (stopError != null) {
+      Error.throwWithStackTrace(stopError!, stopStack!);
+    }
   }
 }
