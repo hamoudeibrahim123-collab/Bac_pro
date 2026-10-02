@@ -1,4 +1,6 @@
 import hashlib
+import http.client
+import ssl
 import hmac
 import asyncio
 import logging
@@ -58,16 +60,111 @@ WEB_TRUSTED_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in 
 WEB_OFFICIAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_OFFICIAL_DOMAINS", "moed.gov.sy,gov.sy").split(",") if x.strip())
 WEB_EDUCATIONAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_EDUCATIONAL_DOMAINS", "unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
 
-def is_safe_web_host(host: str) -> bool:
+def _public_addresses(host: str) -> tuple[str, ...]:
     try:
-        addresses = {item[4][0] for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
+        addresses = tuple(
+            dict.fromkeys(
+                item[4][0]
+                for item in socket.getaddrinfo(
+                    host,
+                    443,
+                    type=socket.SOCK_STREAM,
+                )
+            )
+        )
     except OSError:
-        return False
+        return ()
     for address in addresses:
-        ip = ipaddress.ip_address(address)
-        if not ip.is_global:
-            return False
-    return True
+        if not ipaddress.ip_address(address).is_global:
+            return ()
+    return addresses
+
+
+def is_safe_web_host(host: str) -> bool:
+    return bool(_public_addresses(host))
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(
+        self,
+        host: str,
+        resolved_ip: str,
+        *,
+        context: ssl.SSLContext,
+        timeout: float,
+    ) -> None:
+        super().__init__(resolved_ip, 443, context=context, timeout=timeout)
+        self._tls_server_hostname = host
+
+    def connect(self) -> None:
+        sock = socket.create_connection((self.host, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(
+            sock,
+            server_hostname=self._tls_server_hostname,
+        )
+
+
+def _fetch_pinned_web_page(url: str, *, max_bytes: int = 2_500_000):
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host:
+        raise ValueError("unsafe_url")
+    addresses = _public_addresses(host)
+    if not addresses:
+        raise ValueError("unsafe_host")
+
+    path = urllib.parse.urlunparse(
+        ("", "", parsed.path or "/", parsed.params, parsed.query, "")
+    )
+    context = ssl.create_default_context()
+    last_error: Exception | None = None
+    for resolved_ip in addresses:
+        connection = _PinnedHTTPSConnection(
+            host,
+            resolved_ip,
+            context=context,
+            timeout=8,
+        )
+        try:
+            connection.request(
+                "GET",
+                path,
+                headers={
+                    "Host": host,
+                    "Accept": "text/html,application/xhtml+xml",
+                    "Accept-Encoding": "identity",
+                    "User-Agent": "BacPro/1.0 (+educational-research)",
+                },
+            )
+            response = connection.getresponse()
+            if 300 <= response.status < 400:
+                return response.status, dict(response.getheaders()), b""
+            content_length = response.getheader("Content-Length")
+            if content_length is not None and int(content_length) > max_bytes:
+                return response.status, dict(response.getheaders()), b""
+            body = response.read(max_bytes + 1)
+            if len(body) > max_bytes:
+                return response.status, dict(response.getheaders()), b""
+            return response.status, dict(response.getheaders()), body
+        except (OSError, http.client.HTTPException) as exc:
+            last_error = exc
+        finally:
+            connection.close()
+    if last_error is not None:
+        raise last_error
+    raise OSError("web_fetch_failed")
+
+
+def _decode_web_body(body: bytes, content_type: str) -> str:
+    charset = "utf-8"
+    marker = "charset="
+    lower = content_type.lower()
+    if marker in lower:
+        charset = lower.split(marker, 1)[1].split(";", 1)[0].strip(" \\"'")
+    try:
+        return body.decode(charset, errors="replace")
+    except LookupError:
+        return body.decode("utf-8", errors="replace")
 
 SEARXNG_URL = os.getenv("SEARXNG_URL", "").strip().rstrip("/")
 logger = logging.getLogger("bac_pro.api")
@@ -404,28 +501,24 @@ async def web_search(request: Request, q: str = "", count: int = 5):
             title = str(item.get("title", "")).strip()[:300]
             snippet = str(item.get("body") or item.get("content") or "").strip()[:1000]
             try:
-                page = httpx.get(
-                    url,
-                    timeout=8,
-                    follow_redirects=False,
-                    trust_env=False,
-                    headers={"User-Agent": "BacPro/1.0 (+educational-research)"},
-                )
-                page.raise_for_status()
-                if 300 <= page.status_code < 400:
+                status_code, headers, body = _fetch_pinned_web_page(url)
+                if 300 <= status_code < 400:
                     logger.info(
                         "web_source_redirect_rejected request_id=%s host=%s",
                         getattr(request.state, "request_id", "unknown"),
                         host,
                     )
                     continue
-                content_type = page.headers.get("content-type", "").lower()
+                if status_code >= 400:
+                    continue
+                content_type = headers.get("content-type", "").lower()
                 if "text/html" not in content_type:
                     continue
-                if len(page.content) > 2_500_000:
+                if not body:
                     continue
+                page_text = _decode_web_body(body, content_type)
                 extracted = extract_web_text(
-                    page.text,
+                    page_text,
                     url=url,
                     output_format="txt",
                     favor_precision=True,
