@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/platform/sqlite_exception.dart';
 import '../../core/security/secure_file_guard.dart';
 import '../../database/app_database.dart';
 import 'curriculum_repository.dart';
@@ -93,7 +94,7 @@ class CurriculumIngestionService {
           status: const Value('indexing'),
         ),
       );
-    } on SqliteException {
+    } on PlatformSqliteException {
       final concurrent = await repository.findBySha256(digest);
       if (concurrent == null) rethrow;
       return CurriculumImportResult(
