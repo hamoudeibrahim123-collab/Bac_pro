@@ -121,9 +121,18 @@ class AuthRepository {
       final session = await _api.refresh(await apiUrl(), refresh);
       await _save(session);
       return session;
-    } catch (_) {
-      await clear();
-      return null;
+    } catch (error) {
+      if (error is AuthApiException &&
+          const {
+            'AUTHENTICATION_REQUIRED',
+            'INVALID_OR_EXPIRED_TOKEN',
+            'UNAUTHORIZED',
+            'ACCOUNT_UNAVAILABLE',
+          }.contains(error.code)) {
+        await clear();
+        return null;
+      }
+      rethrow;
     }
   }
 
