@@ -68,6 +68,112 @@ class SubjectsScreen extends ConsumerWidget {
     }
   }
 
+
+  Future<void> _addLesson(BuildContext context, WidgetRef ref, Subject subject) async {
+    final title = TextEditingController();
+    final minutes = TextEditingController(text: '30');
+    final result = await showDialog<(String, int)>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('إضافة درس — ${subject.name}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: title, autofocus: true, decoration: const InputDecoration(labelText: 'عنوان الدرس')),
+            TextField(controller: minutes, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المدة المتوقعة بالدقائق')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () {
+              final t = title.text.trim();
+              final m = int.tryParse(minutes.text);
+              if (t.isNotEmpty && m != null && m > 0) Navigator.pop(dialogContext, (t, m));
+            },
+            child: const Text('إضافة'),
+          ),
+        ],
+      ),
+    );
+    title.dispose();
+    minutes.dispose();
+    if (result == null) return;
+    try {
+      await ref.read(subjectsUseCaseProvider).addLesson(subjectId: subject.id, title: result.$1, estimatedMinutes: result.$2);
+      ref.invalidate(branchLessonsProvider);
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الدرس: $error')));
+    }
+  }
+
+  Future<void> _editSubject(BuildContext context, WidgetRef ref, Subject subject) async {
+    final name = TextEditingController(text: subject.name);
+    final coefficient = TextEditingController(text: subject.coefficient.toString());
+    final target = TextEditingController(text: subject.targetMastery.toString());
+    final result = await showDialog<(String, int, int)>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تعديل المادة'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم المادة')),
+            TextField(controller: coefficient, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المعامل')),
+            TextField(controller: target, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'هدف الإتقان %')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () {
+              final n = name.text.trim();
+              final c = int.tryParse(coefficient.text);
+              final t = int.tryParse(target.text);
+              if (n.isNotEmpty && c != null && t != null) Navigator.pop(dialogContext, (n, c, t));
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    coefficient.dispose();
+    target.dispose();
+    if (result == null) return;
+    try {
+      await ref.read(subjectsUseCaseProvider).updateSubject(id: subject.id, name: result.$1, coefficient: result.$2, targetMastery: result.$3);
+      ref.invalidate(branchSubjectsProvider);
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تعديل المادة: $error')));
+    }
+  }
+
+  Future<void> _manageSubject(BuildContext context, WidgetRef ref, Subject subject) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('إضافة درس'),
+              subtitle: const Text('ابدأ ببناء محتوى المادة'),
+              onTap: () { Navigator.pop(sheetContext); _addLesson(context, ref, subject); },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('تعديل المادة'),
+              onTap: () { Navigator.pop(sheetContext); _editSubject(context, ref, subject); },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   int _masteryFor(Subject subject, List<Lesson> lessons) {
     final subjectLessons =
         lessons.where((l) => l.subjectId == subject.id).toList();
@@ -136,10 +242,20 @@ class SubjectsScreen extends ConsumerWidget {
                               : 'مستوى الاختبار: $levelScore/100 • الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}',
                         ),
                       ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.speed_rounded),
-                        tooltip: 'اختبار مستوى المادة',
-                        onPressed: () => context.push(AppRoutes.subjectAssessment),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.more_vert_rounded),
+                            tooltip: 'إدارة المادة',
+                            onPressed: () => _manageSubject(context, ref, subject),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.speed_rounded),
+                            tooltip: 'اختبار مستوى المادة',
+                            onPressed: () => context.push(AppRoutes.subjectAssessment),
+                          ),
+                        ],
                       ),
                     ),
                   ),
