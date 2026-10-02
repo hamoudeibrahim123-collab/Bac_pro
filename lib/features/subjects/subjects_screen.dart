@@ -9,6 +9,7 @@ import '../../core/services/student_branch_context.dart';
 import '../../core/ui/widgets/empty_state.dart';
 import '../../core/ui/widgets/error_state.dart';
 import '../../core/ui/widgets/loading_state.dart';
+import '../../core/widgets/bac_pro_brand_mark.dart';
 import '../subjects/application/subjects_use_case.dart';
 import '../../database/app_database.dart';
 
@@ -100,39 +101,51 @@ class SubjectsScreen extends ConsumerWidget {
             );
           }
           final lessonItems = lessons.value ?? const <Lesson>[];
-          return ListView.separated(
+          return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final subject = items[index];
-              final mastery = _masteryFor(subject, lessonItems);
-              final levelScore =
-                  ref.watch(subjectAssessmentScoreProvider(subject.id)).value;
-              return Card(
-                child: ListTile(
-                  leading: CircleAvatar(
-                    child: Text(
-                      subject.name.isEmpty ? '?' : subject.name.characters.first,
+            children: [
+              _SubjectsHero(count: items.length),
+              const SizedBox(height: 14),
+              ...List.generate(items.length, (index) {
+                final subject = items[index];
+                final mastery = _masteryFor(subject, lessonItems);
+                final levelScore =
+                    ref.watch(subjectAssessmentScoreProvider(subject.id)).value;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Card(
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      leading: CircleAvatar(
+                        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                        child: Text(
+                          subject.name.isEmpty ? '?' : subject.name.characters.first,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      title: Text(
+                        subject.name,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Text(
+                          levelScore == null
+                              ? 'اختبار المستوى: لم يُجرَ بعد • الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}'
+                              : 'مستوى الاختبار: $levelScore/100 • الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}',
+                        ),
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.speed_rounded),
+                        tooltip: 'اختبار مستوى المادة',
+                        onPressed: () => context.push(AppRoutes.subjectAssessment),
+                      ),
                     ),
                   ),
-                  title: Text(
-                    subject.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    levelScore == null
-                        ? 'اختبار المستوى: لم يُجرَ بعد • الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}'
-                        : 'مستوى الاختبار: $levelScore/100 • الإتقان $mastery% • الهدف ${subject.targetMastery}% • المعامل ${subject.coefficient}',
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.speed_rounded),
-                    tooltip: 'اختبار مستوى المادة',
-                    onPressed: () => context.push(AppRoutes.subjectAssessment),
-                  ),
-                ),
-              );
-            },
+                );
+              }),
+            ],
           );
         },
         loading: () => const LoadingState(message: 'جاري تحميل المواد...'),
@@ -140,6 +153,50 @@ class SubjectsScreen extends ConsumerWidget {
           message: 'حدث خطأ: $error',
           onRetry: () => ref.invalidate(branchSubjectsProvider),
         ),
+      ),
+    );
+  }
+}
+
+class _SubjectsHero extends StatelessWidget {
+  const _SubjectsHero({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [scheme.primary, const Color(0xFF145277)],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          const BacProBrandMark(size: 58),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'موادك الدراسية',
+                  style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$count مواد في الفرع الحالي',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
