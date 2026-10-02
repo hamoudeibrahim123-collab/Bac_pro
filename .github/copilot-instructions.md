@@ -1,39 +1,33 @@
-# Bac Pro — Repository Engineering Instructions
+# Bac Pro — Engineering Instruction Entry Point
 
-@docs/engineering-operating-system.md
+Read these in order:
+1. `docs/engineering/operating-system.md` — global engineering law.
+2. The applicable `.github/instructions/*.instructions.md` files — domain contracts.
+3. `docs/engineering/workflows.md` — execution protocol.
+4. `docs/engineering/evidence.md` and `docs/engineering/production-gates.md` when verification/release status matters.
 
-## Repository-specific context
+## Repository context
 
-Bac Pro is an Arabic RTL, offline-first Flutter/Dart learning product with:
-- Drift/SQLite local persistence
-- Riverpod state management
-- GoRouter navigation
-- local/on-device AI and downloadable GGUF models
-- PostgreSQL/FastAPI backend
-- external network/search integrations
-- backup/restore including local curriculum files
-- Android production builds and CI/CD
+Bac Pro is an Arabic RTL, offline-first Flutter/Dart learning product using Drift/SQLite, Riverpod, GoRouter, local GGUF AI models, PostgreSQL/FastAPI, external network/search integrations, backup/restore with curriculum files, Android releases, and CI/CD.
 
-## Non-negotiable repository rules
+## Non-negotiable behavior
 
-1. Understand existing implementation before adding an abstraction.
-2. Preserve the existing architecture; prefer the smallest correct architectural change.
-3. Keep presentation thin; persistence and business workflows belong in their owning layers.
-4. Enforce important invariants with database constraints/transactions where practical.
-5. Treat all external/user input as untrusted.
-6. Never log secrets, tokens, credentials, or sensitive personal data.
-7. Never silently swallow important failures.
-8. Never manually edit generated Drift files.
-9. Alembic is authoritative for server schema; application startup must not mutate production schema.
-10. Production-sensitive changes require relevant tests and CI/build/runtime validation.
-11. Bug fixes should add regression coverage and consider a guardrail against the bug class returning.
-12. Do not claim completion without evidence.
+- Inspect the repository and affected callers/contracts before non-trivial changes.
+- Preserve architecture and use the smallest correct change.
+- Treat all input as untrusted and enforce security server-side.
+- Protect database invariants with constraints/transactions where practical.
+- Never manually edit generated Drift files.
+- Alembic is authoritative for server schema; runtime startup must not mutate production schema.
+- Never silently swallow important failures or log secrets/sensitive data.
+- Production-sensitive changes require relevant tests and validation.
+- Convert important bugs into regression tests and guardrails.
+- Distinguish VERIFIED / INFERRED / UNKNOWN / RISK.
+- Never claim completion without evidence.
 
 ## Baseline validation
 
-Use the smallest relevant validation first, then broaden according to blast radius:
-- Dart formatting on changed existing Dart files
-- Flutter analyze and affected tests
-- backend tests/migrations for server changes
-- Docker/runtime smoke for deployment-sensitive changes
-- release artifact validation for Android release changes
+Start narrow, then broaden by blast radius:
+- changed Dart formatting + Flutter analyze/tests
+- backend tests + migrations for server changes
+- Docker/runtime smoke for deployment changes
+- release artifact validation for release changes
