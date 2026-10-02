@@ -278,8 +278,9 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
       if (mounted) {
         setState(() {
           _loading = false;
-        _status = 'تم إيقاف التوليد.';
-      });
+          _status = 'تم إيقاف التوليد.';
+        });
+      }
     }
   }
 
