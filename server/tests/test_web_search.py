@@ -24,6 +24,7 @@ class FakeDDGS:
 
 
 class FakeResponse:
+    status_code = 200
     content = b"<html><body>content</body></html>"
     text = "<html><body><main><h1>درس الرياضيات</h1><p>هذه فقرة تعليمية موثوقة تحتوي على معلومات كافية للاختبار.</p></main></body></html>"
     headers = {"content-type": "text/html; charset=utf-8"}
