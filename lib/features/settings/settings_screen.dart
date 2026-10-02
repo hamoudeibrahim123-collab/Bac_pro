@@ -12,6 +12,7 @@ import '../../core/services/notifications/local_notification_service.dart';
 import '../../core/services/branch_subject_filter.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/student_branch_context.dart';
+import '../../core/widgets/bac_pro_brand_mark.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final studyReminderEnabledProvider = FutureProvider<bool>((ref) async {
@@ -135,6 +136,34 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Theme.of(context).colorScheme.primary, const Color(0xFF145277)],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Row(
+              children: [
+                BacProBrandMark(size: 58),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('BAC PRO', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 4),
+                      Text('اضبط تجربتك الدراسية كما تناسبك', style: TextStyle(color: Colors.white70)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Card(
             child: ListTile(
               leading: const Icon(Icons.school_outlined),
