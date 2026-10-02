@@ -349,90 +349,83 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Stack(
+        child: Column(
           children: [
-            Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-                  child: Row(
-                    children: [
-                      Text(
-                        'Bac Pro',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      const Spacer(),
-                      Text('${_page + 1}/4'),
-                    ],
-                  ),
-                ),
-                LinearProgressIndicator(value: (_page + 1) / 4),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final horizontalPadding =
-                          constraints.maxWidth < 360 ? 16.0 : 20.0;
-                      final topPadding =
-                          constraints.maxHeight < 560 ? 16.0 : 28.0;
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 84),
-                        child: PageView.builder(
-                          controller: _pages,
-                          physics: const NeverScrollableScrollPhysics(),
-                          onPageChanged: (v) => setState(() => _page = v),
-                          itemCount: 4,
-                          itemBuilder: (context, index) {
-                            return Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                horizontalPadding,
-                                topPadding,
-                                horizontalPadding,
-                                8,
-                              ),
-                              child: _content(index),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
               child: Row(
                 children: [
-                  if (_page > 0)
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(88, 46),
-                      ),
-                      onPressed: _saving
-                          ? null
-                          : () => _pages.previousPage(
-                                duration: const Duration(milliseconds: 220),
-                                curve: Curves.easeOut,
-                              ),
-                      child: const Text('رجوع'),
-                    ),
-                  if (_page > 0) const SizedBox(width: 12),
-                  Expanded(
-                    child: _OnboardingActionButton(
-                      key: const ValueKey('onboarding-next-action'),
-                      label: _page == 3 ? 'ابدأ الدراسة' : 'التالي',
-                      enabled: !_saving,
-                      loading: _saving,
-                      onPressed: _next,
-                    ),
+                  Text(
+                    'Bac Pro',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
+                  const Spacer(),
+                  Text('${_page + 1}/4'),
                 ],
+              ),
+            ),
+            LinearProgressIndicator(value: (_page + 1) / 4),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final horizontalPadding =
+                      constraints.maxWidth < 360 ? 16.0 : 20.0;
+                  final topPadding =
+                      constraints.maxHeight < 560 ? 16.0 : 28.0;
+
+                  return PageView.builder(
+                    controller: _pages,
+                    physics: const NeverScrollableScrollPhysics(),
+                    onPageChanged: (v) => setState(() => _page = v),
+                    itemCount: 4,
+                    itemBuilder: (context, index) {
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPadding,
+                          topPadding,
+                          horizontalPadding,
+                          12,
+                        ),
+                        child: _content(index),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Row(
+          children: [
+            if (_page > 0) ...[
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(88, 52),
+                ),
+                onPressed: _saving
+                    ? null
+                    : () => _pages.previousPage(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                        ),
+                child: const Text('رجوع'),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: _OnboardingActionButton(
+                key: const ValueKey('onboarding-next-action'),
+                label: _page == 3 ? 'ابدأ الدراسة' : 'التالي',
+                enabled: !_saving,
+                loading: _saving,
+                onPressed: _next,
               ),
             ),
           ],
