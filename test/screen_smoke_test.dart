@@ -73,8 +73,7 @@ void _smoke(String name, Widget Function() builder, {bool ai = false}) {
       overrides: [
         databaseProvider.overrideWithValue(db),
         localLLMServiceProvider.overrideWith((ref) => _SmokeLLMService()),
-        if (ai)
-          localAIEngineProvider.overrideWithValue(_SmokeAIEngine()),
+        if (ai) localAIEngineProvider.overrideWithValue(_SmokeAIEngine()),
       ],
     );
     addTearDown(() async {
@@ -108,28 +107,51 @@ class _SmokeLLMService extends LocalLLMService {
 
 class _SmokeAIEngine implements AIEngine {
   @override
-  Future<String> summarize(String input, {void Function(String token)? onToken}) async => '';
+  Future<String> summarize(
+    String input, {
+    void Function(String token)? onToken,
+  }) async => '';
 
   @override
-  Future<String> generateQuestions(String subject, {void Function(String token)? onToken}) async => '';
+  Future<String> generateQuestions(
+    String subject, {
+    void Function(String token)? onToken,
+  }) async => '';
 
   @override
-  Future<String> generateFlashcards(String subject, {void Function(String token)? onToken}) async => '';
+  Future<String> generateFlashcards(
+    String subject, {
+    void Function(String token)? onToken,
+  }) async => '';
 
   @override
-  Future<String> explainMistake(String mistake, {void Function(String token)? onToken}) async => '';
+  Future<String> explainMistake(
+    String mistake, {
+    void Function(String token)? onToken,
+  }) async => '';
 
   @override
-  Future<String> adaptDifficulty(String performanceSummary, {void Function(String token)? onToken}) async => '';
+  Future<String> adaptDifficulty(
+    String performanceSummary, {
+    void Function(String token)? onToken,
+  }) async => '';
 
   @override
-  Future<String> answerFromCurriculum(String question, String context, {void Function(String token)? onToken}) async => '';
+  Future<String> answerFromCurriculum(
+    String question,
+    String context, {
+    void Function(String token)? onToken,
+  }) async => '';
 
   @override
-  Future<List<Map<String, dynamic>>> generateQuestionsStructured(String content) async => [];
+  Future<List<Map<String, dynamic>>> generateQuestionsStructured(
+    String content,
+  ) async => [];
 
   @override
-  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(String content) async => [];
+  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(
+    String content,
+  ) async => [];
 
   @override
   Future<void> stop() async {}
