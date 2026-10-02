@@ -272,10 +272,12 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
   }
 
   Future<void> stop() async {
-    await ref.read(localAIEngineProvider).stop().catchError((_) {});
-    if (mounted) {
-      setState(() {
-        _loading = false;
+    try {
+      await ref.read(localAIEngineProvider).stop();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
         _status = 'تم إيقاف التوليد.';
       });
     }
