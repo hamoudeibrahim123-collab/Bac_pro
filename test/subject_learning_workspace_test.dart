@@ -147,16 +147,16 @@ void main() {
       90,
     );
     expect(
-      await container.read(subjectAcademicYearMinutesProvider(subjectId).future),
+      await container.read(
+        subjectAcademicYearMinutesProvider(subjectId).future,
+      ),
       90,
     );
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: SubjectDetailScreen(subjectId: 1),
-        ),
+        child: const MaterialApp(home: SubjectDetailScreen(subjectId: 1)),
       ),
     );
     await tester.pumpAndSettle();
