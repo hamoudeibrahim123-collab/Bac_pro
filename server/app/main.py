@@ -323,13 +323,6 @@ async def security_middleware(request: Request, call_next):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
-@app.on_event("startup")
-def startup():
-    # Database schema changes are deployment responsibilities and are applied by
-    # Alembic before the API process starts. The application never mutates schema
-    # during request-service startup.
-    return None
-
 @app.get("/v1/web/search", response_model=WebSearchResponse)
 @limiter.limit("20/minute")
 async def web_search(request: Request, q: str = "", count: int = 5):
