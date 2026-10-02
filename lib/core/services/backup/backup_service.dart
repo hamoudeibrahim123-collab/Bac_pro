@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart';
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
@@ -10,6 +12,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../database/app_database.dart';
 import '../../security/secure_file_guard.dart';
+
+class _BackupSourceFile {
+  const _BackupSourceFile({
+    required this.sha256,
+    required this.fileName,
+    required this.path,
+    required this.size,
+  });
+
+  final String sha256;
+  final String fileName;
+  final String path;
+  final int size;
+}
 
 class _RestoreFilePlan {
   const _RestoreFilePlan({
@@ -40,35 +56,107 @@ class BackupService {
 
   BackupService(this.db);
 
+  static const int maxBackupArchiveBytes = 512 * 1024 * 1024;
+  static const int maxBackupUncompressedBytes = 600 * 1024 * 1024;
+  static const int maxBackupEntries = 256;
+
   Future<void> exportToFile() async {
-    final payload = await _buildPayload();
-    final json = const JsonEncoder.withIndent('  ').convert(payload);
-    final jsonBytes = Uint8List.fromList(utf8.encode(json));
-    if (jsonBytes.length > SecureFileGuard.maxBackupBytes) {
-      throw const FormatException(
-        'النسخة الاحتياطية الكاملة تتجاوز الحد الآمن للحجم.',
+    final tempRoot = await getTemporaryDirectory();
+    final staging = await Directory(
+      p.join(
+        tempRoot.path,
+        'bac_pro_backup_' + DateTime.now().microsecondsSinceEpoch.toString(),
+      ),
+    ).create(recursive: true);
+
+    try {
+      final payload = await _buildPayload(includeCurriculumFiles: false);
+      final sourceFiles = await _collectCurriculumSourceFiles();
+      if (sourceFiles.length > maxBackupEntries) {
+        throw const FormatException(
+          'عدد ملفات النسخة الاحتياطية يتجاوز الحد الآمن.',
+        );
+      }
+
+      final totalBytes = sourceFiles.fold<int>(
+        0,
+        (total, file) => total + file.size,
       );
-    }
-    final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
-    final uri = await FilePicker.saveFile(
-      dialogTitle: 'حفظ النسخة الاحتياطية',
-      fileName: 'bac_pro_backup_$stamp.json',
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-      mimeType: 'application/json',
-      bytes: jsonBytes,
-    );
-    if (uri == null) {
-      throw const FileSystemException('تم إلغاء حفظ النسخة الاحتياطية.');
+      if (totalBytes > maxBackupUncompressedBytes) {
+        throw const FormatException(
+          'الحجم الإجمالي لملفات النسخة الاحتياطية يتجاوز الحد الآمن.',
+        );
+      }
+
+      payload['format'] = 'bac_pro_backup_v3';
+      payload['curriculumFiles'] = sourceFiles
+          .map(
+            (file) => {
+              'sha256': file.sha256,
+              'fileName': file.fileName,
+              'size': file.size,
+              'entry': 'files/' + file.sha256,
+            },
+          )
+          .toList();
+
+      final manifest = File(p.join(staging.path, 'manifest.json'));
+      await manifest.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(payload),
+        flush: true,
+      );
+
+      final archivePath = p.join(staging.path, 'bac_pro_backup.zip');
+      final encoder = ZipFileEncoder();
+      encoder.create(archivePath);
+      await encoder.addFile(manifest, 'manifest.json');
+      for (final file in sourceFiles) {
+        await encoder.addFile(
+          File(file.path),
+          'files/' + file.sha256,
+        );
+      }
+      await encoder.close();
+
+      final archiveFile = File(archivePath);
+      final archiveSize = await archiveFile.length();
+      if (archiveSize > maxBackupArchiveBytes) {
+        throw const FormatException(
+          'حجم ملف النسخة الاحتياطية المضغوط يتجاوز الحد الآمن.',
+        );
+      }
+
+      final bytes = await archiveFile.readAsBytes();
+      final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
+      final uri = await FilePicker.saveFile(
+        dialogTitle: 'حفظ النسخة الاحتياطية',
+        fileName: 'bac_pro_backup_' + stamp + '.zip',
+        type: FileType.custom,
+        allowedExtensions: ['zip'],
+        mimeType: 'application/zip',
+        bytes: bytes,
+      );
+      if (uri == null) {
+        throw const FileSystemException('تم إلغاء حفظ النسخة الاحتياطية.');
+      }
+    } finally {
+      if (await staging.exists()) {
+        await staging.delete(recursive: true);
+      }
     }
   }
 
   Future<bool> importFromPicker() async {
     final picked = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: ['json'],
+      allowedExtensions: ['zip', 'json'],
     );
     if (picked == null) return false;
+
+    if (p.extension(picked.name).toLowerCase() == '.zip') {
+      return _importV3(picked);
+    }
+
     final bytes = await picked.readAsBytes();
     if (bytes.length > SecureFileGuard.maxBackupBytes) {
       throw const FormatException('حجم النسخة الاحتياطية يتجاوز الحد الآمن.');
