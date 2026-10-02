@@ -58,6 +58,17 @@ jobs:
           alembic downgrade 0001_identity_baseline
           alembic upgrade head
         working-directory: server
+      - name: Architecture guardrails
+        run: |
+          if grep -R "Base\.metadata\.create_all" -n server/app; then
+            echo "Application startup/schema mutation is forbidden." >&2
+            exit 1
+          fi
+          if grep -R "http://\|httpx\.get" -n server/app/main.py | grep -v "http://127.0.0.1:8000"; then
+            echo "Review direct HTTP usage in the API network boundary." >&2
+            exit 1
+          fi
+
       - name: Compile Python
         run: python -m compileall -q server/app
       - name: Server tests
