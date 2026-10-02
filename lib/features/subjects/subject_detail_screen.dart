@@ -177,8 +177,8 @@ class _Review extends StatelessWidget {
   const _Review({required this.cards,required this.mistakes}); final Stream<List<Flashcard>> cards; final Stream<List<Mistake>> mistakes;
   @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.fromLTRB(16,16,16,100),children:[
     const Text('بطاقات المراجعة',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
-    StreamBuilder<List<Flashcard>>(stream:cards,builder:(_,s)=>Column(children:(s.data??const <Flashcard>[]).take(10).map((x)=>Card(child:ListTile(leading:const Icon(Icons.style_outlined),title:Text(x.front),subtitle:Text(x.tags.isEmpty?'مراجعة ذكية':x.tags))).toList())),
+    StreamBuilder<List<Flashcard>>(stream:cards,builder:(_,s)=>Column(children:(s.data??const <Flashcard>[]).take(10).map((x)=>Card(child:ListTile(leading:const Icon(Icons.style_outlined),title:Text(x.front),subtitle:Text(x.tags.isEmpty?'مراجعة ذكية':x.tags)))).toList())),
     const SizedBox(height:16), const Text('نقاط الضعف',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
-    StreamBuilder<List<Mistake>>(stream:mistakes,builder:(_,s)=>Column(children:(s.data??const <Mistake>[]).take(10).map((x)=>Card(child:ListTile(leading:const Icon(Icons.warning_amber_rounded),title:Text(x.note?.isNotEmpty==true?x.note!:'خطأ يحتاج مراجعة'),subtitle:Text('الإتقان '+x.mastery.toString()+'%'))).toList())),
+    StreamBuilder<List<Mistake>>(stream:mistakes,builder:(_,s)=>Column(children:(s.data??const <Mistake>[]).take(10).map((x)=>Card(child:ListTile(leading:const Icon(Icons.warning_amber_rounded),title:Text(x.note?.isNotEmpty==true?x.note!:'خطأ يحتاج مراجعة'),subtitle:Text('الإتقان '+x.mastery.toString()+'%')))).toList())),
   ]);
 }
