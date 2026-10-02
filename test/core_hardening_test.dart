@@ -105,10 +105,7 @@ void main() {
       expect(card.difficulty, 3);
 
       final mistakes = MistakesActions(db);
-      expect(
-        () => mistakes.add(category: '  '),
-        throwsA(isA<ArgumentError>()),
-      );
+      expect(() => mistakes.add(category: '  '), throwsA(isA<ArgumentError>()));
     },
   );
 
