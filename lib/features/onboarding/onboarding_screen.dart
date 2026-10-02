@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/widgets/bac_pro_brand_mark.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -192,7 +193,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return ListView(
         padding: EdgeInsets.zero,
         children: [
-          Icon(Icons.auto_awesome, size: 54),
+          const BacProBrandMark(size: 92),
           SizedBox(height: 24),
           Text(
             'خلّينا نبني خطة تناسبك',
@@ -352,15 +353,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Row(
                 children: [
                   Text(
-                    'Bac Pro',
+                    'BAC PRO',
                     style: Theme.of(context)
                         .textTheme
                         .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                        ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: .8),
                   ),
                   const Spacer(),
                   Text('${_page + 1}/4'),
