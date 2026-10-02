@@ -147,6 +147,60 @@ final openMistakesCountProvider = StreamProvider<int>((ref) {
   );
 });
 
+final lessonByIdProvider = StreamProvider.family<Lesson?, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.lessons)..where((t) => t.id.equals(lessonId))).watchSingleOrNull();
+});
+
+final lessonTasksProvider = StreamProvider.family<List<Task>, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.tasks)
+        ..where((t) => t.lessonId.equals(lessonId))
+        ..orderBy([(t) => OrderingTerm.asc(t.completed), (t) => OrderingTerm.asc(t.priority)]))
+      .watch();
+});
+
+final lessonFlashcardsProvider = StreamProvider.family<List<Flashcard>, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.flashcards)
+        ..where((t) => t.lessonId.equals(lessonId))
+        ..orderBy([(t) => OrderingTerm.desc(t.nextReviewAt)]))
+      .watch();
+});
+
+final lessonQuestionsProvider = StreamProvider.family<List<Question>, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.questions)
+        ..where((t) => t.lessonId.equals(lessonId))
+        ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+      .watch();
+});
+
+final lessonNotesProvider = StreamProvider.family<List<Note>, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.notes)
+        ..where((t) => t.lessonId.equals(lessonId))
+        ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+      .watch();
+});
+
+final lessonFormulasProvider = StreamProvider.family<List<Formula>, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.formulas)
+        ..where((t) => t.lessonId.equals(lessonId))
+        ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+      .watch();
+});
+
+final lessonStudySessionsProvider =
+    StreamProvider.family<List<StudySession>, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.studySessions)
+        ..where((t) => t.lessonId.equals(lessonId))
+        ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
+      .watch();
+});
+
 final databaseActionsProvider = Provider<DatabaseActions>((ref) {
   return DatabaseActions(ref.watch(databaseProvider));
 });
@@ -329,6 +383,72 @@ class DatabaseActions {
             nextReviewAt: Value(DateTime.now()),
           ),
         );
+  }
+
+  Future<void> updateLesson({
+    required int id,
+    required String title,
+    String? description,
+    required int mastery,
+    required int estimatedMinutes,
+  }) async {
+    final normalizedTitle = title.trim();
+    if (normalizedTitle.isEmpty) {
+      throw ArgumentError('عنوان الدرس مطلوب.');
+    }
+    await (db.update(db.lessons)..where((t) => t.id.equals(id))).write(
+      LessonsCompanion(
+        title: Value(normalizedTitle),
+        description: Value(description?.trim()),
+        mastery: Value(mastery.clamp(0, 100)),
+        estimatedMinutes: Value(estimatedMinutes.clamp(1, 1440)),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<int> addNote({
+    required String title,
+    required String content,
+    int? subjectId,
+    int? lessonId,
+  }) {
+    final normalizedTitle = title.trim();
+    final normalizedContent = content.trim();
+    if (normalizedTitle.isEmpty || normalizedContent.isEmpty) {
+      throw ArgumentError('عنوان الملاحظة ومحتواها مطلوبان.');
+    }
+    return db.into(db.notes).insert(
+      NotesCompanion.insert(
+        title: normalizedTitle,
+        content: normalizedContent,
+        subjectId: Value(subjectId),
+        lessonId: Value(lessonId),
+      ),
+    );
+  }
+
+  Future<int> addFormula({
+    required String name,
+    required String expression,
+    String? description,
+    int? subjectId,
+    int? lessonId,
+  }) {
+    final normalizedName = name.trim();
+    final normalizedExpression = expression.trim();
+    if (normalizedName.isEmpty || normalizedExpression.isEmpty) {
+      throw ArgumentError('اسم القانون والتعبير مطلوبان.');
+    }
+    return db.into(db.formulas).insert(
+      FormulasCompanion.insert(
+        name: normalizedName,
+        expression: normalizedExpression,
+        description: Value(description?.trim()),
+        subjectId: Value(subjectId),
+        lessonId: Value(lessonId),
+      ),
+    );
   }
 
   Future<void> deleteTask(int id) {
