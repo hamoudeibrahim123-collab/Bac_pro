@@ -69,6 +69,7 @@ void _smoke(String name, Widget Function() builder) {
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
+      await tester.pump();
       await db.close();
     });
 
