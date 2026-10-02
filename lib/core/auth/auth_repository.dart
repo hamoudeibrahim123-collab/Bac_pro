@@ -176,6 +176,8 @@ class AuthRepository {
 }
 
 class AuthController extends Notifier<AuthState> {
+  bool _restoreCancelled = false;
+
   @override
   AuthState build() {
     Future<void>.microtask(_restore);
@@ -188,6 +190,7 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.restore();
+      if (_restoreCancelled) return;
       if (session == null) {
         state = const AuthState();
       } else {
@@ -205,6 +208,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> setApiUrl(String value) => _repository.setApiUrl(value);
 
   Future<bool> login(String email, String password) async {
+    _restoreCancelled = true;
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.login(email, password);
@@ -221,6 +225,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> googleLogin() async {
+    _restoreCancelled = true;
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.googleLogin();
@@ -237,6 +242,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> register(String email, String password) async {
+    _restoreCancelled = true;
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.register(email, password);
@@ -253,6 +259,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    _restoreCancelled = true;
     state = state.copyWith(loading: true, clearError: true);
     await _repository.logout();
     state = const AuthState();
