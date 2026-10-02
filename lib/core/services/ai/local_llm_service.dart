@@ -53,7 +53,8 @@ class LocalLLMService {
 
   static const models = <LocalAIModelSpec>[strongModel, compactModel];
 
-  final LlamaController _controller = LlamaController();
+  LlamaController? _controller;
+  LlamaController get _llamaController => _controller ??= LlamaController();
   final http.Client _client;
 
   bool _loaded = false;
@@ -172,7 +173,7 @@ class LocalLLMService {
     void Function(double progress)? onProgress,
   }) async {
     _controllerInitialized = true;
-    final gpu = await _controller.detectGpu();
+    final gpu = await _llamaController.detectGpu();
     final compact = gpu.freeRamBytes < 5 * 1024 * 1024 * 1024;
     return downloadModel(
       compact ? compactModel : strongModel,
@@ -319,7 +320,7 @@ class LocalLLMService {
       // Keep the controller reusable: disposing it here would make later model
       // switches fail because the same controller instance is reused.
       try {
-        await _controller.stop();
+        await _llamaController.stop();
       } catch (error) {
         throw StateError(
           'تعذر إيقاف نموذج الذكاء الحالي بأمان: ' + error.toString(),
@@ -330,10 +331,10 @@ class LocalLLMService {
       _model = null;
     }
 
-    final gpu = await _controller.detectGpu();
+    final gpu = await _llamaController.detectGpu();
     final lowMemory = gpu.freeRamBytes < 3 * 1024 * 1024 * 1024;
 
-    await _controller.loadModel(
+    await _llamaController.loadModel(
       modelPath: path,
       threads: lowMemory ? 2 : 4,
       contextSize: lowMemory ? 2048 : 4096,
@@ -360,7 +361,7 @@ class LocalLLMService {
     final completer = Completer<void>();
     StreamSubscription<String>? subscription;
 
-    subscription = _controller
+    subscription = _llamaController
         .generateChat(
           messages: [
             ChatMessage(role: 'system', content: system),
@@ -427,7 +428,7 @@ class LocalLLMService {
 
   Future<void> stop() async {
     if (!_controllerInitialized) return;
-    await _controller.stop();
+    await _llamaController.stop();
   }
 
   Future<void> dispose() async {
@@ -436,7 +437,7 @@ class LocalLLMService {
     try {
       if (_loaded) {
         try {
-          await _controller.stop();
+          await _llamaController.stop();
         } catch (error, stack) {
           stopError = error;
           stopStack = stack;
@@ -444,7 +445,8 @@ class LocalLLMService {
       }
     } finally {
       if (Platform.isAndroid && _controllerInitialized) {
-        await _controller.dispose();
+        await _controller?.dispose();
+        _controller = null;
       }
       _controllerInitialized = false;
       _loaded = false;
