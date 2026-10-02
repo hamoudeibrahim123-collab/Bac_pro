@@ -3,16 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/study_intelligence/student_learning_report.dart';
-import '../../database/database_provider.dart';
+import '../../core/services/branch_scoped_repositories.dart';
 
 class LearningReportScreen extends ConsumerWidget {
   const LearningReportScreen({super.key});
 
   Future<StudentLearningReport> _load(WidgetRef ref) async {
-    final db = ref.read(databaseProvider);
-    final lessons = await db.select(db.lessons).get();
-    final mistakes = await db.select(db.mistakes).get();
-    final attempts = await db.select(db.examAttempts).get();
+    final lessons = await ref.read(branchLessonsProvider.future);
+    final mistakes = await ref.read(branchMistakesProvider.future);
+    final attempts = await ref.read(branchExamAttemptsProvider.future);
     return const StudentLearningReportService().build(
       lessons: lessons,
       mistakes: mistakes,
