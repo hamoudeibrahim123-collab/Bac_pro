@@ -56,12 +56,42 @@ jobs:
         run: pip-audit -r server/requirements.txt
       - name: Validate compose
         run: |
-          cp server/.env.example server/.env
+          cat > server/.env <<'EOF'
+          POSTGRES_PASSWORD=ci-compose-password
+          DATABASE_URL=postgresql+psycopg://bacpro:ci-compose-password@db:5432/bacpro
+          JWT_SECRET=ci-compose-jwt-secret-with-more-than-32-bytes
+          AUDIT_IP_SECRET=ci-compose-audit-secret-with-more-than-32-bytes
+          AUDIT_COLLECT_IP=false
+          ACCESS_TOKEN_MINUTES=15
+          REFRESH_TOKEN_DAYS=30
+          AUDIT_RETENTION_DAYS=90
+          ENFORCE_HTTPS=false
+          ALLOWED_HOSTS=
+          CORS_ORIGINS=
+          ADMIN_EMAILS=admin@example.com
+          GOOGLE_CLIENT_ID=
+          WEB_OFFICIAL_DOMAINS=moed.gov.sy,gov.sy
+          WEB_EDUCATIONAL_DOMAINS=unesco.org,who.int,un.org,khanacademy.org,britannica.com
+          WEB_TRUSTED_DOMAINS=moed.gov.sy,gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com
+          SEARXNG_URL=
+          EOF
           docker compose -f server/docker-compose.yml config
 
       - name: Docker runtime smoke test
         run: |
+          set -u
+          cleanup() {
+            docker compose -f server/docker-compose.yml logs --no-color api db || true
+            docker compose -f server/docker-compose.yml down --volumes || true
+          }
+          trap cleanup EXIT
+
           docker compose -f server/docker-compose.yml up -d --build
-          docker compose -f server/docker-compose.yml ps
-          curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:8000/health
-          docker compose -f server/docker-compose.yml down --volumes
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:8000/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API health check did not become ready." >&2
+          exit 1
