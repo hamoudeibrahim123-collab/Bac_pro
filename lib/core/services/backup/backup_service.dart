@@ -437,6 +437,7 @@ class BackupService {
   Future<Map<String, dynamic>> _buildPreferences() async {
     final prefs = await SharedPreferences.getInstance();
     const exactKeys = {
+      'theme_mode',
       'onboarding_completed',
       'onboarding_branch',
       'daily_study_goal',
@@ -445,15 +446,20 @@ class BackupService {
       'onboarding_confidence',
       'study_reminders_enabled',
       'learning_memory_state',
+      'learning_memory_updated_at',
       'gpa_rows_v1',
       'branch_level_score_branch',
+      'bac_pro_api_url',
     };
     final values = <String, dynamic>{};
     for (final key in prefs.getKeys()) {
       if (!exactKeys.contains(key) &&
           !key.startsWith('subject_level_score_') &&
-          !key.startsWith('branch_level_score_'))
+          !key.startsWith('branch_level_score_') &&
+          !key.startsWith('plan_day_') &&
+          !key.startsWith('plan_completed_items_')) {
         continue;
+      }
       final value = prefs.get(key);
       if (value is String ||
           value is bool ||
