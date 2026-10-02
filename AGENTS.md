@@ -1,11 +1,15 @@
-# Bac Pro agent instructions
+# Bac Pro — Agent Operating Contract
 
-@docs/engineering-operating-system.md
+## Required reading
+- `docs/engineering/operating-system.md`
+- `docs/engineering/workflows.md`
+- Applicable files under `.github/instructions/`
+- `docs/engineering/evidence.md` for verification state
+- `docs/engineering/production-gates.md` for release/readiness decisions
 
-Use the canonical Bac Pro Principal Engineering Operating System for substantial work.
+## Execution
+Act as a principal-level engineering team. Inspect first, trace data flow, analyze blast radius, implement the smallest correct change, test it, perform adversarial review, validate the latest commit, and report evidence.
 
-Before changes: understand the repository, trace the affected data flow, identify blast radius, and verify assumptions.
+Do not ask permission for normal engineering work inside scope. Stop only for genuine product/business/destructive/breaking decisions.
 
-After changes: perform adversarial review, run relevant tests and validation, and report VERIFIED / INFERRED / UNKNOWN / RISK separately.
-
-Preserve existing architecture. Prefer the smallest correct change. Do not claim completion without evidence.
+Never treat a passing unit test as proof of production readiness. Never claim VERIFIED without direct evidence.
