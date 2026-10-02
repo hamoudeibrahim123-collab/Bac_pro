@@ -16,3 +16,6 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute("DROP INDEX IF EXISTS ix_login_audits_user_time")
     op.execute("DROP INDEX IF EXISTS ix_refresh_tokens_active_user")
+    op.execute("ALTER TABLE login_audits DISABLE ROW LEVEL SECURITY")
+    op.execute("ALTER TABLE refresh_tokens DISABLE ROW LEVEL SECURITY")
+    op.execute("ALTER TABLE users DISABLE ROW LEVEL SECURITY")
