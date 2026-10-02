@@ -12,6 +12,8 @@ void main() {
     expect(theme.appBarTheme.foregroundColor, Colors.white);
     expect(theme.appBarTheme.titleTextStyle?.color, Colors.white);
     expect(theme.colorScheme.secondary, AppTheme.teal);
+    expect(theme.navigationBarTheme.backgroundColor, AppTheme.navyDeep);
+    expect(theme.navigationBarTheme.indicatorColor, AppTheme.gold);
   });
 
   test('BAC PRO dark theme keeps the same brand family', () {
@@ -21,5 +23,7 @@ void main() {
     expect(theme.appBarTheme.backgroundColor, AppTheme.navyDeep);
     expect(theme.appBarTheme.foregroundColor, Colors.white);
     expect(theme.colorScheme.secondary, const Color(0xFFFFD978));
+    expect(theme.navigationBarTheme.backgroundColor, AppTheme.navyDeep);
+    expect(theme.navigationBarTheme.indicatorColor, AppTheme.gold);
   });
 }
