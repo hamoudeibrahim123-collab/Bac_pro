@@ -152,10 +152,13 @@ class ExamPapers extends Table {
   TextColumn get session => text()();
   TextColumn get examType => text().withDefault(const Constant('official'))();
   TextColumn get title => text()();
+  @ReferenceName('questionExamPapers')
   IntColumn get questionDocumentId =>
       integer().nullable().references(CurriculumDocuments, #id)();
+  @ReferenceName('solutionExamPapers')
   IntColumn get solutionDocumentId =>
       integer().nullable().references(CurriculumDocuments, #id)();
+  @ReferenceName('markingRubricExamPapers')
   IntColumn get markingRubricDocumentId =>
       integer().nullable().references(CurriculumDocuments, #id)();
   TextColumn get sourceUrl => text().nullable()();
