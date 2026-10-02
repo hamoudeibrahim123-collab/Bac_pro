@@ -114,6 +114,8 @@ jobs:
           flutter build appbundle --release --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
           "$APKSIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk
+          ZIPALIGN="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/zipalign"
+          "$ZIPALIGN" -c -P 16 -v 4 build/app/outputs/flutter-apk/app-release.apk
           if "$APKSIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk | grep -q "CN=Android Debug"; then
             echo "Debug signing detected; release artifact rejected." >&2
             exit 1
