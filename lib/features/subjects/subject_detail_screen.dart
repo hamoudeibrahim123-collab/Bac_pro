@@ -48,7 +48,28 @@ class _Workspace extends ConsumerWidget {
         floatingActionButton: FloatingActionButton.extended(onPressed: () => _addMenu(context, ref), icon: const Icon(Icons.add), label: const Text('إضافة')),
         body: TabBarView(children: [
           _Overview(subject: subject, lessons: lessons, tasks: tasks, cards: cards, mistakes: mistakes, sessions: sessions),
-          _Items<Lesson>(stream: lessons, empty: 'لا توجد دروس بعد.', title: (x) => x.title, subtitle: (x) => x.estimatedMinutes.toString() + ' دقيقة • إتقان ' + x.mastery.toString() + '%', icon: Icons.menu_book_outlined),
+          StreamBuilder<List<Lesson>>(
+            stream: lessons,
+            builder: (context, snapshot) {
+              final items = snapshot.data ?? const <Lesson>[];
+              if (items.isEmpty) return const Center(child: Text('لا توجد دروس بعد.'));
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final lesson = items[index];
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.menu_book_outlined),
+                      title: Text(lesson.title),
+                      subtitle: Text(lesson.estimatedMinutes.toString() + ' دقيقة • إتقان ' + lesson.mastery.toString() + '%'),
+                      onTap: () => context.push('/subjects/' + subject.id.toString() + '/lessons/' + lesson.id.toString()),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
           _Tasks(stream: tasks),
           _Review(cards: cards, mistakes: mistakes),
           _Items<Question>(stream: questions, empty: 'لا توجد أسئلة بعد.', title: (x) => x.question, subtitle: (x) => 'الصعوبة ' + x.difficulty.toString() + '/3 • الإجابة: ' + x.answer, icon: Icons.quiz_outlined),
