@@ -171,3 +171,10 @@ def test_validation_errors_use_canonical_error_contract():
     body = response.json()
     assert body["error"] == "VALIDATION_ERROR"
     assert isinstance(body["message"], str)
+
+def test_error_responses_preserve_request_id():
+    client = TestClient(main.app)
+    response = client.get("/v1/web/search", headers={"x-request-id": "ci-request-123"})
+    assert response.status_code == 400
+    assert response.headers["x-request-id"] == "ci-request-123"
+    assert response.json()["error"] == "QUERY_REQUIRED"
