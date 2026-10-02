@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/widgets/bac_pro_brand_mark.dart';
 class GPAScreen extends StatefulWidget {
   const GPAScreen({super.key});
 
@@ -137,6 +138,10 @@ class _GPAScreenState extends State<GPAScreen> {
     final projectedValue = projected;
     return Scaffold(
       appBar: AppBar(
+        leading: const Padding(
+          padding: EdgeInsets.all(8),
+          child: BacProBrandMark(size: 40),
+        ),
         title: const Text('حاسبة المعدل'),
         actions: [
           IconButton(
