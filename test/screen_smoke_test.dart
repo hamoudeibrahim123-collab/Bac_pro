@@ -71,7 +71,7 @@ void _smoke(String name, Widget Function() builder) {
     final container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        localLLMServiceProvider.overrideWithValue(_SmokeLLMService()),
+        localLLMServiceProvider.overrideWith(() => _SmokeLLMService()),
       ],
     );
     addTearDown(() async {
