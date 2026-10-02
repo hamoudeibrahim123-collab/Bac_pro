@@ -3,10 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('backup preference allowlist preserves user state without secrets', () {
-    expect(
-      BackupService.shouldBackupPreferenceKey('theme_mode'),
-      isTrue,
-    );
+    expect(BackupService.shouldBackupPreferenceKey('theme_mode'), isTrue);
     expect(
       BackupService.shouldBackupPreferenceKey('learning_memory_updated_at'),
       isTrue,
@@ -16,9 +13,7 @@ void main() {
       isTrue,
     );
     expect(
-      BackupService.shouldBackupPreferenceKey(
-        'plan_completed_items_literary',
-      ),
+      BackupService.shouldBackupPreferenceKey('plan_completed_items_literary'),
       isTrue,
     );
     expect(
