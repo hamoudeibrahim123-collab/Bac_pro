@@ -285,9 +285,12 @@ class LocalLLMService {
     }
 
     if (_loaded) {
+      // Keep the controller reusable: disposing it here would make later model
+      // switches fail because the same controller instance is reused.
       await _controller.stop().catchError((_) {});
-      await _controller.dispose();
       _loaded = false;
+      _modelPath = null;
+      _model = null;
     }
 
     final gpu = await _controller.detectGpu();
