@@ -542,7 +542,7 @@ def google_login(request: Request, body: GoogleLoginRequest, session: Session = 
             raise HTTPException(status_code=401, detail="GOOGLE_IDENTITY_MISMATCH")
         user.email_verified = True
     if user.disabled or user.suspended_at is not None:
-        raise HTTPException(status_code=401, detail="Account unavailable")
+        raise HTTPException(status_code=401, detail="ACCOUNT_UNAVAILABLE")
     user.last_login_at = now_utc()
     user.last_seen_at = user.last_login_at
     audit_event(session, request, event="google_login_success", user_id=user.id, email=user.email)
