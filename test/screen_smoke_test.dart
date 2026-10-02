@@ -66,7 +66,11 @@ void _smoke(String name, Widget Function() builder) {
   testWidgets('screen smoke: $name', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await db.close();
+    });
 
     await tester.pumpWidget(
       ProviderScope(
