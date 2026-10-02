@@ -66,16 +66,19 @@ void _smoke(String name, Widget Function() builder) {
   testWidgets('screen smoke: $name', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final db = AppDatabase(NativeDatabase.memory());
+    final container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
-      await tester.pump();
+      container.dispose();
       await db.close();
     });
 
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+      UncontrolledProviderScope(
+        container: container,
         child: MaterialApp(home: builder()),
       ),
     );
