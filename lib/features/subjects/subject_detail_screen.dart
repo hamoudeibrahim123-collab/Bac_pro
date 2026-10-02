@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:drift/drift.dart' hide Column;
 import 'package:go_router/go_router.dart';
 import '../../core/widgets/bac_pro_brand_mark.dart';
 import '../../database/app_database.dart';
