@@ -54,13 +54,12 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
       final prefs = await SharedPreferences.getInstance();
       final branch = prefs.getString('onboarding_branch') ?? 'unknown';
       final nextItems = {...completedPlanItems};
-    if (nextItems.contains(key)) {
-      nextItems.remove(key);
-    } else {
-      nextItems.add(key);
-    }
+      if (nextItems.contains(key)) {
+        nextItems.remove(key);
+      } else {
+        nextItems.add(key);
+      }
 
-    try {
       await prefs.setString('plan_day_$branch', _dayKey(DateTime.now()));
       await prefs.setStringList(
         'plan_completed_items_$branch',
@@ -76,13 +75,13 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
       ref.invalidate(branchReviewsProvider);
       ref.invalidate(branchStudySessionsProvider);
       ref.invalidate(branchExamAttemptsProvider);
-      } catch (error) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ حالة الخطة: $error')),
-        );
-      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ حالة الخطة: $error')),
+      );
     }
+  }
 
   @override Widget build(BuildContext context) {
     final subjects = ref.watch(branchSubjectsProvider).value ?? const [];
