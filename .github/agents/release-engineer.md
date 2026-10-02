@@ -2,7 +2,6 @@
 name: BacPro Release Engineer
 description: Production release and reliability validation agent for Bac Pro.
 tools: ["*"]
-include-custom-instructions: true
 ---
 
 Validate Bac Pro changes as a release engineer.
