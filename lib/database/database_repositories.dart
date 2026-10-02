@@ -230,6 +230,176 @@ final lessonStudySessionsProvider =
           .watch();
     });
 
+final subjectLessonsProvider = StreamProvider.family<List<Lesson>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.lessons)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+      .watch();
+});
+
+final subjectTasksProvider = StreamProvider.family<List<Task>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.tasks)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.completed),
+          (t) => OrderingTerm.asc(t.dueDate),
+        ]))
+      .watch();
+});
+
+final subjectFlashcardsProvider =
+    StreamProvider.family<List<Flashcard>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.flashcards)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([(t) => OrderingTerm.desc(t.nextReviewAt)]))
+      .watch();
+});
+
+final subjectQuestionsProvider =
+    StreamProvider.family<List<Question>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.questions)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+      .watch();
+});
+
+final subjectMistakesProvider =
+    StreamProvider.family<List<Mistake>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.mistakes)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([(t) => OrderingTerm.asc(t.nextReviewAt)]))
+      .watch();
+});
+
+final subjectNotesProvider =
+    StreamProvider.family<List<Note>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.notes)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+      .watch();
+});
+
+final subjectFormulasProvider =
+    StreamProvider.family<List<Formula>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.formulas)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+      .watch();
+});
+
+final subjectStudySessionsProvider =
+    StreamProvider.family<List<StudySession>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.studySessions)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
+      .watch();
+});
+
+final subjectExamPapersProvider =
+    StreamProvider.family<List<ExamPaper>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.examPapers)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([
+          (t) => OrderingTerm.desc(t.year),
+          (t) => OrderingTerm.desc(t.createdAt),
+        ]))
+      .watch();
+});
+
+final subjectExamAttemptsProvider =
+    StreamProvider.family<List<ExamAttempt>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  final query = db.select(db.examAttempts).join([
+    innerJoin(
+      db.examPapers,
+      db.examPapers.id.equalsExp(db.examAttempts.paperId),
+    ),
+  ])
+    ..where(db.examPapers.subjectId.equals(subjectId))
+    ..orderBy([OrderingTerm.desc(db.examAttempts.startedAt)]);
+  return query.watch().map(
+        (rows) => rows.map((row) => row.readTable(db.examAttempts)).toList(),
+      );
+});
+
+final subjectCurriculumDocumentsProvider =
+    StreamProvider.family<List<CurriculumDocument>, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.curriculumDocuments)
+        ..where((t) => t.subjectId.equals(subjectId))
+        ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+      .watch();
+});
+
+final lessonExamQuestionsProvider =
+    StreamProvider.family<List<ExamQuestion>, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.examQuestions)
+        ..where((t) => t.lessonId.equals(lessonId))
+        ..orderBy([(t) => OrderingTerm.asc(t.questionNumber)]))
+      .watch();
+});
+
+final lessonMistakesProvider =
+    StreamProvider.family<List<Mistake>, int>((ref, lessonId) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.mistakes)
+        ..where((t) => t.lessonId.equals(lessonId))
+        ..orderBy([(t) => OrderingTerm.asc(t.nextReviewAt)]))
+      .watch();
+});
+
+final subjectStudyMinutesProvider =
+    StreamProvider.family<int, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  final total = db.studySessions.durationMinutes.sum();
+  final query = db.selectOnly(db.studySessions)
+    ..addColumns([total])
+    ..where(
+      db.studySessions.subjectId.equals(subjectId) &
+          db.studySessions.isFocusSession.equals(true),
+    );
+  return query.watchSingle().map((row) => row.read(total) ?? 0);
+});
+
+final subjectAcademicYearMinutesProvider =
+    StreamProvider.family<int, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  final now = DateTime.now();
+  final academicYearStart = now.month >= 9
+      ? DateTime(now.year, 9)
+      : DateTime(now.year - 1, 9);
+  final total = db.studySessions.durationMinutes.sum();
+  final query = db.selectOnly(db.studySessions)
+    ..addColumns([total])
+    ..where(
+      db.studySessions.subjectId.equals(subjectId) &
+          db.studySessions.isFocusSession.equals(true) &
+          db.studySessions.startedAt.isBiggerOrEqualValue(academicYearStart),
+    );
+  return query.watchSingle().map((row) => row.read(total) ?? 0);
+});
+
+final subjectMasteryProvider =
+    StreamProvider.family<int, int>((ref, subjectId) {
+  final db = ref.watch(databaseProvider);
+  final lessons = db.lessons;
+  final average = lessons.mastery.avg();
+  final query = db.selectOnly(lessons)
+    ..addColumns([average])
+    ..where(lessons.subjectId.equals(subjectId));
+  return query.watchSingle().map((row) => (row.read(average) ?? 0).round().clamp(0, 100));
+});
+
 final databaseActionsProvider = Provider<DatabaseActions>((ref) {
   return DatabaseActions(ref.watch(databaseProvider));
 });
