@@ -20,31 +20,30 @@ void main() {
   });
 
   test('retrieval uses the FTS index and preserves domain ranking', () async {
-    final subjectId = await db.into(db.subjects).insert(
-      SubjectsCompanion.insert(name: 'رياضيات'),
-    );
-    final documentId = await db.into(db.curriculumDocuments).insert(
-      CurriculumDocumentsCompanion.insert(
+    final subjectId = await db
+        .into(db.subjects)
+        .insert(SubjectsCompanion.insert(name: 'رياضيات'));
+    final documentId = await db
+        .into(db.curriculumDocuments)
+        .insert(
+          CurriculumDocumentsCompanion.insert(
+            subjectId: Value(subjectId),
+            title: 'الجبر والمعادلات',
+            fileName: 'algebra.pdf',
+            localPath: '/tmp/algebra.pdf',
+            sha256: 'test-sha-fts-1',
+          ),
+        );
+    await CurriculumRepository(db).replaceChunks(documentId, [
+      CurriculumChunksCompanion.insert(
+        documentId: documentId,
         subjectId: Value(subjectId),
-        title: 'الجبر والمعادلات',
-        fileName: 'algebra.pdf',
-        localPath: '/tmp/algebra.pdf',
-        sha256: 'test-sha-fts-1',
+        pageNumber: 1,
+        chunkIndex: 0,
+        content: 'حل المعادلات الخطية باستخدام القواعد الأساسية.',
+        normalizedText: 'حل المعادلات الخطيه باستخدام القواعد الاساسيه',
       ),
-    );
-    await CurriculumRepository(db).replaceChunks(
-      documentId,
-      [
-        CurriculumChunksCompanion.insert(
-          documentId: documentId,
-          subjectId: Value(subjectId),
-          pageNumber: 1,
-          chunkIndex: 0,
-          content: 'حل المعادلات الخطية باستخدام القواعد الأساسية.',
-          normalizedText: 'حل المعادلات الخطيه باستخدام القواعد الاساسيه',
-        ),
-      ],
-    );
+    ]);
 
     final hits = await service.search('المعادلات', subjectId: subjectId);
 

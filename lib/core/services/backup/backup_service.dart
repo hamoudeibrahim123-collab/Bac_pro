@@ -45,7 +45,9 @@ class BackupService {
     final json = const JsonEncoder.withIndent('  ').convert(payload);
     final jsonBytes = Uint8List.fromList(utf8.encode(json));
     if (jsonBytes.length > SecureFileGuard.maxBackupBytes) {
-      throw const FormatException('النسخة الاحتياطية الكاملة تتجاوز الحد الآمن للحجم.');
+      throw const FormatException(
+        'النسخة الاحتياطية الكاملة تتجاوز الحد الآمن للحجم.',
+      );
     }
     final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
     final uri = await FilePicker.saveFile(
@@ -344,15 +346,30 @@ class BackupService {
           )
           .toList(),
       'examAttempts': (await db.select(db.examAttempts).get())
-          .map((r) => {
-                'id': r.id, 'paperId': r.paperId, 'title': r.title,
-                'totalQuestions': r.totalQuestions, 'answeredQuestions': r.answeredQuestions,
-                'correctQuestions': r.correctQuestions, 'durationSeconds': r.durationSeconds,
-                'startedAt': dt(r.startedAt), 'finishedAt': dt(r.finishedAt),
-              })
+          .map(
+            (r) => {
+              'id': r.id,
+              'paperId': r.paperId,
+              'title': r.title,
+              'totalQuestions': r.totalQuestions,
+              'answeredQuestions': r.answeredQuestions,
+              'correctQuestions': r.correctQuestions,
+              'durationSeconds': r.durationSeconds,
+              'startedAt': dt(r.startedAt),
+              'finishedAt': dt(r.finishedAt),
+            },
+          )
           .toList(),
       'examAttemptAnswers': (await db.select(db.examAttemptAnswers).get())
-          .map((r) => {'id': r.id, 'attemptId': r.attemptId, 'questionId': r.questionId, 'correct': r.correct, 'answeredAt': dt(r.answeredAt)})
+          .map(
+            (r) => {
+              'id': r.id,
+              'attemptId': r.attemptId,
+              'questionId': r.questionId,
+              'correct': r.correct,
+              'answeredAt': dt(r.answeredAt),
+            },
+          )
           .toList(),
       'examQuestions': (await db.select(db.examQuestions).get())
           .map(
@@ -380,18 +397,27 @@ class BackupService {
 
   Future<List<Map<String, dynamic>>> _buildCurriculumFiles() async {
     final documents = await db.select(db.curriculumDocuments).get();
-    final root = p.join((await getApplicationDocumentsDirectory()).path, 'curriculum');
+    final root = p.join(
+      (await getApplicationDocumentsDirectory()).path,
+      'curriculum',
+    );
     final seen = <String>{};
     final files = <Map<String, dynamic>>[];
     for (final document in documents) {
       if (!seen.add(document.sha256)) continue;
       final localPath = document.localPath.trim();
-      if (localPath.isEmpty || !SecureFileGuard.isInsideDirectory(localPath, root)) {
-        throw const FileSystemException('مسار ملف المنهاج غير صالح للنسخ الاحتياطي.');
+      if (localPath.isEmpty ||
+          !SecureFileGuard.isInsideDirectory(localPath, root)) {
+        throw const FileSystemException(
+          'مسار ملف المنهاج غير صالح للنسخ الاحتياطي.',
+        );
       }
       final file = File(localPath);
       if (!await file.exists()) {
-        throw FileSystemException('ملف المنهاج مفقود ولا يمكن إنشاء نسخة احتياطية مكتملة.', localPath);
+        throw FileSystemException(
+          'ملف المنهاج مفقود ولا يمكن إنشاء نسخة احتياطية مكتملة.',
+          localPath,
+        );
       }
       final bytes = await file.readAsBytes();
       SecureFileGuard.validatePdf(document.fileName, bytes);
@@ -411,18 +437,29 @@ class BackupService {
   Future<Map<String, dynamic>> _buildPreferences() async {
     final prefs = await SharedPreferences.getInstance();
     const exactKeys = {
-      'onboarding_completed', 'onboarding_branch', 'daily_study_goal',
-      'onboarding_exam_date', 'onboarding_priority', 'onboarding_confidence',
-      'study_reminders_enabled', 'learning_memory_state', 'gpa_rows_v1',
+      'onboarding_completed',
+      'onboarding_branch',
+      'daily_study_goal',
+      'onboarding_exam_date',
+      'onboarding_priority',
+      'onboarding_confidence',
+      'study_reminders_enabled',
+      'learning_memory_state',
+      'gpa_rows_v1',
       'branch_level_score_branch',
     };
     final values = <String, dynamic>{};
     for (final key in prefs.getKeys()) {
       if (!exactKeys.contains(key) &&
           !key.startsWith('subject_level_score_') &&
-          !key.startsWith('branch_level_score_')) continue;
+          !key.startsWith('branch_level_score_'))
+        continue;
       final value = prefs.get(key);
-      if (value is String || value is bool || value is int || value is double || value is List<String>) {
+      if (value is String ||
+          value is bool ||
+          value is int ||
+          value is double ||
+          value is List<String>) {
         values[key] = value;
       }
     }
@@ -450,8 +487,7 @@ class BackupService {
     final stagingRoot = Directory(
       p.join(
         root.path,
-        'restore_staging_' +
-            DateTime.now().microsecondsSinceEpoch.toString(),
+        'restore_staging_' + DateTime.now().microsecondsSinceEpoch.toString(),
       ),
     );
     await stagingRoot.create(recursive: true);
@@ -475,9 +511,7 @@ class BackupService {
             !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(sha) ||
             name is! String ||
             encoded is! String) {
-          throw const FormatException(
-            'بيانات ملف المنهاج ناقصة أو غير صالحة.',
-          );
+          throw const FormatException('بيانات ملف المنهاج ناقصة أو غير صالحة.');
         }
 
         final bytes = base64Decode(encoded);
@@ -499,10 +533,7 @@ class BackupService {
         stagedPaths.add(stagedFile.path);
 
         final finalFile = File(p.join(root.path, fileName));
-        if (!SecureFileGuard.isInsideDirectory(
-          finalFile.path,
-          root.path,
-        )) {
+        if (!SecureFileGuard.isInsideDirectory(finalFile.path, root.path)) {
           throw const FileSystemException('مسار ملف الاستعادة غير آمن.');
         }
 
@@ -537,14 +568,9 @@ class BackupService {
     }
   }
 
-  List<dynamic> _rewriteDocumentPaths(
-    dynamic raw,
-    Map<String, String> files,
-  ) {
+  List<dynamic> _rewriteDocumentPaths(dynamic raw, Map<String, String> files) {
     if (raw is! List) {
-      throw const FormatException(
-        'سجلات مستندات المنهاج غير صالحة.',
-      );
+      throw const FormatException('سجلات مستندات المنهاج غير صالحة.');
     }
 
     return raw.map((item) {
@@ -619,10 +645,7 @@ class BackupService {
       } else if (value is double) {
         await prefs.setDouble(entry.key, value);
       } else if (value is List && value.every((item) => item is String)) {
-        await prefs.setStringList(
-          entry.key,
-          value.cast<String>(),
-        );
+        await prefs.setStringList(entry.key, value.cast<String>());
       } else {
         throw FormatException(
           'نوع إعداد غير مدعوم في النسخة الاحتياطية: ' + entry.key,
@@ -631,9 +654,7 @@ class BackupService {
     }
   }
 
-  Future<void> _restorePreferenceSnapshot(
-    _PreferenceSnapshot snapshot,
-  ) async {
+  Future<void> _restorePreferenceSnapshot(_PreferenceSnapshot snapshot) async {
     final prefs = await SharedPreferences.getInstance();
     for (final key in snapshot.trackedKeys) {
       if (snapshot.presentKeys.contains(key)) {
@@ -649,9 +670,7 @@ class BackupService {
         } else if (value is List<String>) {
           await prefs.setStringList(key, value);
         } else {
-          throw StateError(
-            'نوع إعداد محلي غير مدعوم أثناء التراجع: ' + key,
-          );
+          throw StateError('نوع إعداد محلي غير مدعوم أثناء التراجع: ' + key);
         }
       } else {
         await prefs.remove(key);
@@ -748,32 +767,38 @@ class BackupService {
       }
       for (final x in asMap<List<dynamic>>(p['notes'] ?? const <dynamic>[])) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.notes).insert(
-          NotesCompanion.insert(
-            id: Value(r['id'] as int),
-            subjectId: Value(r['subjectId'] as int?),
-            lessonId: Value(r['lessonId'] as int?),
-            title: r['title'] as String,
-            content: r['content'] as String,
-            createdAt: Value(req(r['createdAt'] as String)),
-            updatedAt: Value(req(r['updatedAt'] as String)),
-          ),
-        );
+        await db
+            .into(db.notes)
+            .insert(
+              NotesCompanion.insert(
+                id: Value(r['id'] as int),
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                title: r['title'] as String,
+                content: r['content'] as String,
+                createdAt: Value(req(r['createdAt'] as String)),
+                updatedAt: Value(req(r['updatedAt'] as String)),
+              ),
+            );
       }
-      for (final x in asMap<List<dynamic>>(p['formulas'] ?? const <dynamic>[])) {
+      for (final x in asMap<List<dynamic>>(
+        p['formulas'] ?? const <dynamic>[],
+      )) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.formulas).insert(
-          FormulasCompanion.insert(
-            id: Value(r['id'] as int),
-            subjectId: Value(r['subjectId'] as int?),
-            lessonId: Value(r['lessonId'] as int?),
-            name: r['name'] as String,
-            expression: r['expression'] as String,
-            description: Value(r['description'] as String?),
-            createdAt: Value(req(r['createdAt'] as String)),
-            updatedAt: Value(req(r['updatedAt'] as String)),
-          ),
-        );
+        await db
+            .into(db.formulas)
+            .insert(
+              FormulasCompanion.insert(
+                id: Value(r['id'] as int),
+                subjectId: Value(r['subjectId'] as int?),
+                lessonId: Value(r['lessonId'] as int?),
+                name: r['name'] as String,
+                expression: r['expression'] as String,
+                description: Value(r['description'] as String?),
+                createdAt: Value(req(r['createdAt'] as String)),
+                updatedAt: Value(req(r['updatedAt'] as String)),
+              ),
+            );
       }
       for (final x in asMap<List<dynamic>>(p['flashcards'])) {
         final r = Map<String, dynamic>.from(x);
@@ -956,33 +981,41 @@ class BackupService {
             );
       }
 
-      for (final x in asMap<List<dynamic>>(p['examAttempts'] ?? const <dynamic>[])) {
+      for (final x in asMap<List<dynamic>>(
+        p['examAttempts'] ?? const <dynamic>[],
+      )) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.examAttempts).insert(
-          ExamAttemptsCompanion.insert(
-            id: Value(r['id'] as int),
-            paperId: Value(r['paperId'] as int?),
-            title: r['title'] as String,
-            totalQuestions: r['totalQuestions'] as int,
-            answeredQuestions: Value(r['answeredQuestions'] as int),
-            correctQuestions: Value(r['correctQuestions'] as int),
-            durationSeconds: Value(r['durationSeconds'] as int),
-            startedAt: req(r['startedAt'] as String),
-            finishedAt: Value(parse(r['finishedAt'] as String?)),
-          ),
-        );
+        await db
+            .into(db.examAttempts)
+            .insert(
+              ExamAttemptsCompanion.insert(
+                id: Value(r['id'] as int),
+                paperId: Value(r['paperId'] as int?),
+                title: r['title'] as String,
+                totalQuestions: r['totalQuestions'] as int,
+                answeredQuestions: Value(r['answeredQuestions'] as int),
+                correctQuestions: Value(r['correctQuestions'] as int),
+                durationSeconds: Value(r['durationSeconds'] as int),
+                startedAt: req(r['startedAt'] as String),
+                finishedAt: Value(parse(r['finishedAt'] as String?)),
+              ),
+            );
       }
-      for (final x in asMap<List<dynamic>>(p['examAttemptAnswers'] ?? const <dynamic>[])) {
+      for (final x in asMap<List<dynamic>>(
+        p['examAttemptAnswers'] ?? const <dynamic>[],
+      )) {
         final r = Map<String, dynamic>.from(x);
-        await db.into(db.examAttemptAnswers).insert(
-          ExamAttemptAnswersCompanion.insert(
-            id: Value(r['id'] as int),
-            attemptId: r['attemptId'] as int,
-            questionId: r['questionId'] as int,
-            correct: r['correct'] as bool,
-            answeredAt: Value(req(r['answeredAt'] as String)),
-          ),
-        );
+        await db
+            .into(db.examAttemptAnswers)
+            .insert(
+              ExamAttemptAnswersCompanion.insert(
+                id: Value(r['id'] as int),
+                attemptId: r['attemptId'] as int,
+                questionId: r['questionId'] as int,
+                correct: r['correct'] as bool,
+                answeredAt: Value(req(r['answeredAt'] as String)),
+              ),
+            );
       }
 
       // Restore the derived FTS index from the authoritative curriculum tables.

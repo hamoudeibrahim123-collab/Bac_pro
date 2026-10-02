@@ -92,10 +92,9 @@ class CurriculumRetrievalService {
     sql.write(' LIMIT ?');
     variables.add(Variable.withInt(candidateLimit));
 
-    final candidateRows = await db.customSelect(
-      sql.toString(),
-      variables: variables,
-    ).get();
+    final candidateRows = await db
+        .customSelect(sql.toString(), variables: variables)
+        .get();
     final candidateIds = candidateRows
         .map((row) => row.read<int>('chunk_id'))
         .toSet()

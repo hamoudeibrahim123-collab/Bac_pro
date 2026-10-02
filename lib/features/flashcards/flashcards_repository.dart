@@ -48,30 +48,35 @@ class FlashcardsActions {
     }
     final safeDifficulty = difficulty.clamp(1, 3);
     return db
-      .into(db.flashcards)
-      .insert(
-        FlashcardsCompanion.insert(
-          subjectId: Value(subjectId),
-          lessonId: Value(lessonId),
-          front: normalizedFront,
-          back: normalizedBack,
-          tags: Value(tags.trim()),
-          difficulty: Value(safeDifficulty),
-        ),
-      );
+        .into(db.flashcards)
+        .insert(
+          FlashcardsCompanion.insert(
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            front: normalizedFront,
+            back: normalizedBack,
+            tags: Value(tags.trim()),
+            difficulty: Value(safeDifficulty),
+          ),
+        );
   }
 
   Future<void> review(Flashcard card, int quality) async {
     final now = DateTime.now();
     if (quality < 1 || quality > 5) {
-      throw ArgumentError.value(quality, 'quality', 'Quality must be between 1 and 5.');
+      throw ArgumentError.value(
+        quality,
+        'quality',
+        'Quality must be between 1 and 5.',
+      );
     }
 
     await db.transaction(() async {
-      final current = await (db.select(db.flashcards)
-            ..where((t) => t.id.equals(card.id))
-            ..limit(1))
-          .getSingleOrNull();
+      final current =
+          await (db.select(db.flashcards)
+                ..where((t) => t.id.equals(card.id))
+                ..limit(1))
+              .getSingleOrNull();
       if (current == null) {
         throw StateError('البطاقة غير موجودة.');
       }
@@ -83,22 +88,28 @@ class FlashcardsActions {
         repetitions: currentReps,
       );
 
-      await (db.update(db.flashcards)..where((t) => t.id.equals(current.id))).write(
+      await (db.update(
+        db.flashcards,
+      )..where((t) => t.id.equals(current.id))).write(
         FlashcardsCompanion(
           repetitions: Value(currentReps),
           lastReviewedAt: Value(now),
           nextReviewAt: Value(currentNext),
         ),
       );
-      await db.into(db.reviews).insert(
-        ReviewsCompanion.insert(
-          flashcardId: Value(current.id),
-          scheduledAt: current.nextReviewAt ?? now,
-          completedAt: Value(now),
-          quality: Value(quality),
-          intervalDays: Value(currentNext.difference(now).inDays.clamp(1, 365)),
-        ),
-      );
+      await db
+          .into(db.reviews)
+          .insert(
+            ReviewsCompanion.insert(
+              flashcardId: Value(current.id),
+              scheduledAt: current.nextReviewAt ?? now,
+              completedAt: Value(now),
+              quality: Value(quality),
+              intervalDays: Value(
+                currentNext.difference(now).inDays.clamp(1, 365),
+              ),
+            ),
+          );
     });
   }
 }

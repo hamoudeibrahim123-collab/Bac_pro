@@ -32,10 +32,13 @@ class AuthSession {
     final emailVerified = rawUser['emailVerified'];
     final expiresIn = json['expiresIn'];
 
-    if (accessToken is! String || accessToken.isEmpty ||
-        refreshToken is! String || refreshToken.isEmpty ||
+    if (accessToken is! String ||
+        accessToken.isEmpty ||
+        refreshToken is! String ||
+        refreshToken.isEmpty ||
         userId == null ||
-        email is! String || email.trim().isEmpty) {
+        email is! String ||
+        email.trim().isEmpty) {
       throw const AuthApiException('استجابة الخادم للحساب غير مكتملة.');
     }
 
@@ -83,16 +86,15 @@ class AuthApi {
       throw const AuthApiException('أدخل بريداً إلكترونياً صالحاً.');
     }
     if (password.length < 8) {
-      throw const AuthApiException('كلمة المرور يجب أن تكون 8 محارف على الأقل.');
+      throw const AuthApiException(
+        'كلمة المرور يجب أن تكون 8 محارف على الأقل.',
+      );
     }
     final response = await _client
         .post(
           _uri(baseUrl, path),
           headers: const {'content-type': 'application/json'},
-          body: jsonEncode({
-            'email': normalizedEmail,
-            'password': password,
-          }),
+          body: jsonEncode({'email': normalizedEmail, 'password': password}),
         )
         .timeout(const Duration(seconds: 15));
     return _parseSession(response);
@@ -103,11 +105,13 @@ class AuthApi {
     if (idToken.trim().isEmpty) {
       throw const AuthApiException('لم يتم الحصول على Google ID token.');
     }
-    final response = await _client.post(
-      _uri(baseUrl, '/v1/auth/google'),
-      headers: const {'content-type': 'application/json'},
-      body: jsonEncode({'idToken': idToken}),
-    ).timeout(const Duration(seconds: 20));
+    final response = await _client
+        .post(
+          _uri(baseUrl, '/v1/auth/google'),
+          headers: const {'content-type': 'application/json'},
+          body: jsonEncode({'idToken': idToken}),
+        )
+        .timeout(const Duration(seconds: 20));
     return _parseSession(response);
   }
 

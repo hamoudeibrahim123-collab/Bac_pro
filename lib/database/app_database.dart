@@ -167,7 +167,8 @@ class ExamPapers extends Table {
 class ExamQuestions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get paperId => integer().references(ExamPapers, #id)();
-  IntColumn get sourceQuestionId => integer().nullable().references(Questions, #id)();
+  IntColumn get sourceQuestionId =>
+      integer().nullable().references(Questions, #id)();
   IntColumn get questionNumber => integer()();
   TextColumn get content => text().named('text')();
   TextColumn get answer => text().nullable()();
@@ -269,7 +270,6 @@ class AppDatabase extends _$AppDatabase {
         'CREATE VIRTUAL TABLE IF NOT EXISTS curriculum_search USING fts5('
         'chunk_id UNINDEXED, document_id UNINDEXED, title, normalized_text)',
       );
-
     },
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
@@ -375,9 +375,7 @@ class AppDatabase extends _$AppDatabase {
           'CREATE VIRTUAL TABLE IF NOT EXISTS curriculum_search USING fts5('
           'chunk_id UNINDEXED, document_id UNINDEXED, title, normalized_text)',
         );
-        await customStatement(
-          'DELETE FROM curriculum_search',
-        );
+        await customStatement('DELETE FROM curriculum_search');
         await customStatement(
           'INSERT INTO curriculum_search (chunk_id, document_id, title, normalized_text) '
           'SELECT c.id, c.document_id, d.title, c.normalized_text '
