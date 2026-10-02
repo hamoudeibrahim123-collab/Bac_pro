@@ -356,10 +356,7 @@ class _Questions extends StatelessWidget {
 }
 
 class _ExamAndMistakes extends StatelessWidget {
-  const _ExamAndMistakes({
-    required this.examQuestions,
-    required this.mistakes,
-  });
+  const _ExamAndMistakes({required this.examQuestions, required this.mistakes});
 
   final AsyncValue<List<ExamQuestion>> examQuestions;
   final AsyncValue<List<Mistake>> mistakes;
