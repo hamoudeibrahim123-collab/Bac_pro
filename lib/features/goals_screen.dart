@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/services/branch_scoped_repositories.dart';
 
+import '../../core/widgets/bac_pro_brand_mark.dart';
 class GoalsScreen extends ConsumerStatefulWidget {
   const GoalsScreen({super.key});
   @override
@@ -74,7 +75,12 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     final minutes = ref.watch(branchTodayStudyMinutesProvider);
     final progress = (minutes / target).clamp(0, 1).toDouble();
     return Scaffold(
-      appBar: AppBar(title: const Text('الأهداف والإنجازات')),
+      appBar: AppBar(
+        leading: const Padding(
+          padding: EdgeInsets.all(8),
+          child: BacProBrandMark(size: 40),
+        ),
+        title: const Text('الأهداف والإنجازات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
