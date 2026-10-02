@@ -178,3 +178,39 @@ def test_error_responses_preserve_request_id():
     assert response.status_code == 400
     assert response.headers["x-request-id"] == "ci-request-123"
     assert response.json()["error"] == "QUERY_REQUIRED"
+
+def test_web_search_rejects_unvalidated_redirect(monkeypatch):
+    class RedirectDDGS:
+        def __init__(self, timeout=8):
+            pass
+
+        def text(self, *args, **kwargs):
+            return [
+                {
+                    "title": "Redirecting result",
+                    "href": "https://moed.gov.sy/redirect",
+                    "body": "redirect",
+                }
+            ]
+
+    class RedirectResponse:
+        status_code = 302
+        content = b""
+        text = ""
+        headers = {"content-type": "text/html", "location": "https://example.com/"}
+
+        def raise_for_status(self):
+            return None
+
+    monkeypatch.setattr(main, "DDGS", RedirectDDGS)
+    monkeypatch.setattr(
+        main,
+        "httpx",
+        type("HTTPX", (), {"get": staticmethod(lambda *args, **kwargs: RedirectResponse())}),
+    )
+    monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
+
+    client = TestClient(main.app)
+    response = client.get("/v1/web/search", params={"q": "redirect", "count": 5})
+    assert response.status_code == 200
+    assert response.json()["results"] == []
