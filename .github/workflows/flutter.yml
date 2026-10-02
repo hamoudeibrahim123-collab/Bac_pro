@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -37,8 +39,16 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Check Dart formatting
+        shell: bash
         run: |
-          files="$(git diff --name-only HEAD^ HEAD -- '*.dart')"
+          base_sha="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$base_sha" ]; then
+            base_sha="${{ github.event.before }}"
+          fi
+          if [ -z "$base_sha" ] || ! git cat-file -e "$base_sha^{commit}" 2>/dev/null; then
+            base_sha="HEAD^"
+          fi
+          files="$(git diff --name-only "$base_sha" HEAD -- '*.dart')"
           if [ -n "$files" ]; then
             dart format --output=none --set-exit-if-changed $files
           fi
