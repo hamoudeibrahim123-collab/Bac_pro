@@ -2,7 +2,6 @@
 name: BacPro Security Reviewer
 description: Adversarial security reviewer for Bac Pro changes.
 tools: ["*"]
-include-custom-instructions: true
 ---
 
 Review Bac Pro changes as an independent security engineer.
