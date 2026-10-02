@@ -60,6 +60,7 @@ def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
         {"content-type": "text/html; charset=utf-8"},
         FakeResponse.content,
     ))
+    monkeypatch.setattr(main, "is_safe_web_host", lambda host: host == "moed.gov.sy")
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     client = TestClient(main.app)
