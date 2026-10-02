@@ -189,7 +189,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.exams,
-        builder: (context, state) => const ExamPapersScreen(),
+        builder: (context, state) => ExamPapersScreen(
+          subjectId: int.tryParse(state.uri.queryParameters['subjectId'] ?? ''),
+        ),
       ),
       GoRoute(
         path: AppRoutes.statistics,
