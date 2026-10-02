@@ -6,6 +6,7 @@ import 'package:bac_pro/features/flashcards/flashcards_repository.dart';
 import 'package:bac_pro/features/mistakes/mistakes_repository.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 void main() {
   group('auth response hardening', () {
@@ -24,7 +25,25 @@ void main() {
       );
     });
 
-    test('normalizes and bounds valid session responses', () {
+  
+
+  test('preserves server auth error codes for offline-safe session handling', () async {
+    final api = AuthApi(client: _FakeAuthClient());
+    addTearDown(api.dispose);
+
+    await expectLater(
+      api.refresh('https://api.example.com', 'refresh-token-value'),
+      throwsA(
+        isA<AuthApiException>().having(
+          (error) => error.code,
+          'code',
+          'INVALID_OR_EXPIRED_TOKEN',
+        ),
+      ),
+    );
+  });
+
+  test('normalizes and bounds valid session responses', () {
       final session = AuthSession.fromJson({
         'accessToken': 'access',
         'refreshToken': 'refresh',
@@ -107,4 +126,17 @@ void main() {
   });
 
 
+}
+
+
+class _FakeAuthClient extends http.BaseClient {
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final body = '{"error":"INVALID_OR_EXPIRED_TOKEN","message":"invalid"}';
+    return http.StreamedResponse(
+      Stream.value(body.codeUnits),
+      401,
+      headers: const {'content-type': 'application/json'},
+    );
+  }
 }
