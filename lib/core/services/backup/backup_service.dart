@@ -111,10 +111,7 @@ class BackupService {
       encoder.create(archivePath);
       await encoder.addFile(manifest, 'manifest.json');
       for (final file in sourceFiles) {
-        await encoder.addFile(
-          File(file.path),
-          'files/' + file.sha256,
-        );
+        await encoder.addFile(File(file.path), 'files/' + file.sha256);
       }
       await encoder.close();
 
@@ -296,9 +293,7 @@ class BackupService {
       }
 
       if (archive!.length == 0 || archive!.length > maxBackupEntries + 1) {
-        throw const FormatException(
-          'عدد عناصر النسخة الاحتياطية غير صالح.',
-        );
+        throw const FormatException('عدد عناصر النسخة الاحتياطية غير صالح.');
       }
 
       final manifestEntry = archive!.find('manifest.json');
@@ -310,17 +305,16 @@ class BackupService {
       }
 
       final manifestBytes = manifestEntry.readBytes();
-      final decoded = jsonDecode(utf8.decode(manifestBytes, allowMalformed: false));
+      final decoded = jsonDecode(
+        utf8.decode(manifestBytes, allowMalformed: false),
+      );
       if (decoded is! Map<String, dynamic> ||
           decoded['format'] != 'bac_pro_backup_v3') {
         throw const FormatException('صيغة النسخة الاحتياطية غير صالحة.');
       }
 
       final restorePayload = Map<String, dynamic>.from(decoded);
-      validateV3ArchiveStructure(
-        archive!,
-        restorePayload['curriculumFiles'],
-      );
+      validateV3ArchiveStructure(archive!, restorePayload['curriculumFiles']);
       final filePlan = await _prepareRestoreArchiveFiles(
         archive!,
         restorePayload['curriculumFiles'],
@@ -366,10 +360,7 @@ class BackupService {
   }
 
   /// Validates the v3 archive shape before any curriculum entry is staged.
-  static void validateV3ArchiveStructure(
-    Archive archive,
-    dynamic rawFiles,
-  ) {
+  static void validateV3ArchiveStructure(Archive archive, dynamic rawFiles) {
     if (rawFiles is! List || rawFiles.length > maxBackupEntries) {
       throw const FormatException(
         'ملفات المنهاج في النسخة الاحتياطية غير صالحة.',
@@ -390,9 +381,7 @@ class BackupService {
           !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(sha) ||
           entryName != 'files/' + sha ||
           !seenShas.add(sha)) {
-        throw const FormatException(
-          'بنية ملفات النسخة الاحتياطية غير صالحة.',
-        );
+        throw const FormatException('بنية ملفات النسخة الاحتياطية غير صالحة.');
       }
       expected.add(entryName as String);
     }
@@ -416,6 +405,7 @@ class BackupService {
       }
     }
   }
+
   Future<_RestoreFilePlan> _prepareRestoreArchiveFiles(
     Archive archive,
     dynamic raw,
@@ -466,9 +456,7 @@ class BackupService {
             size is! int ||
             size < 0 ||
             entryName != 'files/' + sha) {
-          throw const FormatException(
-            'بيانات ملف المنهاج ناقصة أو غير صالحة.',
-          );
+          throw const FormatException('بيانات ملف المنهاج ناقصة أو غير صالحة.');
         }
 
         totalBytes += size;
