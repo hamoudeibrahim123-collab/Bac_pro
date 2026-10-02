@@ -66,21 +66,25 @@ void main() {
 
     for (final entry in screens.entries) {
       final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [databaseProvider.overrideWithValue(db)],
+            child: MaterialApp(home: entry.value()),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [databaseProvider.overrideWithValue(db)],
-          child: MaterialApp(home: entry.value()),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(
-        tester.takeException(),
-        isNull,
-        reason: 'Screen ' + entry.key + ' threw during initial render',
-      );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Screen ${entry.key} threw during initial render',
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await db.close();
+      }
     }
   });
 }
