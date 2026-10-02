@@ -412,6 +412,13 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                     headers={"User-Agent": "BacPro/1.0 (+educational-research)"},
                 )
                 page.raise_for_status()
+                if 300 <= page.status_code < 400:
+                    logger.info(
+                        "web_source_redirect_rejected request_id=%s host=%s",
+                        getattr(request.state, "request_id", "unknown"),
+                        host,
+                    )
+                    continue
                 content_type = page.headers.get("content-type", "").lower()
                 if "text/html" not in content_type:
                     continue
