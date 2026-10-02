@@ -85,14 +85,25 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 async def http_exception_handler(request: Request, exc: HTTPException):
     code = exc.detail if isinstance(exc.detail, str) else "HTTP_ERROR"
     message = code
-    return JSONResponse(status_code=exc.status_code, content={"error": code, "message": message})
+    response = JSONResponse(
+        status_code=exc.status_code,
+        content={"error": code, "message": message},
+    )
+    request_id = getattr(request.state, "request_id", None)
+    if request_id:
+        response.headers["X-Request-ID"] = request_id
+    return response
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    return JSONResponse(
+    response = JSONResponse(
         status_code=422,
         content={"error": "VALIDATION_ERROR", "message": "Invalid request data."},
     )
+    request_id = getattr(request.state, "request_id", None)
+    if request_id:
+        response.headers["X-Request-ID"] = request_id
+    return response
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 
 class Base(DeclarativeBase):
@@ -420,8 +431,14 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                     snippet = extracted[:5000]
                 else:
                     continue
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning(
+                    "web_source_fetch_failed request_id=%s host=%s error=%s",
+                    getattr(request.state, "request_id", "unknown"),
+                    host,
+                    type(exc).__name__,
+                )
+                continue
             if title and snippet:
                 results.append(WebSearchResult(title=title, url=url, snippet=snippet, source=host))
         results.sort(key=lambda item: (domain_rank(item.source), -len(item.snippet)))
