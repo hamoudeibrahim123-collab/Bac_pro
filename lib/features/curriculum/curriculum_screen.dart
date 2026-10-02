@@ -94,7 +94,17 @@ class CurriculumScreen extends ConsumerWidget {
       ),
     );
     if (confirmed == true) {
-      await ref.read(curriculumRepositoryProvider).deleteDocument(document.id);
+      try {
+        await ref
+            .read(curriculumRepositoryProvider)
+            .deleteDocument(document.id);
+      } catch (error) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('تعذر حذف المصدر: $error')),
+          );
+        }
+      }
     }
   }
 
