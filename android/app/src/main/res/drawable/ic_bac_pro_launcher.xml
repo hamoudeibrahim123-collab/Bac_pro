@@ -4,41 +4,35 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Original Bac Pro identity: orbital sunrise + open-book pages + graduation star. -->
+    <!-- BAC PRO signature mark: open-book shield + BP monogram + guiding star. -->
     <path
-        android:fillColor="#06152B"
+        android:fillColor="#071A33"
         android:pathData="M54,4A50,50 0,1 0,54,104A50,50 0,1 0,54,4" />
     <path
-        android:fillColor="#FFC83D"
-        android:pathData="M18,51 C22,27 42,14 62,15 C80,16 93,29 96,46 C84,31 70,25 55,25 C38,25 25,34 18,51 Z" />
-    <path
-        android:fillColor="#16A8FF"
-        android:pathData="M15,67 C27,58 38,56 52,62 L52,91 C39,84 28,83 15,90 Z" />
-    <path
-        android:fillColor="#EAF5FF"
-        android:pathData="M56,62 C70,56 81,58 93,67 L93,90 C80,83 69,84 56,91 Z" />
+        android:fillColor="#13B7A6"
+        android:pathData="M17,43 C24,27 38,17 54,14 C70,17 84,27 91,43 L84,46 C76,33 66,27 54,25 C42,27 32,33 24,46 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M17,64 L40,56 L54,62 L68,56 L91,64 L54,74 Z" />
+        android:pathData="M20,56 L51,64 L51,91 C40,85 30,84 20,89 Z" />
     <path
-        android:fillColor="#0B3157"
-        android:pathData="M51,71 L57,71 L57,93 L51,93 Z" />
+        android:fillColor="#E8F1FF"
+        android:pathData="M57,64 L88,56 L88,89 C78,84 68,85 57,91 Z" />
     <path
-        android:fillColor="#FFC83D"
-        android:pathData="M29,73 L48,79 L48,83 L29,77 Z M60,79 L79,73 L79,77 L60,83 Z" />
+        android:fillColor="#13B7A6"
+        android:pathData="M51,63 L54,61 L57,63 L57,93 L54,96 L51,93 Z" />
     <path
-        android:fillColor="#16A8FF"
-        android:pathData="M21,88 C33,89 43,94 54,101 C65,94 75,89 87,88 L80,100 C70,98 62,101 54,105 C46,101 38,98 28,100 Z" />
+        android:fillColor="#2F80ED"
+        android:pathData="M27,59 L47,64 L47,68 L27,63 Z M61,64 L81,59 L81,63 L61,68 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M31,36 L54,26 L77,36 L54,47 Z" />
+        android:fillColor="#2F80ED"
+        android:pathData="M26,89 C36,89 45,93 54,100 C63,93 72,89 82,89 L77,99 C68,98 61,101 54,104 C47,101 40,98 31,99 Z" />
     <path
-        android:fillColor="#0B3157"
-        android:pathData="M54,47 L58,45 L58,55 L54,57 Z" />
-    <path
-        android:fillColor="#FFC83D"
-        android:pathData="M78,36 L84,39 L84,52 L81,55 L78,52 Z" />
+        android:fillColor="#FFC94A"
+        android:pathData="M54,27 L57,34 L64,34 L58,38 L60,45 L54,41 L48,45 L50,38 L44,34 L51,34 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M87,17 L89,22 L94,22 L90,25 L92,30 L87,27 L83,30 L84,25 L80,22 L85,22 Z" />
+        android:pathData="M32,48 L42,44 L49,47 L42,51 L32,55 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M76,48 L66,44 L59,47 L66,51 L76,55 Z" />
 </vector>
