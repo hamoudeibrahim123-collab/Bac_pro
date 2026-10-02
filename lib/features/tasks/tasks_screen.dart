@@ -121,7 +121,7 @@ class TasksScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tasks = ref.watch(tasksProvider);
+    final tasks = ref.watch(branchTasksProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('المهام')),
