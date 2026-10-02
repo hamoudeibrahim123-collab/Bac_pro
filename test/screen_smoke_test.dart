@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/database/database_provider.dart';
 import 'package:bac_pro/features/ai/ai_screen.dart';
+import 'package:bac_pro/core/services/ai/ai_engine_provider.dart';
+import 'package:bac_pro/core/services/ai/local_llm_service.dart';
 import 'package:bac_pro/features/ai/smart_tutor_screen.dart';
 import 'package:bac_pro/features/calendar_screen.dart';
 import 'package:bac_pro/features/curriculum/curriculum_screen.dart';
@@ -67,7 +69,10 @@ void _smoke(String name, Widget Function() builder) {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final db = AppDatabase(NativeDatabase.memory());
     final container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        localLLMServiceProvider.overrideWithValue(_SmokeLLMService()),
+      ],
     );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -90,4 +95,10 @@ void _smoke(String name, Widget Function() builder) {
       reason: 'Screen $name threw during initial render',
     );
   });
+}
+
+
+class _SmokeLLMService extends LocalLLMService {
+  @override
+  Future<void> dispose() async {}
 }
