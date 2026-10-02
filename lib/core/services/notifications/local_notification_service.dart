@@ -6,7 +6,8 @@ import 'package:timezone/timezone.dart' as tz;
 class LocalNotificationService {
   LocalNotificationService._();
   static final instance = LocalNotificationService._();
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   static const _channelId = 'bac_pro_study_reminders';
   static const _dailyId = 7001;
@@ -49,10 +50,14 @@ class LocalNotificationService {
     return next;
   }
 
-  Future<void> scheduleDailyStudyReminder({int hour = 19, int minute = 0}) async {
+  Future<void> scheduleDailyStudyReminder({
+    int hour = 19,
+    int minute = 0,
+  }) async {
     final android = _plugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     final permissionGranted = await android?.requestNotificationsPermission();
     if (permissionGranted == false) {
       throw StateError('تم رفض إذن الإشعارات.');
