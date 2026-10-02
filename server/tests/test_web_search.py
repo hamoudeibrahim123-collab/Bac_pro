@@ -214,3 +214,46 @@ def test_web_search_rejects_unvalidated_redirect(monkeypatch):
     response = client.get("/v1/web/search", params={"q": "redirect", "count": 5})
     assert response.status_code == 200
     assert response.json()["results"] == []
+
+def test_google_login_verifies_issuer_and_email(monkeypatch):
+    previous_client_id = main.GOOGLE_CLIENT_ID
+    main.GOOGLE_CLIENT_ID = "test-web-client.apps.googleusercontent.com"
+    try:
+        monkeypatch.setattr(
+            main.id_token,
+            "verify_oauth2_token",
+            lambda token, request, audience: {
+                "iss": "https://accounts.google.com",
+                "sub": "google-sub-123",
+                "email": "google@example.com",
+                "email_verified": True,
+            },
+        )
+        with TestClient(main.app) as client:
+            response = client.post("/v1/auth/google", json={"idToken": "g" * 100})
+            assert response.status_code == 200, response.text
+            assert response.json()["user"]["email"] == "google@example.com"
+    finally:
+        main.GOOGLE_CLIENT_ID = previous_client_id
+
+
+def test_google_login_rejects_unverified_identity(monkeypatch):
+    previous_client_id = main.GOOGLE_CLIENT_ID
+    main.GOOGLE_CLIENT_ID = "test-web-client.apps.googleusercontent.com"
+    try:
+        monkeypatch.setattr(
+            main.id_token,
+            "verify_oauth2_token",
+            lambda token, request, audience: {
+                "iss": "https://accounts.google.com",
+                "sub": "google-sub-unverified",
+                "email": "unverified@example.com",
+                "email_verified": False,
+            },
+        )
+        with TestClient(main.app) as client:
+            response = client.post("/v1/auth/google", json={"idToken": "g" * 100})
+            assert response.status_code == 401
+            assert response.json()["error"] == "INVALID_GOOGLE_IDENTITY"
+    finally:
+        main.GOOGLE_CLIENT_ID = previous_client_id
