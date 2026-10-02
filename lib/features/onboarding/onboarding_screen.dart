@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bac_pro_brand_mark.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -450,22 +451,15 @@ class _OnboardingActionButton extends StatelessWidget {
   final bool loading;
   final VoidCallback onPressed;
 
-  static const _darkActionColor = Color(0xFFB8C1FF);
-  static const _darkActionTextColor = Color(0xFF111425);
-  static const _lightActionColor = Color(0xFF3157D5);
-  static const _lightActionTextColor = Colors.white;
-
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDark ? _darkActionColor : _lightActionColor;
-    final foregroundColor =
-        isDark ? _darkActionTextColor : _lightActionTextColor;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final backgroundColor = isDark ? AppTheme.gold : AppTheme.navy;
+    final foregroundColor = isDark ? AppTheme.navyDeep : Colors.white;
     final disabledBackground =
-        isDark ? const Color(0xFF2A2F3A) : const Color(0xFFE3E6EE);
-    final disabledForeground =
-        isDark ? const Color(0xFF8D94A3) : const Color(0xFF727887);
+        theme.colorScheme.surfaceContainerHighest;
+    final disabledForeground = theme.colorScheme.onSurfaceVariant;
 
     return Semantics(
       button: true,
