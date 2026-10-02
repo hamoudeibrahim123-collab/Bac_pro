@@ -22,13 +22,14 @@ class _DiagnosticExamScreenState extends ConsumerState<DiagnosticExamScreen> {
   int _index = 0, _correct = 0;
   String? _selected;
   bool _answered = false, _finished = false;
+  Future<void>? _scoreFuture;
 
   void _start(List<Question> source) {
     final items = [...source]..shuffle(Random());
     setState(() {
       _questions = items.take(min(10, items.length)).toList();
       _index = 0; _correct = 0; _selected = null;
-      _answered = false; _finished = false;
+      _answered = false; _finished = false; _scoreFuture = null;
     });
   }
 
@@ -36,12 +37,29 @@ class _DiagnosticExamScreenState extends ConsumerState<DiagnosticExamScreen> {
     if (_answered || _finished) return;
     final q = _questions[_index];
     final correct = value.trim().toLowerCase() == q.answer.trim().toLowerCase();
-    setState(() { _selected = value; _answered = true; if (correct) _correct++; });
-    await ref.read(mistakesActionsProvider).recordQuestionOutcome(question: q, correct: correct);
+    try {
+      await ref
+          .read(mistakesActionsProvider)
+          .recordQuestionOutcome(question: q, correct: correct);
+      if (!mounted) return;
+      setState(() {
+        _selected = value;
+        _answered = true;
+        if (correct) _correct++;
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تسجيل نتيجة السؤال: $error')),
+        );
+      }
+    }
   }
 
   void _next() {
     if (_index + 1 >= _questions.length) {
+      final percent = _questions.isEmpty ? 0 : ((_correct / _questions.length) * 100).round();
+      _scoreFuture = _persistDiagnosticScore(percent);
       setState(() => _finished = true);
     } else {
       setState(() { _index++; _selected = null; _answered = false; });
@@ -116,7 +134,7 @@ class _DiagnosticExamScreenState extends ConsumerState<DiagnosticExamScreen> {
     final total = _questions.length;
     final percent = total == 0 ? 0 : ((_correct / total) * 100).round();
     return FutureBuilder<void>(
-      future: _persistDiagnosticScore(percent),
+      future: _scoreFuture ??= _persistDiagnosticScore(percent),
       builder: (context, _) => Scaffold(
       appBar: AppBar(title: const Text('نتيجة التشخيص')),
       body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
