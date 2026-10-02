@@ -304,8 +304,7 @@ class BackupService {
       final manifestEntry = archive!.find('manifest.json');
       if (manifestEntry == null ||
           !manifestEntry.isFile ||
-          manifestEntry.isSymbolicLink ||
-          manifestEntry.size > 10 * 1024 * 1024) {
+          manifestEntry.isSymbolicLink) {
         throw const FormatException('بيان النسخة الاحتياطية مفقود.');
       }
 
@@ -317,6 +316,10 @@ class BackupService {
       }
 
       final restorePayload = Map<String, dynamic>.from(decoded);
+      validateV3ArchiveStructure(
+        archive!,
+        restorePayload['curriculumFiles'],
+      );
       final filePlan = await _prepareRestoreArchiveFiles(
         archive!,
         restorePayload['curriculumFiles'],
@@ -361,8 +364,7 @@ class BackupService {
     }
   }
 
-  /// Validates the v3 archive shape before any entry is decompressed to disk.
-  /// Kept public so security tests can exercise the exact production guard.
+  /// Validates the v3 archive shape before any curriculum entry is staged.
   static void validateV3ArchiveStructure(
     Archive archive,
     dynamic rawFiles,
@@ -375,7 +377,6 @@ class BackupService {
 
     final expected = <String>{'manifest.json'};
     final seenShas = <String>{};
-    final seenEntries = <String>{};
 
     for (final item in rawFiles) {
       if (item is! Map) {
@@ -385,7 +386,8 @@ class BackupService {
       final sha = entry['sha256'];
       final entryName = entry['entry'];
       if (sha is! String ||
-          !RegExp(r'^[a-fA-F0-9]{64}    Archive archive,
+          !RegExp(r'^[a-fA-F0-9]{64}
+    Archive archive,
     dynamic raw,
   ) async {
     if (raw == null) {
@@ -473,7 +475,11 @@ class BackupService {
           await output.close();
         }
 
-        await SecureFileGuard.verifyExistingPdf(stagedFile.path, sha);
+        await SecureFileGuard.verifyExistingPdf(
+          stagedFile.path,
+          expectedSha256: sha,
+          displayName: name,
+        );
         stagedPaths.add(stagedFile.path);
 
         final finalFile = File(p.join(root.path, fileName));
@@ -482,7 +488,11 @@ class BackupService {
         }
 
         if (await finalFile.exists()) {
-          await SecureFileGuard.verifyExistingPdf(finalFile.path, sha);
+          await SecureFileGuard.verifyExistingPdf(
+            finalFile.path,
+            expectedSha256: sha,
+            displayName: name,
+          );
         } else {
           await stagedFile.copy(finalFile.path);
           createdFinalPaths.add(finalFile.path);
@@ -1415,8 +1425,7 @@ class BackupService {
 }
 ).hasMatch(sha) ||
           entryName != 'files/' + sha ||
-          !seenShas.add(sha) ||
-          !seenEntries.add(entryName as String)) {
+          !seenShas.add(sha)) {
         throw const FormatException(
           'بنية ملفات النسخة الاحتياطية غير صالحة.',
         );
@@ -1533,7 +1542,11 @@ class BackupService {
           await output.close();
         }
 
-        await SecureFileGuard.verifyExistingPdf(stagedFile.path, sha);
+        await SecureFileGuard.verifyExistingPdf(
+          stagedFile.path,
+          expectedSha256: sha,
+          displayName: name,
+        );
         stagedPaths.add(stagedFile.path);
 
         final finalFile = File(p.join(root.path, fileName));
@@ -1542,7 +1555,11 @@ class BackupService {
         }
 
         if (await finalFile.exists()) {
-          await SecureFileGuard.verifyExistingPdf(finalFile.path, sha);
+          await SecureFileGuard.verifyExistingPdf(
+            finalFile.path,
+            expectedSha256: sha,
+            displayName: name,
+          );
         } else {
           await stagedFile.copy(finalFile.path);
           createdFinalPaths.add(finalFile.path);
