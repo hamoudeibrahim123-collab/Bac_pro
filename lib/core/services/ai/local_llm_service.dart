@@ -171,6 +171,7 @@ class LocalLLMService {
   Future<String> downloadRecommendedModel({
     void Function(double progress)? onProgress,
   }) async {
+    _controllerInitialized = true;
     final gpu = await _controller.detectGpu();
     final compact = gpu.freeRamBytes < 5 * 1024 * 1024 * 1024;
     return downloadModel(
@@ -424,7 +425,10 @@ class LocalLLMService {
     );
   }
 
-  Future<void> stop() => _controller.stop();
+  Future<void> stop() async {
+    if (!_controllerInitialized) return;
+    await _controller.stop();
+  }
 
   Future<void> dispose() async {
     Object? stopError;
@@ -439,9 +443,10 @@ class LocalLLMService {
         }
       }
     } finally {
-      if (Platform.isAndroid) {
+      if (Platform.isAndroid && _controllerInitialized) {
         await _controller.dispose();
       }
+      _controllerInitialized = false;
       _loaded = false;
       _model = null;
       _client.close();
