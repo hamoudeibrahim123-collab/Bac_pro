@@ -28,6 +28,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 from sqlalchemy import DateTime, Integer, String, create_engine, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 DATABASE_URL = os.environ["DATABASE_URL"]
@@ -458,11 +459,15 @@ def register(request: Request, body: CredentialsRequest, session: Session = Depe
     if session.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="EMAIL_EXISTS")
     user = User(email=email, password_hash=password_hasher.hash(body.password))
-    session.add(user)
-    session.flush()
-    audit_event(session, request, event="register", user_id=user.id, email=user.email)
-    response = create_session(session, user)
-    session.commit()
+    try:
+        session.add(user)
+        session.flush()
+        audit_event(session, request, event="register", user_id=user.id, email=user.email)
+        response = create_session(session, user)
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail="EMAIL_EXISTS") from exc
     return response
 
 @app.post("/v1/auth/login", response_model=TokenResponse)
@@ -524,8 +529,12 @@ def google_login(request: Request, body: GoogleLoginRequest, session: Session = 
     user.last_login_at = now_utc()
     user.last_seen_at = user.last_login_at
     audit_event(session, request, event="google_login_success", user_id=user.id, email=user.email)
-    response = create_session(session, user)
-    session.commit()
+    try:
+        response = create_session(session, user)
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail="GOOGLE_IDENTITY_CONFLICT") from exc
     return response
 
 @app.post("/v1/auth/refresh", response_model=TokenResponse)
