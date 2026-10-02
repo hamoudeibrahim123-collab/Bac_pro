@@ -304,7 +304,8 @@ class BackupService {
       final manifestEntry = archive!.find('manifest.json');
       if (manifestEntry == null ||
           !manifestEntry.isFile ||
-          manifestEntry.isSymbolicLink) {
+          manifestEntry.isSymbolicLink ||
+          manifestEntry.size > 10 * 1024 * 1024) {
         throw const FormatException('بيان النسخة الاحتياطية مفقود.');
       }
 
@@ -449,11 +450,7 @@ class BackupService {
           await output.close();
         }
 
-        await SecureFileGuard.verifyExistingPdf(
-          stagedFile.path,
-          expectedSha256: sha,
-          displayName: name,
-        );
+        await SecureFileGuard.verifyExistingPdf(stagedFile.path, sha);
         stagedPaths.add(stagedFile.path);
 
         final finalFile = File(p.join(root.path, fileName));
@@ -462,11 +459,7 @@ class BackupService {
         }
 
         if (await finalFile.exists()) {
-          await SecureFileGuard.verifyExistingPdf(
-            finalFile.path,
-            expectedSha256: sha,
-            displayName: name,
-          );
+          await SecureFileGuard.verifyExistingPdf(finalFile.path, sha);
         } else {
           await stagedFile.copy(finalFile.path);
           createdFinalPaths.add(finalFile.path);
