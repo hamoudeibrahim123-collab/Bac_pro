@@ -28,3 +28,29 @@ def test_create_session_does_not_commit_its_callers_transaction():
     assert response.refreshToken
     assert len(session.added) == 1
     assert session.commit_calls == 0
+
+
+def test_refresh_token_rotation_rejects_reuse():
+    from fastapi.testclient import TestClient
+
+    with TestClient(main.app) as client:
+        created = client.post(
+            "/v1/auth/register",
+            json={"email": "rotate@example.com", "password": "RotatePass123!"},
+        )
+        assert created.status_code == 201
+        old_refresh = created.json()["refreshToken"]
+
+        rotated = client.post(
+            "/v1/auth/refresh",
+            json={"refreshToken": old_refresh},
+        )
+        assert rotated.status_code == 200
+        assert rotated.json()["refreshToken"] != old_refresh
+
+        replay = client.post(
+            "/v1/auth/refresh",
+            json={"refreshToken": old_refresh},
+        )
+        assert replay.status_code == 401
+        assert replay.json()["error"] == "UNAUTHORIZED"
