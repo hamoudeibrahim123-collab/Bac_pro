@@ -10,6 +10,7 @@ import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
 import '../mistakes/mistakes_repository.dart';
 import '../exams/exam_paper_repository.dart';
+import '../../core/widgets/bac_pro_brand_mark.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -253,7 +254,7 @@ class _HeaderCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white.withValues(alpha: .22)),
                   ),
-                  child: const Icon(Icons.school_rounded, color: Color(0xFFFFD978), size: 27),
+                  child: const BacProBrandMark(size: 38),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
