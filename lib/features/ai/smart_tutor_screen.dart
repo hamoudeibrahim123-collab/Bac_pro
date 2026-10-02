@@ -124,9 +124,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
       if (found.isNotEmpty) {
         setState(
           () => _status =
-              'وجدت ' +
-              found.length.toString() +
-              ' مصادر محلية. جاري الشرح...',
+              'وجدت ' + found.length.toString() + ' مصادر محلية. جاري الشرح...',
         );
         final result = await ref
             .read(localAIEngineProvider)
@@ -271,9 +269,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
       });
     } catch (error) {
       if (mounted) {
-        setState(
-          () => _status = 'تعذر قراءة الصورة: ' + error.toString(),
-        );
+        setState(() => _status = 'تعذر قراءة الصورة: ' + error.toString());
       }
     }
   }
@@ -435,9 +431,8 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                 child: SelectableText(
                   _answer,
                   textDirection: TextDirection.rtl,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    height: 1.75,
-                  ),
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(height: 1.75),
                 ),
               ),
             ),
