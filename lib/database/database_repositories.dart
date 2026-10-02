@@ -362,11 +362,13 @@ final subjectStudyMinutesProvider =
     StreamProvider.family<int, int>((ref, subjectId) {
   final db = ref.watch(databaseProvider);
   final total = db.studySessions.durationMinutes.sum();
+  final now = DateTime.now();
   final query = db.selectOnly(db.studySessions)
     ..addColumns([total])
     ..where(
       db.studySessions.subjectId.equals(subjectId) &
-          db.studySessions.isFocusSession.equals(true),
+          db.studySessions.isFocusSession.equals(true) &
+          db.studySessions.startedAt.isSmallerOrEqualValue(now),
     );
   return query.watchSingle().map((row) => row.read(total) ?? 0);
 });
@@ -384,7 +386,8 @@ final subjectAcademicYearMinutesProvider =
     ..where(
       db.studySessions.subjectId.equals(subjectId) &
           db.studySessions.isFocusSession.equals(true) &
-          db.studySessions.startedAt.isBiggerOrEqualValue(academicYearStart),
+          db.studySessions.startedAt.isBiggerOrEqualValue(academicYearStart) &
+          db.studySessions.startedAt.isSmallerOrEqualValue(now),
     );
   return query.watchSingle().map((row) => row.read(total) ?? 0);
 });
