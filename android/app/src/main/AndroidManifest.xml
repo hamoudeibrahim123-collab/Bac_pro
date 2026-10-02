@@ -6,7 +6,7 @@
     <application
         android:label="Bac Pro"
         android:name="${applicationName}"
-        android:icon="@drawable/ic_bac_pro_launcher">
+        android:icon="@drawable/ic_bac_pro_launcher_v2">
         <activity
             android:name=".MainActivity"
             android:exported="true"
