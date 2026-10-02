@@ -170,7 +170,7 @@ class AuthApi {
 
   AuthSession _parseSession(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw AuthApiException(_message(response));
+      throw AuthApiException(_message(response), code: _errorCode(response));
     }
     return AuthSession.fromJson(
       Map<String, dynamic>.from(jsonDecode(response.body) as Map),
