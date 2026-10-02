@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 class SecureFileGuard {
   static const int maxPdfBytes = 100 * 1024 * 1024;
   static const int maxBackupBytes = 20 * 1024 * 1024;
+  static const int maxTextImportBytes = 10 * 1024 * 1024;
 
   static String sha256Bytes(Uint8List bytes) =>
       sha256.convert(bytes).toString();
@@ -41,6 +42,19 @@ class SecureFileGuard {
       throw const FormatException('ملف النسخة يحتوي بيانات غير صالحة.');
     }
     return content;
+  }
+
+  static void validateTextImport(String name, Uint8List bytes) {
+    final extension = p.extension(name).toLowerCase();
+    if (extension != '.txt' && extension != '.md') {
+      throw const FormatException('يسمح باستيراد ملفات TXT و Markdown فقط.');
+    }
+    if (bytes.isEmpty || bytes.length > maxTextImportBytes) {
+      throw const FormatException('حجم المادة النصية غير مسموح أو الملف فارغ.');
+    }
+    if (bytes.contains(0)) {
+      throw const FormatException('الملف النصي يحتوي بيانات غير صالحة.');
+    }
   }
 
   static String safeFileName(String name) {

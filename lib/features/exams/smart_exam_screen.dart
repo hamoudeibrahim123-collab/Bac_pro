@@ -13,7 +13,6 @@ import '../../database/database_provider.dart';
 import 'exam_engine_service.dart';
 import '../../core/services/ai/adaptive_exam_generation_service.dart';
 import 'exam_paper_repository.dart';
-import '../mistakes/mistakes_repository.dart';
 
 
 class SmartExamScreen extends ConsumerStatefulWidget {
@@ -231,11 +230,14 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
     if (current >= examQuestionIds.length) return;
 
     try {
-      final saved = await ref.read(examAttemptRepositoryProvider).addAnswer(
-        attemptId: attemptId!,
-        questionId: examQuestionIds[current],
-        correct: isCorrect,
-      );
+      final saved = await ref
+          .read(examAttemptRepositoryProvider)
+          .addAnswerWithOutcome(
+            attemptId: attemptId!,
+            examQuestionId: examQuestionIds[current],
+            sourceQuestion: q,
+            correct: isCorrect,
+          );
       if (!saved) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -244,11 +246,6 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
         }
         return;
       }
-
-      await ref.read(mistakesActionsProvider).recordQuestionOutcome(
-        question: q,
-        correct: isCorrect,
-      );
 
       if (!mounted) return;
       setState(() {

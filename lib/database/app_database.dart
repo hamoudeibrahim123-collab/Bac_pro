@@ -235,7 +235,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -249,6 +249,27 @@ class AppDatabase extends _$AppDatabase {
         'CREATE UNIQUE INDEX IF NOT EXISTS curriculum_documents_sha256_idx '
         'ON curriculum_documents (sha256)',
       );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS flashcards_next_review_idx '
+        'ON flashcards (next_review_at)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS mistakes_next_review_idx '
+        'ON mistakes (next_review_at)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS reviews_scheduled_completed_idx '
+        'ON reviews (scheduled_at, completed_at)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS curriculum_chunks_scope_idx '
+        'ON curriculum_chunks (subject_id, lesson_id, document_id)',
+      );
+      await customStatement(
+        'CREATE VIRTUAL TABLE IF NOT EXISTS curriculum_search USING fts5('
+        'chunk_id UNINDEXED, document_id UNINDEXED, title, normalized_text)',
+      );
+
     },
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
@@ -331,6 +352,36 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE UNIQUE INDEX IF NOT EXISTS curriculum_documents_sha256_idx '
           'ON curriculum_documents (sha256)',
+        );
+      }
+      if (from < 14) {
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS flashcards_next_review_idx '
+          'ON flashcards (next_review_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS mistakes_next_review_idx '
+          'ON mistakes (next_review_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS reviews_scheduled_completed_idx '
+          'ON reviews (scheduled_at, completed_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS curriculum_chunks_scope_idx '
+          'ON curriculum_chunks (subject_id, lesson_id, document_id)',
+        );
+        await customStatement(
+          'CREATE VIRTUAL TABLE IF NOT EXISTS curriculum_search USING fts5('
+          'chunk_id UNINDEXED, document_id UNINDEXED, title, normalized_text)',
+        );
+        await customStatement(
+          'DELETE FROM curriculum_search',
+        );
+        await customStatement(
+          'INSERT INTO curriculum_search (chunk_id, document_id, title, normalized_text) '
+          'SELECT c.id, c.document_id, d.title, c.normalized_text '
+          'FROM curriculum_chunks c JOIN curriculum_documents d ON d.id = c.document_id',
         );
       }
     },

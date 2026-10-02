@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 
+import '../../core/security/secure_file_guard.dart';
 import '../../core/services/ai/ai_engine_provider.dart';
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
@@ -281,8 +282,8 @@ class _AIScreenState extends ConsumerState<AIScreen> {
       final path = file.path;
       if (path == null || path.isEmpty) return;
       final bytes = await File(path).readAsBytes();
-      if (bytes.isEmpty) return;
-      final text = String.fromCharCodes(bytes);
+      SecureFileGuard.validateTextImport(file.name, bytes);
+      final text = utf8.decode(bytes, allowMalformed: false);
       if (!mounted) return;
       setState(() {
         _input.text = text;

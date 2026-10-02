@@ -19,3 +19,11 @@
 ## ملاحظات
 
 الصوت يعتمد على خدمات التعرف/النطق المتاحة على الجهاز، بينما OCR يعتمد على ML Kit على Android/iOS. الذكاء التوليدي يبقى محلياً عبر نموذج GGUF الموجود في التطبيق.
+
+
+## Production hardening gates
+- [ ] Run Alembic migrations successfully against a production-like PostgreSQL instance before API startup.
+- [ ] Verify API health reports database readiness and preserve request IDs in logs.
+- [ ] Verify Android APK/AAB installation on devices enforcing 16 KB native page alignment.
+- [ ] Verify full backup/restore including curriculum files and supported local preferences.
+- [ ] Verify offline curriculum retrieval against a large corpus using the SQLite FTS5 index.

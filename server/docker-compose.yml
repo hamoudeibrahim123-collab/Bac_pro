@@ -2,8 +2,6 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
-    # Load secrets literally from .env. This avoids Compose interpolation of
-    # characters such as $ inside POSTGRES_PASSWORD.
     env_file: .env
     environment:
       POSTGRES_DB: bacpro
@@ -15,22 +13,27 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    networks: [private]
+    networks: [backend]
     security_opt:
       - no-new-privileges:true
 
   api:
     build: .
     restart: unless-stopped
-    # DATABASE_URL and JWT_SECRET are passed literally from .env.
-    # In particular, a $ in a database password is not re-interpolated by Compose.
     env_file: .env
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
-    networks: [private]
+    networks:
+      - backend
+      - egress
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     security_opt:
       - no-new-privileges:true
 
@@ -38,5 +41,7 @@ volumes:
   bacpro_pg:
 
 networks:
-  private:
+  backend:
     internal: true
+  egress:
+    driver: bridge

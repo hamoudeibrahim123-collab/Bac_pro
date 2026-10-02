@@ -116,6 +116,9 @@ class LocalLLMService {
   }
 
 
+  static const int _maxCustomModelBytes = 5 * 1024 * 1024 * 1024;
+  static const int _maxDownloadedModelBytes = 4 * 1024 * 1024 * 1024;
+
   Future<String> pickModel({void Function(double progress)? onProgress}) async {
     final picked = await FilePicker.pickFile(
       type: FileType.custom,
@@ -126,29 +129,51 @@ class LocalLLMService {
     }
 
     final sourcePath = picked.path;
-    if (sourcePath == null) {
+    if (sourcePath == null || sourcePath.isEmpty) {
       throw StateError('تعذر الوصول إلى مسار ملف النموذج على الجهاز.');
     }
 
-    final targetDirectory = await getApplicationDocumentsDirectory();
-    final target = File(targetDirectory.path + '/custom-model.gguf');
     final source = File(sourcePath);
     final total = await source.length();
+    if (total < 100 * 1024 * 1024 || total > _maxCustomModelBytes) {
+      throw StateError('حجم نموذج GGUF غير مسموح.');
+    }
+
+    final header = await source.openRead(0, 4).fold<List<int>>(
+      <int>[],
+      (bytes, chunk) => bytes..addAll(chunk),
+    );
+    if (header.length != 4 || String.fromCharCodes(header) != 'GGUF') {
+      throw StateError('ملف النموذج ليس GGUF صالحاً.');
+    }
+
+    final targetDirectory = await getApplicationDocumentsDirectory();
+    await targetDirectory.create(recursive: true);
+    final target = File(targetDirectory.path + '/custom-model.gguf');
+    final temp = File(target.path + '.part');
     var copied = 0;
-    final sink = target.openWrite();
+    final sink = temp.openWrite();
 
     try {
       await for (final chunk in source.openRead()) {
         sink.add(chunk);
         copied += chunk.length;
-        onProgress?.call(total == 0 ? 0 : copied / total);
+        onProgress?.call(copied / total);
       }
     } finally {
       await sink.close();
     }
 
-    await loadModel(target.path);
-    return target.path;
+    try {
+      if (await target.exists()) await target.delete();
+      await temp.rename(target.path);
+      await loadModel(target.path);
+      return target.path;
+    } catch (_) {
+      if (await temp.exists()) await temp.delete();
+      if (await target.exists()) await target.delete();
+      rethrow;
+    }
   }
 
   Future<String> downloadDefaultModel({
@@ -192,6 +217,10 @@ class LocalLLMService {
 
     try {
       var existing = await temp.exists() ? await temp.length() : 0;
+      if (existing > _maxDownloadedModelBytes) {
+        await temp.delete();
+        existing = 0;
+      }
       final request = http.Request('GET', Uri.parse(model.url))
         ..headers['Accept'] = 'application/octet-stream';
 
@@ -215,6 +244,9 @@ class LocalLLMService {
       }
 
       final contentLength = response.contentLength ?? 0;
+      if (contentLength > 0 && existing + contentLength > _maxDownloadedModelBytes) {
+        throw StateError('حجم نموذج الذكاء يتجاوز الحد الآمن.');
+      }
       final total = contentLength > 0 ? existing + contentLength : 0;
       var received = existing;
       final sink = temp.openWrite(
@@ -233,6 +265,10 @@ class LocalLLMService {
         }
       } finally {
         await sink.close();
+      }
+
+      if (received > _maxDownloadedModelBytes) {
+        throw StateError('حجم نموذج الذكاء يتجاوز الحد الآمن.');
       }
 
       if (total > 0 && received < total) {
@@ -280,8 +316,21 @@ class LocalLLMService {
     }
 
     final bytes = await file.length();
-    if (bytes < 100 * 1024 * 1024) {
-      throw StateError('ملف GGUF صغير أو غير مكتمل.');
+    if (bytes < 100 * 1024 * 1024 || bytes > _maxCustomModelBytes) {
+      throw StateError('حجم ملف GGUF غير مسموح أو الملف غير مكتمل.');
+    }
+    final header = await file.openRead(0, 4).fold<List<int>>(
+      <int>[],
+      (bytes, chunk) => bytes..addAll(chunk),
+    );
+    if (header.length != 4 || String.fromCharCodes(header) != 'GGUF') {
+      throw StateError('ملف النموذج ليس GGUF صالحاً.');
+    }
+    if (model != null) {
+      final digest = await _sha256(file);
+      if (digest != model.sha256) {
+        throw StateError('فشل التحقق من سلامة نموذج الذكاء.');
+      }
     }
 
     if (_loaded) {

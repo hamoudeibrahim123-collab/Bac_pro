@@ -163,7 +163,7 @@ For a no-server-management deployment, use a managed PostgreSQL provider such as
 
 Set the API's `DATABASE_URL` to the provider's PostgreSQL connection string. Do not commit it to Git.
 
-Before the first production start, apply the SQL migrations in `server/migrations/` in filename order. Migration files are intentionally idempotent so they can be re-applied safely during deployment.
+Before the first production start, run `alembic -c server/alembic.ini upgrade head`. Alembic is the single authoritative schema migration mechanism. The API container runs the same migration command before starting Uvicorn; schema changes are never performed from application startup code.
 
 The identity layer now supports:
 - users with active/suspended state;

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
+import '../../core/services/study_intelligence/learning_outcome_service.dart';
 
 final examAttemptRepositoryProvider = Provider<ExamAttemptRepository>(
   (ref) => ExamAttemptRepository(ref.watch(databaseProvider)),
@@ -123,6 +124,52 @@ class ExamAttemptRepository {
               correct: correct,
             ),
           );
+      return true;
+    });
+  }
+
+  Future<bool> addAnswerWithOutcome({
+    required int attemptId,
+    required int examQuestionId,
+    required Question sourceQuestion,
+    required bool correct,
+  }) async {
+    return db.transaction(() async {
+      final attempt = await (db.select(db.examAttempts)
+            ..where((t) => t.id.equals(attemptId)))
+          .getSingleOrNull();
+      if (attempt == null || attempt.finishedAt != null) return false;
+
+      final examQuestion = await (db.select(db.examQuestions)
+            ..where((t) => t.id.equals(examQuestionId)))
+          .getSingleOrNull();
+      if (examQuestion == null ||
+          (attempt.paperId != null && examQuestion.paperId != attempt.paperId) ||
+          examQuestion.sourceQuestionId != sourceQuestion.id) {
+        return false;
+      }
+
+      final existing = await (db.select(db.examAttemptAnswers)
+            ..where(
+              (t) =>
+                  t.attemptId.equals(attemptId) &
+                  t.questionId.equals(examQuestionId),
+            ))
+          .getSingleOrNull();
+      if (existing != null) return false;
+
+      await db.into(db.examAttemptAnswers).insert(
+        ExamAttemptAnswersCompanion.insert(
+          attemptId: attemptId,
+          questionId: examQuestionId,
+          correct: correct,
+        ),
+      );
+
+      await LearningOutcomeService(db).recordQuestionOutcomeInTransaction(
+        question: sourceQuestion,
+        correct: correct,
+      );
       return true;
     });
   }

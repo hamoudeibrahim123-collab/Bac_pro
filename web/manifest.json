@@ -1,11 +1,11 @@
 {
-    "name": "bac_pro",
-    "short_name": "bac_pro",
+    "name": "Bac Pro",
+    "short_name": "Bac Pro",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "منصة دراسة عربية للثانوية المهنية مع مراجعة متباعدة وذكاء محلي.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

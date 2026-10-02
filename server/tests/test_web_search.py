@@ -44,7 +44,7 @@ def test_web_search_rejects_missing_query():
     client = TestClient(main.app)
     response = client.get("/v1/web/search")
     assert response.status_code == 400
-    assert response.json()["detail"] == "QUERY_REQUIRED"
+    assert response.json()["error"] == "QUERY_REQUIRED"
 
 
 def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
@@ -80,7 +80,7 @@ def test_web_search_rejects_long_query():
     client = TestClient(main.app)
     response = client.get("/v1/web/search", params={"q": "x" * 501})
     assert response.status_code == 400
-    assert response.json()["detail"] == "QUERY_TOO_LONG"
+    assert response.json()["error"] == "QUERY_TOO_LONG"
 
 
 def test_postgres_startup_and_health(monkeypatch):
@@ -160,3 +160,12 @@ def test_audit_ip_hash_is_available_when_enabled():
                 assert row.ip_hash
     finally:
         main.AUDIT_COLLECT_IP = previous
+
+
+def test_validation_errors_use_canonical_error_contract():
+    client = TestClient(main.app)
+    response = client.post("/v1/auth/register", json={"email": "not-an-email", "password": "short"})
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"] == "VALIDATION_ERROR"
+    assert isinstance(body["message"], str)

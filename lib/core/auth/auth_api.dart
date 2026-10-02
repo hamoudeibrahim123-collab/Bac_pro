@@ -172,8 +172,14 @@ class AuthApi {
 
   String _message(http.Response response) {
     try {
-      final body = jsonDecode(response.body) as Map;
-      switch (body['error']) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        return 'تعذر الاتصال بخادم الحساب (' +
+            response.statusCode.toString() +
+            ').';
+      }
+      final code = decoded['error'];
+      switch (code) {
         case 'EMAIL_EXISTS':
           return 'هذا البريد مسجل مسبقاً.';
         case 'INVALID_LOGIN':
@@ -189,7 +195,15 @@ class AuthApi {
           return 'هذا البريد مرتبط بحساب Google آخر.';
         case 'INVALID_CREDENTIALS':
           return 'البريد أو كلمة المرور غير صالحة.';
+        case 'VALIDATION_ERROR':
+          return 'بيانات الطلب غير صالحة.';
+        case 'DATABASE_UNAVAILABLE':
+          return 'الخادم غير متاح مؤقتاً. حاول لاحقاً.';
         default:
+          final message = decoded['message'];
+          if (message is String && message.trim().isNotEmpty) {
+            return message.trim();
+          }
           return 'تعذر الاتصال بخادم الحساب (' +
               response.statusCode.toString() +
               ').';

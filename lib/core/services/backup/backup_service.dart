@@ -4,6 +4,9 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../database/app_database.dart';
 import '../../security/secure_file_guard.dart';
@@ -16,6 +19,10 @@ class BackupService {
   Future<void> exportToFile() async {
     final payload = await _buildPayload();
     final json = const JsonEncoder.withIndent('  ').convert(payload);
+    final jsonBytes = Uint8List.fromList(utf8.encode(json));
+    if (jsonBytes.length > SecureFileGuard.maxBackupBytes) {
+      throw const FormatException('النسخة الاحتياطية الكاملة تتجاوز الحد الآمن للحجم.');
+    }
     final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
     final uri = await FilePicker.saveFile(
       dialogTitle: 'حفظ النسخة الاحتياطية',
@@ -23,7 +30,7 @@ class BackupService {
       type: FileType.custom,
       allowedExtensions: ['json'],
       mimeType: 'application/json',
-      bytes: Uint8List.fromList(utf8.encode(json)),
+      bytes: jsonBytes,
     );
     if (uri == null) {
       throw const FileSystemException('تم إلغاء حفظ النسخة الاحتياطية.');
@@ -44,17 +51,40 @@ class BackupService {
     SecureFileGuard.validateBackupText(picked.name, content);
     final decoded = jsonDecode(content);
     if (decoded is! Map<String, dynamic> ||
-        decoded['format'] != 'bac_pro_backup_v1') {
+        (decoded['format'] != 'bac_pro_backup_v1' &&
+            decoded['format'] != 'bac_pro_backup_v2')) {
       throw const FormatException('ملف النسخة الاحتياطية غير صالح.');
     }
-    await _restore(decoded);
+
+    final restorePayload = Map<String, dynamic>.from(decoded);
+    final isV2 = restorePayload['format'] == 'bac_pro_backup_v2';
+    final stagedFiles = isV2
+        ? await _stageCurriculumFiles(restorePayload['curriculumFiles'])
+        : <String, String>{};
+    try {
+      if (isV2) {
+        restorePayload['curriculumDocuments'] = _rewriteDocumentPaths(
+          restorePayload['curriculumDocuments'],
+          stagedFiles,
+        );
+      }
+      await _restore(restorePayload);
+      if (isV2) {
+        await _materializeRestoredFiles(stagedFiles);
+        await _restorePreferences(restorePayload['preferences']);
+        await _deleteFiles(stagedFiles.values);
+      }
+    } catch (_) {
+      await _deleteFiles(stagedFiles.values);
+      rethrow;
+    }
     return true;
   }
 
   Future<Map<String, dynamic>> _buildPayload() async {
     String dt(DateTime? value) => value?.toIso8601String() ?? '';
-    return {
-      'format': 'bac_pro_backup_v1',
+    final payload = {
+      'format': 'bac_pro_backup_v2',
       'createdAt': DateTime.now().toIso8601String(),
       'subjects': (await db.select(db.subjects).get())
           .map(
@@ -292,6 +322,162 @@ class BackupService {
           )
           .toList(),
     };
+
+    payload['curriculumFiles'] = await _buildCurriculumFiles();
+    payload['preferences'] = await _buildPreferences();
+    return payload;
+  }
+
+  Future<List<Map<String, dynamic>>> _buildCurriculumFiles() async {
+    final documents = await db.select(db.curriculumDocuments).get();
+    final root = p.join((await getApplicationDocumentsDirectory()).path, 'curriculum');
+    final seen = <String>{};
+    final files = <Map<String, dynamic>>[];
+    for (final document in documents) {
+      if (!seen.add(document.sha256)) continue;
+      final localPath = document.localPath.trim();
+      if (localPath.isEmpty || !SecureFileGuard.isInsideDirectory(localPath, root)) {
+        throw const FileSystemException('مسار ملف المنهاج غير صالح للنسخ الاحتياطي.');
+      }
+      final file = File(localPath);
+      if (!await file.exists()) {
+        throw FileSystemException('ملف المنهاج مفقود ولا يمكن إنشاء نسخة احتياطية مكتملة.', localPath);
+      }
+      final bytes = await file.readAsBytes();
+      SecureFileGuard.validatePdf(document.fileName, bytes);
+      if (SecureFileGuard.sha256Bytes(bytes) != document.sha256) {
+        throw const FormatException('ملف المنهاج تغيّر منذ آخر فهرسة.');
+      }
+      files.add({
+        'sha256': document.sha256,
+        'fileName': SecureFileGuard.safeFileName(document.fileName),
+        'size': bytes.length,
+        'bytesBase64': base64Encode(bytes),
+      });
+    }
+    return files;
+  }
+
+  Future<Map<String, dynamic>> _buildPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    const exactKeys = {
+      'onboarding_completed', 'onboarding_branch', 'daily_study_goal',
+      'onboarding_exam_date', 'onboarding_priority', 'onboarding_confidence',
+      'study_reminders_enabled', 'learning_memory_state', 'gpa_rows_v1',
+      'branch_level_score_branch',
+    };
+    final values = <String, dynamic>{};
+    for (final key in prefs.getKeys()) {
+      if (!exactKeys.contains(key) &&
+          !key.startsWith('subject_level_score_') &&
+          !key.startsWith('branch_level_score_')) continue;
+      final value = prefs.get(key);
+      if (value is String || value is bool || value is int || value is double || value is List<String>) {
+        values[key] = value;
+      }
+    }
+    return values;
+  }
+
+  Future<Map<String, String>> _stageCurriculumFiles(dynamic raw) async {
+    if (raw == null) return {};
+    if (raw is! List) throw const FormatException('ملفات المنهاج في النسخة الاحتياطية غير صالحة.');
+    final root = Directory(p.join((await getApplicationDocumentsDirectory()).path, 'curriculum', 'restore_staging'));
+    await root.create(recursive: true);
+    final paths = <String, String>{};
+    try {
+      for (final item in raw) {
+        if (item is! Map) throw const FormatException('مدخل ملف منهاج غير صالح.');
+        final entry = Map<String, dynamic>.from(item);
+        final sha = entry['sha256'];
+        final name = entry['fileName'];
+        final encoded = entry['bytesBase64'];
+        if (sha is! String || sha.length != 64 || name is! String || encoded is! String) {
+          throw const FormatException('بيانات ملف المنهاج ناقصة.');
+        }
+        final bytes = base64Decode(encoded);
+        SecureFileGuard.validatePdf(name, bytes);
+        if (SecureFileGuard.sha256Bytes(bytes) != sha) throw const FormatException('فشل التحقق من سلامة ملف المنهاج.');
+        final destination = File(p.join(root.path, sha.substring(0, 16) + '_' + SecureFileGuard.safeFileName(name)));
+        if (!SecureFileGuard.isInsideDirectory(destination.path, root.path)) throw const FileSystemException('مسار استعادة المنهاج غير آمن.');
+        await destination.writeAsBytes(bytes, flush: true);
+        paths[sha] = destination.path;
+      }
+      return paths;
+    } catch (_) {
+      await _deleteFiles(paths.values);
+      if (await root.exists()) await root.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  List<dynamic> _rewriteDocumentPaths(dynamic raw, Map<String, String> files) {
+    if (raw is! List) throw const FormatException('سجلات مستندات المنهاج غير صالحة.');
+    return raw.map((item) {
+      if (item is! Map) throw const FormatException('سجل مستند منهاج غير صالح.');
+      final document = Map<String, dynamic>.from(item);
+      final sha = document['sha256'];
+      if (sha is! String || files[sha] == null) throw const FormatException('ملف مستند المنهاج مفقود من النسخة الاحتياطية.');
+      document['localPath'] = files[sha];
+      return document;
+    }).toList();
+  }
+
+  Future<void> _restorePreferences(dynamic raw) async {
+    if (raw == null) return;
+    if (raw is! Map) throw const FormatException('إعدادات النسخة الاحتياطية غير صالحة.');
+    final prefs = await SharedPreferences.getInstance();
+    for (final entry in Map<String, dynamic>.from(raw).entries) {
+      final value = entry.value;
+      if (value is String) await prefs.setString(entry.key, value);
+      else if (value is bool) await prefs.setBool(entry.key, value);
+      else if (value is int) await prefs.setInt(entry.key, value);
+      else if (value is double) await prefs.setDouble(entry.key, value);
+      else if (value is List && value.every((item) => item is String)) await prefs.setStringList(entry.key, value.cast<String>());
+    }
+  }
+
+  Future<void> _deleteFiles(Iterable<String> paths) async {
+    for (final path in paths) {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    }
+  }
+
+  Future<void> _materializeRestoredFiles(
+    Map<String, String> stagedFiles,
+  ) async {
+    if (stagedFiles.isEmpty) return;
+    final root = Directory(p.join(
+      (await getApplicationDocumentsDirectory()).path,
+      'curriculum',
+    ));
+    await root.create(recursive: true);
+
+    final finalPaths = <String, String>{};
+    for (final entry in stagedFiles.entries) {
+      final source = File(entry.value);
+      if (!await source.exists()) {
+        throw FileSystemException('ملف الاستعادة المؤقت غير موجود.', entry.value);
+      }
+      final name = p.basename(entry.value);
+      final destination = File(p.join(root.path, name));
+      if (!SecureFileGuard.isInsideDirectory(destination.path, root.path)) {
+        throw const FileSystemException('مسار ملف الاستعادة غير آمن.');
+      }
+      await source.copy(destination.path);
+      finalPaths[entry.key] = destination.path;
+    }
+
+    await db.transaction(() async {
+      for (final entry in finalPaths.entries) {
+        await (db.update(db.curriculumDocuments)
+              ..where((t) => t.sha256.equals(entry.key)))
+            .write(
+          CurriculumDocumentsCompanion(localPath: Value(entry.value)),
+        );
+      }
+    });
   }
 
   Future<void> _restore(Map<String, dynamic> p) async {
@@ -611,6 +797,15 @@ class BackupService {
             answeredAt: Value(req(r['answeredAt'] as String)),
           ),
         );
-      }    });
+      }
+
+      // Restore the derived FTS index from the authoritative curriculum tables.
+      await db.customStatement('DELETE FROM curriculum_search');
+      await db.customStatement(
+        'INSERT INTO curriculum_search (chunk_id, document_id, title, normalized_text) '
+        'SELECT c.id, c.document_id, d.title, c.normalized_text '
+        'FROM curriculum_chunks c JOIN curriculum_documents d ON d.id = c.document_id',
+      );
+    });
   }
 }

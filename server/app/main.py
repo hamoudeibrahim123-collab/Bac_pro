@@ -1,6 +1,8 @@
 import hashlib
 import hmac
 import asyncio
+import logging
+import time
 import os
 import secrets
 import ipaddress
@@ -16,7 +18,8 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, VerifyMismatchError
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
@@ -24,7 +27,7 @@ from pydantic import BaseModel, EmailStr, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-from sqlalchemy import DateTime, Integer, String, create_engine, inspect, select
+from sqlalchemy import DateTime, Integer, String, create_engine, select, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 DATABASE_URL = os.environ["DATABASE_URL"]
@@ -66,6 +69,7 @@ def is_safe_web_host(host: str) -> bool:
     return True
 
 SEARXNG_URL = os.getenv("SEARXNG_URL", "").strip().rstrip("/")
+logger = logging.getLogger("bac_pro.api")
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
@@ -75,6 +79,19 @@ limiter = Limiter(key_func=get_remote_address, default_limits=["120/minute"])
 app = FastAPI(title="Bac Pro API", version="1.3.1")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    code = exc.detail if isinstance(exc.detail, str) else "HTTP_ERROR"
+    message = code
+    return JSONResponse(status_code=exc.status_code, content={"error": code, "message": message})
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={"error": "VALIDATION_ERROR", "message": "Invalid request data."},
+    )
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 
 class Base(DeclarativeBase):
@@ -247,43 +264,56 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
 
 @app.middleware("http")
 async def security_middleware(request: Request, call_next):
+    started = time.perf_counter()
+    request_id = request.headers.get("x-request-id", "").strip()
+    if not request_id or len(request_id) > 64 or not request_id.replace("-", "").replace("_", "").isalnum():
+        request_id = secrets.token_hex(16)
+    request.state.request_id = request_id
+
     if ALLOWED_HOSTS:
         host = request.headers.get("host", "").split(":")[0].lower()
         if host not in set(ALLOWED_HOSTS):
-            return Response(status_code=400, content="Invalid host")
+            return Response(status_code=400, content="Invalid host", headers={"X-Request-ID": request_id})
     if ENFORCE_HTTPS and request.url.path != "/health" and request.headers.get("x-forwarded-proto", "").lower() != "https":
-        return Response(status_code=426, content="HTTPS required")
-    response = await call_next(request)
+        return Response(status_code=426, content="HTTPS required", headers={"X-Request-ID": request_id})
+
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "request_failed request_id=%s method=%s path=%s",
+            request_id,
+            request.method,
+            request.url.path,
+        )
+        raise
+
+    duration_ms = (time.perf_counter() - started) * 1000
+    logger.info(
+        "request_completed request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
+    )
+    response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    if request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
 @app.on_event("startup")
 def startup():
-    Base.metadata.create_all(engine)
-    with engine.begin() as connection:
-        existing_columns = {column["name"] for column in inspect(connection).get_columns("users")}
-        missing_columns = {
-            "google_sub": "VARCHAR(255)",
-            "email_verified": "BOOLEAN NOT NULL DEFAULT FALSE",
-            "last_seen_at": "TIMESTAMP",
-            "suspended_at": "TIMESTAMP",
-            "suspended_reason": "VARCHAR(500)",
-        }
-        for name, definition in missing_columns.items():
-            if name not in existing_columns:
-                connection.exec_driver_sql(
-                    f"ALTER TABLE users ADD COLUMN {name} {definition}"
-                )
-    with SessionLocal() as session:
-        cutoff = now_utc() - timedelta(days=AUDIT_RETENTION_DAYS)
-        for row in session.scalars(select(LoginAudit).where(LoginAudit.occurred_at < cutoff).limit(1000)).all():
-            session.delete(row)
-        for row in session.scalars(select(RefreshToken).where((RefreshToken.expires_at < now_utc()) | (RefreshToken.revoked_at.is_not(None))).limit(1000)).all():
-            session.delete(row)
-        session.commit()
+    # Database schema changes are deployment responsibilities and are applied by
+    # Alembic before the API process starts. The application never mutates schema
+    # during request-service startup.
+    return None
 
 @app.get("/v1/web/search", response_model=WebSearchResponse)
 @limiter.limit("20/minute")
@@ -400,8 +430,12 @@ async def web_search(request: Request, q: str = "", count: int = 5):
     )
 
 @app.get("/health")
-def health():
-    return {"status": "ok", "service": "bac-pro-api"}
+def health(session: Session = Depends(db)):
+    try:
+        session.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="DATABASE_UNAVAILABLE") from exc
+    return {"status": "ok", "service": "bac-pro-api", "dependencies": {"database": "ok"}}
 
 @app.post("/v1/auth/register", response_model=TokenResponse, status_code=201)
 @limiter.limit("5/minute")
