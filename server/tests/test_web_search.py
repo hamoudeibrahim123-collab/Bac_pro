@@ -236,6 +236,18 @@ def test_public_addresses_reject_private_dns_answer(monkeypatch):
     assert main.is_safe_web_host("example.com") is False
 
 
+def test_public_addresses_reject_mixed_public_and_private_dns_answers(monkeypatch):
+    monkeypatch.setattr(
+        main.socket,
+        "getaddrinfo",
+        lambda *args, **kwargs: [
+            (2, 1, 6, "", ("93.184.216.34", 443)),
+            (10, 1, 6, "", ("2001:db8::10", 443)),
+        ],
+    )
+    assert main.is_safe_web_host("example.com") is False
+
+
 def test_pinned_fetch_uses_resolved_ip_without_proxy(monkeypatch):
     seen = {}
 
