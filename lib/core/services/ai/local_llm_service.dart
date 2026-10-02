@@ -7,7 +7,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:llama_flutter_android/llama_flutter_android.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter/services.dart';
 
 class LocalAIModelSpec {
   const LocalAIModelSpec({
@@ -440,10 +439,8 @@ class LocalLLMService {
         }
       }
     } finally {
-      try {
+      if (Platform.isAndroid) {
         await _controller.dispose();
-      } on PlatformException catch (error) {
-        if (error.code != 'channel-error') rethrow;
       }
       _loaded = false;
       _model = null;
