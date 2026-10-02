@@ -72,7 +72,7 @@ void _smoke(String name, Widget Function() builder, {bool ai = false}) {
     final container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        localLLMServiceProvider.overrideWith(() => _SmokeLLMService()),
+        localLLMServiceProvider.overrideWith((ref) => _SmokeLLMService()),
         if (ai)
           localAIEngineProvider.overrideWithValue(_SmokeAIEngine()),
       ],
