@@ -135,7 +135,7 @@ class AuthApi {
     if (accessToken.trim().isEmpty || refreshToken.trim().isEmpty) {
       throw const AuthApiException('جلسة الدخول غير صالحة.');
     }
-    await _client
+    final response = await _client
         .post(
           _uri(baseUrl, '/v1/auth/logout'),
           headers: {
@@ -145,6 +145,9 @@ class AuthApi {
           body: jsonEncode({'refreshToken': refreshToken}),
         )
         .timeout(const Duration(seconds: 15));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AuthApiException(_message(response));
+    }
   }
 
   Future<Map<String, dynamic>> me(String baseUrl, String accessToken) async {
@@ -199,12 +202,14 @@ class AuthApi {
           return 'بيانات الطلب غير صالحة.';
         case 'DATABASE_UNAVAILABLE':
           return 'الخادم غير متاح مؤقتاً. حاول لاحقاً.';
+        case 'ADMIN_ONLY':
+          return 'ليس لديك صلاحية لتنفيذ هذه العملية.';
+        case 'UNAUTHORIZED':
+          return 'جلسة الدخول غير صالحة.';
+        case 'ACCOUNT_UNAVAILABLE':
+          return 'الحساب غير متاح حالياً.';
         default:
-          final message = decoded['message'];
-          if (message is String && message.trim().isNotEmpty) {
-            return message.trim();
-          }
-          return 'تعذر الاتصال بخادم الحساب (' +
+          return 'تعذر تنفيذ طلب الحساب. حاول لاحقاً (' +
               response.statusCode.toString() +
               ').';
       }
