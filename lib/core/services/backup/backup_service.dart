@@ -434,8 +434,7 @@ class BackupService {
     return files;
   }
 
-  Future<Map<String, dynamic>> _buildPreferences() async {
-    final prefs = await SharedPreferences.getInstance();
+  static bool shouldBackupPreferenceKey(String key) {
     const exactKeys = {
       'theme_mode',
       'onboarding_completed',
@@ -451,15 +450,18 @@ class BackupService {
       'branch_level_score_branch',
       'bac_pro_api_url',
     };
+    return exactKeys.contains(key) ||
+        key.startsWith('subject_level_score_') ||
+        key.startsWith('branch_level_score_') ||
+        key.startsWith('plan_day_') ||
+        key.startsWith('plan_completed_items_');
+  }
+
+  Future<Map<String, dynamic>> _buildPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
     final values = <String, dynamic>{};
     for (final key in prefs.getKeys()) {
-      if (!exactKeys.contains(key) &&
-          !key.startsWith('subject_level_score_') &&
-          !key.startsWith('branch_level_score_') &&
-          !key.startsWith('plan_day_') &&
-          !key.startsWith('plan_completed_items_')) {
-        continue;
-      }
+      if (!shouldBackupPreferenceKey(key)) continue;
       final value = prefs.get(key);
       if (value is String ||
           value is bool ||
