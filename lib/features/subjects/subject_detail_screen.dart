@@ -56,7 +56,7 @@ class _SubjectWorkspace extends ConsumerWidget {
           actions: [
             IconButton(
               tooltip: 'تقييم المادة',
-              onPressed: () => context.push(AppRoutes.subjectAssessment),
+              onPressed: () => context.push('/subject-assessment'),
               icon: const Icon(Icons.speed_rounded),
             ),
           ],
