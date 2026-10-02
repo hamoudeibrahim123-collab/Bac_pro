@@ -179,7 +179,10 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                 .read(localAIEngineProvider)
                 .answerFromCurriculum(
                   text,
-                  'حالة الطالب التعليمية:\n' + learningMemory + '\n\nاستخدم الأدلة التالية فقط من مصادر موثوقة مفلترة. إذا لم تكفِ، قل إن المعلومات غير كافية.\n\n' + context,
+                  'حالة الطالب التعليمية:\n' +
+                      learningMemory +
+                      '\n\nاستخدم الأدلة التالية فقط من مصادر موثوقة مفلترة. إذا لم تكفِ، قل إن المعلومات غير كافية.\n\n' +
+                      context,
                   onToken: (token) {
                     if (mounted) setState(() => _answer += token);
                   },
@@ -267,7 +270,11 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
         _status = 'تم استخراج النص من الصورة. يمكنك تعديله ثم إرساله للمعلّم.';
       });
     } catch (error) {
-      if (mounted) setState(() => _status = 'تعذر قراءة الصورة: ' + error.toString());
+      if (mounted) {
+        setState(
+          () => _status = 'تعذر قراءة الصورة: ' + error.toString(),
+        );
+      }
     }
   }
 
@@ -324,9 +331,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                           llm.isLoaded
                               ? 'المعلّم جاهز'
                               : 'سيتم تجهيز النموذج عند أول سؤال',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
+                          style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
@@ -381,14 +386,16 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
                 label: const Text('اشرح ببساطة'),
                 onPressed: _loading
                     ? null
-                    : () => _q.text = 'اشرح لي هذا الموضوع ببساطة ثم أعطني مثالاً.',
+                    : () => _q.text =
+                          'اشرح لي هذا الموضوع ببساطة ثم أعطني مثالاً.',
               ),
               ActionChip(
                 avatar: const Icon(Icons.rule, size: 18),
                 label: const Text('خطوات الحل'),
                 onPressed: _loading
                     ? null
-                    : () => _q.text = 'أعطني خطوات الحل والقاعدة التي يجب تذكرها.',
+                    : () => _q.text =
+                          'أعطني خطوات الحل والقاعدة التي يجب تذكرها.',
               ),
             ],
           ),
@@ -441,9 +448,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
               title: 'مصادر المنهاج المستخدمة',
               children: _localSources.map(
                 (source) => Text(
-                  source.title +
-                      ' • الصفحة ' +
-                      source.pageNumber.toString(),
+                  source.title + ' • الصفحة ' + source.pageNumber.toString(),
                 ),
               ),
             ),
@@ -454,11 +459,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
               title: 'مصادر الويب الموثوقة المستخدمة',
               children: _webSources.map(
                 (source) => Text(
-                  source.title +
-                      '\n' +
-                      source.source +
-                      '\n' +
-                      source.url,
+                  source.title + '\n' + source.source + '\n' + source.url,
                   textDirection: TextDirection.ltr,
                 ),
               ),
@@ -471,10 +472,7 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
 }
 
 class _SourcesCard extends StatelessWidget {
-  const _SourcesCard({
-    required this.title,
-    required this.children,
-  });
+  const _SourcesCard({required this.title, required this.children});
 
   final String title;
   final Iterable<Widget> children;
@@ -489,9 +487,7 @@ class _SourcesCard extends StatelessWidget {
           children: [
             Text(
               title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
+              style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
