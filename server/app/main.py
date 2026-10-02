@@ -261,15 +261,15 @@ def create_session(session: Session, user: User) -> TokenResponse:
 
 def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), session: Session = Depends(db)) -> User:
     if not credentials:
-        raise HTTPException(status_code=401, detail="Authentication required")
+        raise HTTPException(status_code=401, detail="AUTHENTICATION_REQUIRED")
     try:
         payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=["HS256"], issuer="bac-pro-api", audience="bac-pro-app")
         user_id = int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+        raise HTTPException(status_code=401, detail="INVALID_OR_EXPIRED_TOKEN")
     user = session.get(User, user_id)
     if not user or user.disabled or user.suspended_at is not None:
-        raise HTTPException(status_code=401, detail="Account unavailable")
+        raise HTTPException(status_code=401, detail="ACCOUNT_UNAVAILABLE")
     now = now_utc()
     last_seen_at = as_utc(user.last_seen_at)
     if last_seen_at is None or last_seen_at < now - timedelta(minutes=5):
