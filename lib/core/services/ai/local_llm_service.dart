@@ -174,7 +174,6 @@ class LocalLLMService {
     void Function(double progress)? onProgress,
   }) async {
     _controllerInitialized = true;
-    _controllerInitialized = true;
     final gpu = await _llamaController.detectGpu();
     final compact = gpu.freeRamBytes < 5 * 1024 * 1024 * 1024;
     return downloadModel(
