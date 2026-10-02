@@ -21,6 +21,7 @@ import '../../features/study/smart_study_screen.dart';
 import '../../features/ai/smart_tutor_screen.dart';
 import '../../features/exams/smart_exam_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
+import '../../features/subjects/subject_detail_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -86,6 +87,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.subjects,
                 builder: (context, state) => const SubjectsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':subjectId',
+                    builder: (context, state) => SubjectDetailScreen(
+                      subjectId: int.parse(state.pathParameters['subjectId']!),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
