@@ -14,6 +14,7 @@ import '../../database/database_repositories.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
 import '../subjects/subjects_screen.dart' as subjects_ui;
 
+import '../../core/widgets/bac_pro_brand_mark.dart';
 class AIScreen extends ConsumerStatefulWidget {
   const AIScreen({super.key});
 
@@ -413,6 +414,10 @@ class _AIScreenState extends ConsumerState<AIScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const Padding(
+          padding: EdgeInsets.all(8),
+          child: BacProBrandMark(size: 40),
+        ),
         title: const Text('المختبر الذكي'),
         actions: [
           if (_busy)
