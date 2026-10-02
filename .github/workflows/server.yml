@@ -48,6 +48,11 @@ jobs:
       - name: Apply database migrations
         run: alembic upgrade head
         working-directory: server
+      - name: Migration downgrade/upgrade smoke
+        run: |
+          alembic downgrade 0001_identity_baseline
+          alembic upgrade head
+
       - name: Compile Python
         run: python -m compileall -q server/app
       - name: Run server tests
