@@ -54,6 +54,7 @@ class LocalLLMService {
   static const models = <LocalAIModelSpec>[strongModel, compactModel];
 
   LlamaController? _controller;
+  bool _controllerInitialized = false;
   LlamaController get _llamaController => _controller ??= LlamaController();
   final http.Client _client;
 
@@ -172,6 +173,7 @@ class LocalLLMService {
   Future<String> downloadRecommendedModel({
     void Function(double progress)? onProgress,
   }) async {
+    _controllerInitialized = true;
     _controllerInitialized = true;
     final gpu = await _llamaController.detectGpu();
     final compact = gpu.freeRamBytes < 5 * 1024 * 1024 * 1024;
