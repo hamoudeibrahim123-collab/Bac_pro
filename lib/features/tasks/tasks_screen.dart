@@ -170,9 +170,19 @@ class TasksScreen extends ConsumerWidget {
                   onTap: task.completed
                       ? null
                       : () async {
-                          await ref
-                              .read(tasksUseCaseProvider)
-                              .completeTask(task.id);
+                          try {
+                            await ref
+                                .read(tasksUseCaseProvider)
+                                .completeTask(task.id);
+                          } catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('تعذر إكمال المهمة: $error'),
+                                ),
+                              );
+                            }
+                          }
                         },
                 ),
               );
