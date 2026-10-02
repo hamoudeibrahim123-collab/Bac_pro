@@ -13,6 +13,7 @@ import '../../core/services/ai/voice_tutor_service.dart';
 import '../../core/services/ai/image_solution_service.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
 
+import '../../core/widgets/bac_pro_brand_mark.dart';
 class SmartTutorScreen extends ConsumerStatefulWidget {
   const SmartTutorScreen({super.key, this.initialQuestion});
 
@@ -293,6 +294,10 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const Padding(
+          padding: EdgeInsets.all(8),
+          child: BacProBrandMark(size: 40),
+        ),
         title: const Text('المعلّم الذكي'),
         actions: [
           if (_loading)
