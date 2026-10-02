@@ -37,7 +37,7 @@ class CurriculumRepository {
       )..where((t) => t.documentId.equals(documentId))).go();
       await db.customStatement(
         'DELETE FROM curriculum_search WHERE document_id = ?',
-        [Variable.withInt(documentId)],
+        [documentId],
       );
       if (chunks.isNotEmpty) {
         await db.batch((batch) => batch.insertAll(db.curriculumChunks, chunks));
@@ -64,7 +64,7 @@ class CurriculumRepository {
       )..where((t) => t.documentId.equals(id))).go();
       await db.customStatement(
         'DELETE FROM curriculum_search WHERE document_id = ?',
-        [Variable.withInt(id)],
+        [id],
       );
       await (db.delete(
         db.curriculumDocuments,
