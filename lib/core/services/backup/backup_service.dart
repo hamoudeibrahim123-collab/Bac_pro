@@ -98,25 +98,29 @@ class BackupService {
         preferenceSnapshot = await _snapshotPreferences(
           restorePayload['preferences'],
         );
-        await _restorePreferences(restorePayload['preferences']);
         preferencesApplied = true;
+        await _restorePreferences(restorePayload['preferences']);
       }
 
       await _restore(restorePayload);
     } catch (error) {
+      Object? rollbackError;
       if (preferencesApplied && preferenceSnapshot != null) {
         try {
           await _restorePreferenceSnapshot(preferenceSnapshot);
-        } catch (rollbackError) {
-          throw StateError(
-            'فشل استعادة النسخة الاحتياطية، كما تعذر التراجع عن الإعدادات المحلية: ' +
-                rollbackError.toString(),
-          );
+        } catch (caught) {
+          rollbackError = caught;
         }
       }
       if (filePlan != null) {
         await _deleteFiles(filePlan.createdFinalPaths);
         await _deleteFiles(filePlan.stagedPaths);
+      }
+      if (rollbackError != null) {
+        throw StateError(
+          'فشل استعادة النسخة الاحتياطية، كما تعذر التراجع عن الإعدادات المحلية: ' +
+              rollbackError.toString(),
+        );
       }
       throw error;
     }
