@@ -10,6 +10,7 @@ import 'package:bac_pro/features/ai/ai_screen.dart';
 import 'package:bac_pro/features/ai/smart_tutor_screen.dart';
 import 'package:bac_pro/features/calendar_screen.dart';
 import 'package:bac_pro/features/curriculum/curriculum_screen.dart';
+import 'package:bac_pro/features/dashboard/dashboard_screen.dart';
 import 'package:bac_pro/features/exams/diagnostic_exam_screen.dart';
 import 'package:bac_pro/features/exams/exam_papers_screen.dart';
 import 'package:bac_pro/features/exams/smart_exam_screen.dart';
@@ -33,6 +34,7 @@ import 'package:bac_pro/features/subjects/subjects_screen.dart';
 import 'package:bac_pro/features/tasks/tasks_screen.dart';
 
 void main() {
+  _smoke('dashboard', () => const DashboardScreen());
   _smoke('subjects', () => const SubjectsScreen());
   _smoke('tasks', () => const TasksScreen());
   _smoke('pomodoro', () => const PomodoroScreen());
