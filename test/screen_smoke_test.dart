@@ -69,24 +69,19 @@ void _smoke(String name, Widget Function() builder, {bool ai = false}) {
   testWidgets('screen smoke: $name', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final db = AppDatabase(NativeDatabase.memory());
-    final container = ProviderContainer(
-      overrides: [
-        databaseProvider.overrideWithValue(db),
-        localLLMServiceProvider.overrideWith((ref) => _SmokeLLMService()),
-        if (ai) localAIEngineProvider.overrideWithValue(_SmokeAIEngine()),
-      ],
-    );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      container.dispose();
       await tester.pump();
       await db.close();
     });
 
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          localLLMServiceProvider.overrideWithValue(_SmokeLLMService()),
+          if (ai) localAIEngineProvider.overrideWithValue(_SmokeAIEngine()),
+        ],
         child: MaterialApp(home: builder()),
       ),
     );
