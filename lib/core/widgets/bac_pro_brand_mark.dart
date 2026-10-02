@@ -10,9 +10,7 @@ class BacProBrandMark extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _BacProBrandPainter(),
-      ),
+      child: CustomPaint(painter: _BacProBrandPainter()),
     );
   }
 }
@@ -41,10 +39,7 @@ class _BacProBrandPainter extends CustomPainter {
       ..lineTo(82 * s, 50 * s)
       ..lineTo(98 * s, 80 * s)
       ..close();
-    canvas.drawPath(
-      mountain,
-      Paint()..color = const Color(0xFF6D8295),
-    );
+    canvas.drawPath(mountain, Paint()..color = const Color(0xFF6D8295));
 
     final snow = Path()
       ..moveTo(17 * s, 74 * s)
@@ -86,11 +81,22 @@ class _BacProBrandPainter extends CustomPainter {
     canvas.translate(52 * s, 62 * s);
     canvas.rotate(-0.42);
     canvas.drawLine(15 * s, 0, -27 * s, 0, telescope);
-    canvas.drawLine(15 * s, 0, 27 * s, 0, Paint()
-      ..color = const Color(0xFF8FA6B9)
-      ..strokeWidth = 12 * s
-      ..strokeCap = StrokeCap.round);
-    canvas.drawCircle(27 * s, 0, 7 * s, Paint()..color = const Color(0xFF193654));
+    canvas.drawLine(
+      15 * s,
+      0,
+      27 * s,
+      0,
+      Paint()
+        ..color = const Color(0xFF8FA6B9)
+        ..strokeWidth = 12 * s
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(
+      27 * s,
+      0,
+      7 * s,
+      Paint()..color = const Color(0xFF193654),
+    );
     canvas.restore();
 
     final tripod = Paint()

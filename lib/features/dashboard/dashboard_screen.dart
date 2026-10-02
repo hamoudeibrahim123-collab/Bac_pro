@@ -24,9 +24,13 @@ class DashboardScreen extends ConsumerWidget {
     final tasks = ref.watch(branchTasksProvider).value ?? const [];
     final exams = ref.watch(branchExamPapersProvider).value ?? const [];
     final reviews = ref.watch(branchReviewsProvider).value ?? const <Review>[];
-    final attempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
-    final diagnosticScores = ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
-    final branchDiagnosticScore = ref.watch(branchDiagnosticScoreProvider).value;
+    final attempts =
+        ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
+    final diagnosticScores =
+        ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
+    final branchDiagnosticScore = ref
+        .watch(branchDiagnosticScoreProvider)
+        .value;
 
     final todayMinutes = ref.watch(branchTodayStudyMinutesProvider);
     final streak = ref.watch(branchStudyStreakProvider);
@@ -101,7 +105,9 @@ class DashboardScreen extends ConsumerWidget {
             _ReadinessCard(readiness: readiness),
             const SizedBox(height: 14),
             _LearningReportCard(report: learningReport),
-            if (exams.any((e) => e.examDate != null && e.examDate!.isAfter(DateTime.now())))
+            if (exams.any(
+              (e) => e.examDate != null && e.examDate!.isAfter(DateTime.now()),
+            ))
               _ExamCountdownCard(exams: exams),
             const SizedBox(height: 14),
             _AttentionCard(
@@ -133,7 +139,8 @@ class DashboardScreen extends ConsumerWidget {
                   _ActionTile(
                     icon: Icons.insights_outlined,
                     title: 'اختبار تحديد المستوى',
-                    subtitle: 'اختبار قصير يحدد نقطة البداية ويغذي الخطة التكيفية.',
+                    subtitle:
+                        'اختبار قصير يحدد نقطة البداية ويغذي الخطة التكيفية.',
                     onTap: () => context.push(AppRoutes.diagnostic),
                   ),
                   const Divider(height: 1),
@@ -175,16 +182,12 @@ class DashboardScreen extends ConsumerWidget {
     if (lessons.isEmpty) return null;
 
     final mastered = lessons.where((x) => x.mastery >= 80).length;
-    final mastery = lessons.isEmpty
-        ? 0.0
-        : mastered / lessons.length * 100;
+    final mastery = lessons.isEmpty ? 0.0 : mastered / lessons.length * 100;
 
     final unresolved = mistakes.where((x) => x.mastery < 80).length;
     final mistakeScore = lessons.isEmpty
         ? 100.0
-        : (100 - unresolved / lessons.length * 100)
-            .clamp(0, 100)
-            .toDouble();
+        : (100 - unresolved / lessons.length * 100).clamp(0, 100).toDouble();
 
     final now = DateTime.now();
     final due = reviews
@@ -194,22 +197,28 @@ class DashboardScreen extends ConsumerWidget {
         .where((x) => x.completedAt != null && !x.scheduledAt.isAfter(now))
         .length;
     final totalReviews = due + completedDue;
-    final reviewScore =
-        totalReviews == 0 ? null : completedDue / totalReviews * 100;
+    final reviewScore = totalReviews == 0
+        ? null
+        : completedDue / totalReviews * 100;
 
-    final finished =
-        attempts.where((x) => x.finishedAt != null && x.answeredQuestions > 0);
-    final answered =
-        finished.fold<int>(0, (sum, x) => sum + x.answeredQuestions);
-    final correct =
-        finished.fold<int>(0, (sum, x) => sum + x.correctQuestions);
+    final finished = attempts.where(
+      (x) => x.finishedAt != null && x.answeredQuestions > 0,
+    );
+    final answered = finished.fold<int>(
+      0,
+      (sum, x) => sum + x.answeredQuestions,
+    );
+    final correct = finished.fold<int>(0, (sum, x) => sum + x.correctQuestions);
     final examScore = answered == 0 ? null : correct / answered * 100;
 
     final values = <double>[mastery, mistakeScore];
     if (reviewScore != null) values.add(reviewScore);
     if (examScore != null) values.add(examScore);
 
-    return (values.reduce((a, b) => a + b) / values.length).round().clamp(0, 100);
+    return (values.reduce((a, b) => a + b) / values.length).round().clamp(
+      0,
+      100,
+    );
   }
 }
 
@@ -252,7 +261,9 @@ class _HeaderCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: .12),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withValues(alpha: .22)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: .22),
+                    ),
                   ),
                   child: const BacProBrandMark(size: 38),
                 ),
@@ -324,7 +335,11 @@ class _HeaderCard extends StatelessWidget {
 }
 
 class _HeaderMetric extends StatelessWidget {
-  const _HeaderMetric({required this.icon, required this.label, required this.value});
+  const _HeaderMetric({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   final IconData icon;
   final String label;
@@ -346,9 +361,19 @@ class _HeaderMetric extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                Text(
+                  label,
+                  style: const TextStyle(color: Colors.white60, fontSize: 11),
+                ),
                 const SizedBox(height: 2),
-                Text(value, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ],
             ),
           ),
@@ -401,7 +426,9 @@ class _TodayPlanCard extends StatelessWidget {
                 label: const Text('افتح الخطة الذكية'),
               )
             else ...[
-              ...plan.take(3).map(
+              ...plan
+                  .take(3)
+                  .map(
                     (item) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: _PlanItem(item: item),
@@ -447,11 +474,7 @@ class _PlanItem extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  item.reason,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                Text(item.reason, maxLines: 2, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -471,19 +494,52 @@ class _ExamCountdownCard extends StatelessWidget {
   final List<ExamPaper> exams;
   @override
   Widget build(BuildContext context) {
-    final upcoming = exams.where((e) => e.examDate != null && e.examDate!.isAfter(DateTime.now())).toList()
-      ..sort((a,b) => a.examDate!.compareTo(b.examDate!));
+    final upcoming =
+        exams
+            .where(
+              (e) => e.examDate != null && e.examDate!.isAfter(DateTime.now()),
+            )
+            .toList()
+          ..sort((a, b) => a.examDate!.compareTo(b.examDate!));
     if (upcoming.isEmpty) return const SizedBox.shrink();
     final exam = upcoming.first;
     final days = exam.examDate!.difference(DateTime.now()).inDays;
-    return Card(child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
-      const Icon(Icons.event_available_rounded, size: 32), const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('الامتحان القادم', style: TextStyle(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4), Text(exam.title),
-      ])),
-      Column(children: [Text('$days', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)), const Text('يوم')]),
-    ])));
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            const Icon(Icons.event_available_rounded, size: 32),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'الامتحان القادم',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(exam.title),
+                ],
+              ),
+            ),
+            Column(
+              children: [
+                Text(
+                  '$days',
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const Text('يوم'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -524,7 +580,7 @@ class _ReadinessCard extends StatelessWidget {
                     value == null
                         ? 'نحتاج مزيداً من النتائج حتى يكون المؤشر مفيداً.'
                         : value.toString() +
-                            '% — يتغير المؤشر مع دراستك ونتائجك.',
+                              '% — يتغير المؤشر مع دراستك ونتائجك.',
                   ),
                 ],
               ),
@@ -613,7 +669,10 @@ class _AttentionRow extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(value.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(
+            value.toString(),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(width: 4),
           const Icon(Icons.chevron_left_rounded),
         ],
@@ -653,10 +712,22 @@ class _ProgressSummary extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _SummaryChip(icon: Icons.menu_book, text: subjects.toString() + ' مواد'),
-                _SummaryChip(icon: Icons.auto_stories, text: lessons.toString() + ' دروس'),
-                _SummaryChip(icon: Icons.timer_outlined, text: todayMinutes.toString() + ' د اليوم'),
-                _SummaryChip(icon: Icons.local_fire_department, text: streak.toString() + ' أيام متتالية'),
+                _SummaryChip(
+                  icon: Icons.menu_book,
+                  text: subjects.toString() + ' مواد',
+                ),
+                _SummaryChip(
+                  icon: Icons.auto_stories,
+                  text: lessons.toString() + ' دروس',
+                ),
+                _SummaryChip(
+                  icon: Icons.timer_outlined,
+                  text: todayMinutes.toString() + ' د اليوم',
+                ),
+                _SummaryChip(
+                  icon: Icons.local_fire_department,
+                  text: streak.toString() + ' أيام متتالية',
+                ),
               ],
             ),
           ],
@@ -735,7 +806,6 @@ class _SummaryChip extends StatelessWidget {
   }
 }
 
-
 class _LearningReportCard extends StatelessWidget {
   const _LearningReportCard({required this.report});
 
@@ -751,9 +821,8 @@ class _LearningReportCard extends StatelessWidget {
           children: [
             Text(
               'لقطة تعليمية',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(report.headline),
@@ -770,7 +839,9 @@ class _LearningReportCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            ...report.actions.take(2).map(
+            ...report.actions
+                .take(2)
+                .map(
                   (action) => Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text('• $action'),

@@ -68,9 +68,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.onboarding,
     routes: [
-      GoRoute(path: AppRoutes.onboarding, builder: (context, state) => const OnboardingScreen()),
-      GoRoute(path: AppRoutes.diagnostic, builder: (context, state) => const DiagnosticExamScreen()),
-      GoRoute(path: AppRoutes.subjectAssessment, builder: (context, state) => const SubjectLevelAssessmentScreen()),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.diagnostic,
+        builder: (context, state) => const DiagnosticExamScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.subjectAssessment,
+        builder: (context, state) => const SubjectLevelAssessmentScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -98,8 +107,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'lessons/:lessonId',
                         builder: (context, state) => LessonDetailScreen(
-                          subjectId: int.parse(state.pathParameters['subjectId']!),
-                          lessonId: int.parse(state.pathParameters['lessonId']!),
+                          subjectId: int.parse(
+                            state.pathParameters['subjectId']!,
+                          ),
+                          lessonId: int.parse(
+                            state.pathParameters['lessonId']!,
+                          ),
                         ),
                       ),
                     ],
@@ -204,7 +217,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.smartTutor,
-        builder: (context, state) => SmartTutorScreen(initialQuestion: state.uri.queryParameters['q']),
+        builder: (context, state) =>
+            SmartTutorScreen(initialQuestion: state.uri.queryParameters['q']),
       ),
       GoRoute(
         path: AppRoutes.smartExam,

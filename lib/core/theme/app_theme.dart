@@ -26,12 +26,18 @@ class AppTheme {
       brightness: brightness,
       primary: isDark ? const Color(0xFF66D6C9) : navy,
       onPrimary: isDark ? navyDeep : Colors.white,
-      primaryContainer: isDark ? const Color(0xFF124B5A) : const Color(0xFFDDEFF0),
+      primaryContainer: isDark
+          ? const Color(0xFF124B5A)
+          : const Color(0xFFDDEFF0),
       onPrimaryContainer: isDark ? Colors.white : navy,
       secondary: isDark ? const Color(0xFFFFD978) : teal,
       onSecondary: navyDeep,
-      secondaryContainer: isDark ? const Color(0xFF4C3C13) : const Color(0xFFFFF2CC),
-      onSecondaryContainer: isDark ? const Color(0xFFFFE7A1) : const Color(0xFF4A3900),
+      secondaryContainer: isDark
+          ? const Color(0xFF4C3C13)
+          : const Color(0xFFFFF2CC),
+      onSecondaryContainer: isDark
+          ? const Color(0xFFFFE7A1)
+          : const Color(0xFF4A3900),
       tertiary: sky,
       onTertiary: Colors.white,
       tertiaryContainer: const Color(0xFFDDEBFF),
@@ -42,10 +48,16 @@ class AppTheme {
       onErrorContainer: const Color(0xFF410002),
       surface: isDark ? const Color(0xFF102E4D) : Colors.white,
       onSurface: isDark ? const Color(0xFFF1F5F9) : const Color(0xFF14263A),
-      surfaceContainerHighest: isDark ? const Color(0xFF173A5D) : const Color(0xFFEAF0F6),
-      onSurfaceVariant: isDark ? const Color(0xFFB8C7D8) : const Color(0xFF52677C),
+      surfaceContainerHighest: isDark
+          ? const Color(0xFF173A5D)
+          : const Color(0xFFEAF0F6),
+      onSurfaceVariant: isDark
+          ? const Color(0xFFB8C7D8)
+          : const Color(0xFF52677C),
       outline: isDark ? const Color(0xFF49657E) : const Color(0xFFB7C6D5),
-      outlineVariant: isDark ? const Color(0xFF294865) : const Color(0xFFD6E0E9),
+      outlineVariant: isDark
+          ? const Color(0xFF294865)
+          : const Color(0xFFD6E0E9),
       shadow: Colors.black,
       scrim: Colors.black,
       inverseSurface: isDark ? Colors.white : navy,
@@ -104,7 +116,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerHighest,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusLarge),
           borderSide: BorderSide.none,
@@ -154,7 +169,9 @@ class AppTheme {
           foregroundColor: scheme.onPrimary,
           backgroundColor: scheme.primary,
           minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
@@ -163,11 +180,15 @@ class AppTheme {
           foregroundColor: scheme.primary,
           minimumSize: const Size.fromHeight(46),
           side: BorderSide(color: scheme.outline),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMedium)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusMedium),
+        ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: scheme.primary,

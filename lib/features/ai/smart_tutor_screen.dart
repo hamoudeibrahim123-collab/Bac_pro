@@ -14,6 +14,7 @@ import '../../core/services/ai/image_solution_service.dart';
 import '../curriculum/curriculum_retrieval_service.dart';
 
 import '../../core/widgets/bac_pro_brand_mark.dart';
+
 class SmartTutorScreen extends ConsumerStatefulWidget {
   const SmartTutorScreen({super.key, this.initialQuestion});
 

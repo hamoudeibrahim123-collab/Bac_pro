@@ -15,6 +15,7 @@ import '../curriculum/curriculum_retrieval_service.dart';
 import '../subjects/subjects_screen.dart' as subjects_ui;
 
 import '../../core/widgets/bac_pro_brand_mark.dart';
+
 class AIScreen extends ConsumerStatefulWidget {
   const AIScreen({super.key});
 

@@ -15,6 +15,7 @@ import '../../core/services/ai/adaptive_exam_generation_service.dart';
 import 'exam_paper_repository.dart';
 
 import '../../core/widgets/bac_pro_brand_mark.dart';
+
 class SmartExamScreen extends ConsumerStatefulWidget {
   const SmartExamScreen({super.key});
 
@@ -419,7 +420,8 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
           padding: EdgeInsets.all(8),
           child: BacProBrandMark(size: 40),
         ),
-        title: const Text('الامتحان الذكي')),
+        title: const Text('الامتحان الذكي'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [

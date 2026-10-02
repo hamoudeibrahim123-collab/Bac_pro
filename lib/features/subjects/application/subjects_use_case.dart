@@ -12,9 +12,27 @@ class SubjectsUseCase {
 
   const SubjectsUseCase(this.repository);
 
-  Future<void> updateSubject({required int id, required String name, required int coefficient, required int targetMastery}) => repository.updateSubject(id: id, name: name, coefficient: coefficient, targetMastery: targetMastery);
+  Future<void> updateSubject({
+    required int id,
+    required String name,
+    required int coefficient,
+    required int targetMastery,
+  }) => repository.updateSubject(
+    id: id,
+    name: name,
+    coefficient: coefficient,
+    targetMastery: targetMastery,
+  );
 
-  Future<int> addLesson({required int subjectId, required String title, int estimatedMinutes=30}) => repository.addLesson(subjectId: subjectId, title: title, estimatedMinutes: estimatedMinutes);
+  Future<int> addLesson({
+    required int subjectId,
+    required String title,
+    int estimatedMinutes = 30,
+  }) => repository.addLesson(
+    subjectId: subjectId,
+    title: title,
+    estimatedMinutes: estimatedMinutes,
+  );
 
   Future<int> addSubject({
     required String name,
