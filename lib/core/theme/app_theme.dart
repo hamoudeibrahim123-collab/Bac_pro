@@ -73,9 +73,11 @@ class AppTheme {
         backgroundColor: navyDeep,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+        systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: navyDeep,
-          systemNavigationBarColor: isDark ? navyDeep : backgroundLight,
+          statusBarIconBrightness: Brightness.light,
+          systemNavigationBarColor: navyDeep,
+          systemNavigationBarIconBrightness: Brightness.light,
         ),
         titleTextStyle: const TextStyle(
           fontSize: 21,
