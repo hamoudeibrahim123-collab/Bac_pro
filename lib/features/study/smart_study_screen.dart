@@ -28,26 +28,32 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
   }
 
   Future<void> _loadDailyPlanState() async {
-    final prefs = await SharedPreferences.getInstance();
-    final storedGoal = prefs.getInt('daily_study_goal');
-    final dayKey = _dayKey(DateTime.now());
-    final branch = prefs.getString('onboarding_branch') ?? 'unknown';
-    final storedDay = prefs.getString('plan_day_$branch');
-    final storedItems = prefs.getStringList('plan_completed_items_$branch') ?? <String>[];
-    if (!mounted) return;
-    setState(() {
-      dailyGoal = (storedGoal ?? 90).clamp(30, 360);
-      minutes = dailyGoal;
-      if (storedDay == dayKey) completedPlanItems.addAll(storedItems);
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedGoal = prefs.getInt('daily_study_goal');
+      final dayKey = _dayKey(DateTime.now());
+      final branch = prefs.getString('onboarding_branch') ?? 'unknown';
+      final storedDay = prefs.getString('plan_day_$branch');
+      final storedItems =
+          prefs.getStringList('plan_completed_items_$branch') ?? <String>[];
+      if (!mounted) return;
+      setState(() {
+        dailyGoal = (storedGoal ?? 90).clamp(30, 360);
+        minutes = dailyGoal;
+        if (storedDay == dayKey) completedPlanItems.addAll(storedItems);
+      });
+    } catch (_) {
+      // Keep the in-memory defaults if local preferences are unavailable.
+    }
   }
 
   String _dayKey(DateTime date) => '${date.year}-${date.month}-${date.day}';
 
   Future<void> _togglePlanItem(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    final branch = prefs.getString('onboarding_branch') ?? 'unknown';
-    final nextItems = {...completedPlanItems};
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final branch = prefs.getString('onboarding_branch') ?? 'unknown';
+      final nextItems = {...completedPlanItems};
     if (nextItems.contains(key)) {
       nextItems.remove(key);
     } else {
@@ -70,13 +76,13 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
       ref.invalidate(branchReviewsProvider);
       ref.invalidate(branchStudySessionsProvider);
       ref.invalidate(branchExamAttemptsProvider);
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر حفظ حالة الخطة: $error')),
-      );
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ حالة الخطة: $error')),
+        );
+      }
     }
-  }
 
   @override Widget build(BuildContext context) {
     final subjects = ref.watch(branchSubjectsProvider).value ?? const [];
