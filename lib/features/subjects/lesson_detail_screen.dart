@@ -63,6 +63,10 @@ class _LessonWorkspace extends ConsumerWidget {
         questions: ref.watch(lessonQuestionsProvider(lesson.id)),
         lessonId: lesson.id,
       ),
+      _ExamAndMistakes(
+        examQuestions: ref.watch(lessonExamQuestionsProvider(lesson.id)),
+        mistakes: ref.watch(lessonMistakesProvider(lesson.id)),
+      ),
       _NotesAndFormulas(
         notes: ref.watch(lessonNotesProvider(lesson.id)),
         formulas: ref.watch(lessonFormulasProvider(lesson.id)),
@@ -92,6 +96,7 @@ class _LessonWorkspace extends ConsumerWidget {
               Tab(text: 'المهام'),
               Tab(text: 'البطاقات'),
               Tab(text: 'الأسئلة'),
+              Tab(text: 'الامتحان والأخطاء'),
               Tab(text: 'الملاحظات والقوانين'),
             ],
           ),
@@ -342,6 +347,111 @@ class _Questions extends StatelessWidget {
                     subtitle: Text(q.explanation!),
                   ),
               ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ExamAndMistakes extends StatelessWidget {
+  const _ExamAndMistakes({
+    required this.examQuestions,
+    required this.mistakes,
+  });
+
+  final AsyncValue<List<ExamQuestion>> examQuestions;
+  final AsyncValue<List<Mistake>> mistakes;
+
+  @override
+  Widget build(BuildContext context) {
+    final questions = examQuestions.value ?? const <ExamQuestion>[];
+    final errors = mistakes.value ?? const <Mistake>[];
+    final openErrors = errors.where((mistake) => mistake.mastery < 80).length;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.assignment_outlined),
+            title: const Text('أسئلة الامتحانات المرتبطة بهذا الدرس'),
+            subtitle: Text(questions.length.toString() + ' سؤال امتحاني'),
+          ),
+        ),
+        if (examQuestions.isLoading)
+          const LoadingState(message: 'جاري تحميل الأسئلة الامتحانية...'),
+        if (questions.isEmpty && !examQuestions.isLoading)
+          const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text(
+              'لا توجد أسئلة امتحانية مرتبطة بهذا الدرس حتى الآن. '
+              'عند ربط سؤال امتحاني بالدرس سيظهر هنا تلقائياً.',
+            ),
+          ),
+        ...questions.map(
+          (question) => Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                child: Text(question.questionNumber.toString()),
+              ),
+              title: Text(question.content),
+              subtitle: Text(
+                'الصعوبة ' +
+                    question.difficulty.toString() +
+                    '/3' +
+                    (question.mark == null
+                        ? ''
+                        : ' • العلامة ' + question.mark.toString()),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.error_outline_rounded),
+            title: const Text('أخطاء هذا الدرس'),
+            subtitle: Text(
+              openErrors.toString() +
+                  ' أخطاء مفتوحة من ' +
+                  errors.length.toString() +
+                  ' إجمالي الأخطاء',
+            ),
+          ),
+        ),
+        if (mistakes.isLoading)
+          const LoadingState(message: 'جاري تحميل أخطاء الدرس...'),
+        if (errors.isEmpty && !mistakes.isLoading)
+          const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text(
+              'لم تسجل أخطاء لهذا الدرس بعد. '
+              'الأخطاء الناتجة عن الامتحانات ستصل إلى هنا تلقائياً.',
+            ),
+          ),
+        ...errors.map(
+          (mistake) => Card(
+            child: ListTile(
+              leading: Icon(
+                mistake.mastery < 80
+                    ? Icons.warning_amber_rounded
+                    : Icons.check_circle_outline,
+              ),
+              title: Text(
+                mistake.note?.isNotEmpty == true
+                    ? mistake.note!
+                    : 'خطأ يحتاج إعادة تدريب',
+              ),
+              subtitle: Text(
+                'التصنيف: ' +
+                    mistake.category +
+                    ' • الإتقان ' +
+                    mistake.mastery.toString() +
+                    '%',
+              ),
+              trailing: Text(mistake.repetitions.toString() + '×'),
             ),
           ),
         ),
