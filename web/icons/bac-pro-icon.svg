@@ -1,10 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#0B132B"/>
-<path d="M78 176c0-24 20-44 44-44h268c24 0 44 20 44 44v194c0 24-20 44-44 44H122c-24 0-44-20-44-44z" fill="#16B3A3"/>
-<path d="M102 218c43-19 96-13 154 25v157c-53-31-105-38-154-19z" fill="#F7FAFC"/>
-<path d="M410 218c-43-19-96-13-154 25v157c53-31 105-38 154-19z" fill="#E7F0FF"/>
-<path d="M250 241l6-6 6 6v164l-6 10-6-10z" fill="#0B132B"/>
-<path d="M126 244l90 15v20l-90-15zm0 45l85 15v20l-85-15zm260-45l-90 15v20l90-15zm0 45l-85 15v20l85-15z" fill="#2F80ED"/>
-<path d="M256 48l19 48 53 5-40 34 13 52-45-28-45 28 13-52-40-34 53-5z" fill="#FFD166"/>
-<path d="M116 403c42-10 88 2 140 42 52-40 98-52 140-42l-22 40c-35-3-72 10-118 42-46-32-83-45-118-42z" fill="#0B132B"/>
-</svg>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#173F67"/><stop offset="1" stop-color="#071D3A"/></linearGradient>
+<radialGradient id="sun"><stop stop-color="#FFF1B8"/><stop offset="1" stop-color="#F4C85A"/></radialGradient>
+<linearGradient id="snow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#B9C9D8"/><stop offset="1" stop-color="#71869A"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F7FBFF"/><stop offset=".5" stop-color="#AFC2D3"/><stop offset="1" stop-color="#62798F"/></linearGradient>
+<clipPath id="round"><rect width="512" height="512" rx="92"/></clipPath>
+</defs>
+<rect width="512" height="512" rx="92" fill="url(#bg)"/>
+<g clip-path="url(#round)">
+<circle cx="256" cy="248" r="148" fill="url(#sun)"/>
+<g stroke="#F8E6A0" stroke-width="7" stroke-linecap="round" opacity=".9">
+<path d="M256 54v42"/><path d="M154 78l22 36"/><path d="M90 140l37 22"/><path d="M64 236h42"/><path d="M358 78l-22 36"/><path d="M422 140l-37 22"/><path d="M448 236h-42"/>
+</g>
+<path d="M18 390l104-125 39 31 91-126 61 103 41-35 151 152z" fill="#6D8295" stroke="#102F50" stroke-width="8"/>
+<path d="M65 372l93-105 28 20 66-91 35 58-46-20-32 63-30-19-49 73z" fill="url(#snow)"/>
+<path d="M246 192l31 51 25 39-40-25-22 27-30-39z" fill="#F8FBFF"/>
+<path d="M350 278l39-34 73 111-91-67z" fill="url(#snow)"/>
+<path d="M132 117L256 67l124 50-124 51z" fill="#17304D" stroke="#F7E6A2" stroke-width="8" stroke-linejoin="round"/>
+<path d="M166 131v48c43 36 137 36 180 0v-48l-90 37z" fill="#112D4B"/>
+<path d="M365 116v73" stroke="#F7E6A2" stroke-width="7"/><circle cx="365" cy="194" r="10" fill="#F7E6A2"/>
+<path d="M365 204v31m-12-9l12 16 12-16" fill="none" stroke="#F7E6A2" stroke-width="6" stroke-linecap="round"/>
+<g transform="rotate(-24 267 314)">
+<path d="M122 303h252v62H122z" fill="url(#metal)" stroke="#102B49" stroke-width="9"/>
+<path d="M342 291h77v86h-77z" fill="#8FA6B9" stroke="#102B49" stroke-width="9"/>
+<ellipse cx="419" cy="334" rx="33" ry="43" fill="#AFC2D3" stroke="#102B49" stroke-width="9"/>
+<ellipse cx="421" cy="334" rx="20" ry="28" fill="#193654"/>
+<path d="M146 303v62m57-62v62m58-62v62" stroke="#DDE8F1" stroke-width="7"/>
+<circle cx="253" cy="365" r="16" fill="#DDE8F1" stroke="#102B49" stroke-width="7"/>
+</g>
+<path d="M247 364h31l13 25h-57z" fill="#B7C8D7" stroke="#102B49" stroke-width="7"/>
+<path d="M256 388l-49 91m49-91v91m0-91l49 91" stroke="#AFC0D0" stroke-width="9" stroke-linecap="round"/>
+</g></svg>
