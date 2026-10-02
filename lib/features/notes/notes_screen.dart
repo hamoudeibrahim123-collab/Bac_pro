@@ -28,6 +28,6 @@ class NotesScreen extends ConsumerWidget {
           padding:const EdgeInsets.all(16),itemCount:items.length,separatorBuilder:(_,__)=>const SizedBox(height:8),
           itemBuilder:(_,i){final n=items[i];return Card(child:ListTile(title:Text(n.title),subtitle:Text(n.content,maxLines:3,overflow:TextOverflow.ellipsis),
             onTap:()=>_edit(context,ref,id:n.id,title:n.title,content:n.content),
-            trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>ref.read(notesRepositoryProvider).delete(n.id))));})));
+            trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:() async { try { await ref.read(notesRepositoryProvider).delete(n.id); } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حذف الملاحظة: $e'))); } })));})));
   }
 }
