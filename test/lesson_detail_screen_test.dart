@@ -67,6 +67,51 @@ void main() {
             lessonId: Value(lessonId),
           ),
         );
+    final questionId = await db
+        .into(db.questions)
+        .insert(
+          QuestionsCompanion.insert(
+            question: 'ما المقصود بالسرعة؟',
+            answer: 'المسافة على الزمن',
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+          ),
+        );
+    final paperId = await db
+        .into(db.examPapers)
+        .insert(
+          ExamPapersCompanion.insert(
+            year: 2026,
+            branch: 'علمي',
+            subjectId: Value(subjectId),
+            session: 'الأولى',
+            title: 'امتحان تجريبي',
+          ),
+        );
+    await db
+        .into(db.examQuestions)
+        .insert(
+          ExamQuestionsCompanion.insert(
+            paperId: paperId,
+            sourceQuestionId: Value(questionId),
+            questionNumber: 1,
+            content: 'ما المقصود بالسرعة؟',
+            lessonId: Value(lessonId),
+          ),
+        );
+    await db
+        .into(db.mistakes)
+        .insert(
+          MistakesCompanion.insert(
+            questionId: Value(questionId),
+            subjectId: Value(subjectId),
+            lessonId: Value(lessonId),
+            category: const Value('exam_question'),
+            note: const Value('نسيت التعريف'),
+            mastery: const Value(10),
+          ),
+        );
+
     await db
         .into(db.formulas)
         .insert(
@@ -102,6 +147,11 @@ void main() {
     await tester.tap(find.text('الأسئلة'));
     await tester.pumpAndSettle();
     expect(find.text('حل x + 1 = 2'), findsOneWidget);
+
+    await tester.tap(find.text('الامتحان والأخطاء'));
+    await tester.pumpAndSettle();
+    expect(find.text('ما المقصود بالسرعة؟'), findsWidgets);
+    expect(find.text('نسيت التعريف'), findsOneWidget);
 
     await tester.tap(find.text('الملاحظات والقوانين'));
     await tester.pumpAndSettle();
