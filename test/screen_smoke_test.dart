@@ -97,7 +97,6 @@ void _smoke(String name, Widget Function() builder) {
   });
 }
 
-
 class _SmokeLLMService extends LocalLLMService {
   @override
   Future<void> dispose() async {}
