@@ -240,9 +240,23 @@ def hash_refresh(token: str) -> str:
 
 def create_session(session: Session, user: User) -> TokenResponse:
     refresh = secrets.token_urlsafe(48)
-    session.add(RefreshToken(user_id=user.id, token_hash=hash_refresh(refresh), expires_at=now_utc() + timedelta(days=REFRESH_TOKEN_DAYS)))
-    session.commit()
-    return TokenResponse(accessToken=issue_access_token(user), refreshToken=refresh, expiresIn=ACCESS_TOKEN_MINUTES * 60, user=UserPayload(id=user.id, email=user.email, emailVerified=user.email_verified))
+    session.add(
+        RefreshToken(
+            user_id=user.id,
+            token_hash=hash_refresh(refresh),
+            expires_at=now_utc() + timedelta(days=REFRESH_TOKEN_DAYS),
+        )
+    )
+    return TokenResponse(
+        accessToken=issue_access_token(user),
+        refreshToken=refresh,
+        expiresIn=ACCESS_TOKEN_MINUTES * 60,
+        user=UserPayload(
+            id=user.id,
+            email=user.email,
+            emailVerified=user.email_verified,
+        ),
+    )
 
 def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), session: Session = Depends(db)) -> User:
     if not credentials:
@@ -445,11 +459,11 @@ def register(request: Request, body: CredentialsRequest, session: Session = Depe
         raise HTTPException(status_code=409, detail="EMAIL_EXISTS")
     user = User(email=email, password_hash=password_hasher.hash(body.password))
     session.add(user)
-    session.commit()
-    session.refresh(user)
+    session.flush()
     audit_event(session, request, event="register", user_id=user.id, email=user.email)
+    response = create_session(session, user)
     session.commit()
-    return create_session(session, user)
+    return response
 
 @app.post("/v1/auth/login", response_model=TokenResponse)
 @limiter.limit("8/minute")
@@ -471,8 +485,9 @@ def login(request: Request, body: LoginRequest, session: Session = Depends(db)):
     user.last_login_at = now_utc()
     user.last_seen_at = user.last_login_at
     audit_event(session, request, event="login_success", user_id=user.id, email=user.email, app_version=body.app_version)
+    response = create_session(session, user)
     session.commit()
-    return create_session(session, user)
+    return response
 
 @app.post("/v1/auth/google", response_model=TokenResponse)
 @limiter.limit("10/minute")
@@ -509,8 +524,9 @@ def google_login(request: Request, body: GoogleLoginRequest, session: Session = 
     user.last_login_at = now_utc()
     user.last_seen_at = user.last_login_at
     audit_event(session, request, event="google_login_success", user_id=user.id, email=user.email)
+    response = create_session(session, user)
     session.commit()
-    return create_session(session, user)
+    return response
 
 @app.post("/v1/auth/refresh", response_model=TokenResponse)
 @limiter.limit("10/minute")
@@ -532,8 +548,9 @@ def refresh(request: Request, body: RefreshRequest, session: Session = Depends(d
     token.revoked_at = now_utc()
     token.last_used_at = now_utc()
     audit_event(session, request, event="refresh", user_id=user.id, email=user.email)
+    response = create_session(session, user)
     session.commit()
-    return create_session(session, user)
+    return response
 
 @app.post("/v1/auth/logout", status_code=204)
 @limiter.limit("30/minute")
