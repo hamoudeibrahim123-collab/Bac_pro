@@ -164,6 +164,8 @@ void main() {
     expect(find.text('الفيزياء'), findsWidgets);
     expect(find.text('هذه السنة الدراسية'), findsOneWidget);
     expect(find.text('1س 30د'), findsWidgets);
+    expect(find.text('دقة الامتحانات'), findsOneWidget);
+    expect(find.text('0%'), findsWidgets);
 
     await tester.tap(find.text('الدروس'));
     await tester.pumpAndSettle();
