@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class AppTheme {
   static const double radiusSmall = 12;
@@ -69,14 +70,20 @@ class AppTheme {
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: navyDeep,
+        foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: TextStyle(
+        systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: navyDeep,
+          systemNavigationBarColor: isDark ? navyDeep : backgroundLight,
+        ),
+        titleTextStyle: const TextStyle(
           fontSize: 21,
           fontWeight: FontWeight.w800,
-          color: scheme.onSurface,
+          color: Colors.white,
         ),
-        iconTheme: IconThemeData(color: scheme.onSurface),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
       ),
       cardTheme: CardThemeData(
         elevation: isDark ? 0 : 1,
