@@ -221,7 +221,278 @@ class BackupService {
     return true;
   }
 
-  Future<Map<String, dynamic>> _buildPayload() async {
+  Future<List<_BackupSourceFile>> _collectCurriculumSourceFiles() async {
+    final documents = await db.select(db.curriculumDocuments).get();
+    final root = p.join(
+      (await getApplicationDocumentsDirectory()).path,
+      'curriculum',
+    );
+    final seen = <String>{};
+    final files = <_BackupSourceFile>[];
+
+    for (final document in documents) {
+      if (!seen.add(document.sha256)) continue;
+
+      final localPath = document.localPath.trim();
+      if (localPath.isEmpty ||
+          !SecureFileGuard.isInsideDirectory(localPath, root)) {
+        throw const FileSystemException(
+          'مسار ملف المنهاج غير صالح للنسخ الاحتياطي.',
+        );
+      }
+
+      final file = File(localPath);
+      if (!await file.exists()) {
+        throw FileSystemException(
+          'ملف المنهاج مفقود ولا يمكن إنشاء نسخة احتياطية مكتملة.',
+          localPath,
+        );
+      }
+
+      final bytes = await file.readAsBytes();
+      SecureFileGuard.validatePdf(document.fileName, bytes);
+      if (SecureFileGuard.sha256Bytes(bytes) != document.sha256) {
+        throw const FormatException('ملف المنهاج تغيّر منذ آخر فهرسة.');
+      }
+
+      files.add(
+        _BackupSourceFile(
+          sha256: document.sha256,
+          fileName: SecureFileGuard.safeFileName(document.fileName),
+          path: file.path,
+          size: bytes.length,
+        ),
+      );
+    }
+
+    return files;
+  }
+
+  Future<bool> _importV3(PlatformFile picked) async {
+    final pickedLength = picked.lengthSync() ?? await picked.length();
+    if (pickedLength == null || pickedLength <= 0) {
+      throw const FormatException('ملف النسخة الاحتياطية فارغ أو غير صالح.');
+    }
+    if (pickedLength > maxBackupArchiveBytes) {
+      throw const FormatException(
+        'حجم ملف النسخة الاحتياطية يتجاوز الحد الآمن.',
+      );
+    }
+
+    InputFileStream? input;
+    Archive? archive;
+    try {
+      if (picked.path != null) {
+        input = InputFileStream(picked.path!);
+        archive = ZipDecoder().decodeStream(input!, verify: true);
+      } else {
+        final bytes = await picked.readAsBytes();
+        if (bytes.length > maxBackupArchiveBytes) {
+          throw const FormatException(
+            'حجم ملف النسخة الاحتياطية يتجاوز الحد الآمن.',
+          );
+        }
+        archive = ZipDecoder().decodeBytes(bytes, verify: true);
+      }
+
+      if (archive!.length == 0 || archive!.length > maxBackupEntries + 1) {
+        throw const FormatException(
+          'عدد عناصر النسخة الاحتياطية غير صالح.',
+        );
+      }
+
+      final manifestEntry = archive!.find('manifest.json');
+      if (manifestEntry == null ||
+          !manifestEntry.isFile ||
+          manifestEntry.isSymbolicLink) {
+        throw const FormatException('بيان النسخة الاحتياطية مفقود.');
+      }
+
+      final manifestBytes = manifestEntry.readBytes();
+      final decoded = jsonDecode(utf8.decode(manifestBytes, allowMalformed: false));
+      if (decoded is! Map<String, dynamic> ||
+          decoded['format'] != 'bac_pro_backup_v3') {
+        throw const FormatException('صيغة النسخة الاحتياطية غير صالحة.');
+      }
+
+      final restorePayload = Map<String, dynamic>.from(decoded);
+      final filePlan = await _prepareRestoreArchiveFiles(
+        archive!,
+        restorePayload['curriculumFiles'],
+      );
+      restorePayload['curriculumDocuments'] = _rewriteDocumentPaths(
+        restorePayload['curriculumDocuments'],
+        filePlan.finalPaths,
+      );
+
+      _PreferenceSnapshot? preferenceSnapshot;
+      var preferencesApplied = false;
+      try {
+        preferenceSnapshot = await _snapshotPreferences(
+          restorePayload['preferences'],
+        );
+        preferencesApplied = true;
+        await _restorePreferences(restorePayload['preferences']);
+        await _restore(restorePayload);
+        return true;
+      } catch (error) {
+        Object? rollbackError;
+        if (preferencesApplied && preferenceSnapshot != null) {
+          try {
+            await _restorePreferenceSnapshot(preferenceSnapshot);
+          } catch (caught) {
+            rollbackError = caught;
+          }
+        }
+        await _deleteFiles(filePlan.createdFinalPaths);
+        await _deleteFiles(filePlan.stagedPaths);
+        if (rollbackError != null) {
+          throw StateError(
+            'فشل استعادة النسخة الاحتياطية، كما تعذر التراجع عن الإعدادات المحلية: ' +
+                rollbackError.toString(),
+          );
+        }
+        rethrow;
+      }
+    } finally {
+      await archive?.clear();
+      input?.closeSync();
+    }
+  }
+
+  Future<_RestoreFilePlan> _prepareRestoreArchiveFiles(
+    Archive archive,
+    dynamic raw,
+  ) async {
+    if (raw == null) {
+      return const _RestoreFilePlan(
+        finalPaths: <String, String>{},
+        createdFinalPaths: <String>{},
+        stagedPaths: <String>{},
+      );
+    }
+    if (raw is! List || raw.length > maxBackupEntries) {
+      throw const FormatException(
+        'ملفات المنهاج في النسخة الاحتياطية غير صالحة.',
+      );
+    }
+
+    final appDocuments = await getApplicationDocumentsDirectory();
+    final root = Directory(p.join(appDocuments.path, 'curriculum'));
+    await root.create(recursive: true);
+    final stagingRoot = await Directory(
+      p.join(
+        root.path,
+        'restore_staging_' + DateTime.now().microsecondsSinceEpoch.toString(),
+      ),
+    ).create(recursive: true);
+
+    final finalPaths = <String, String>{};
+    final createdFinalPaths = <String>{};
+    final stagedPaths = <String>{};
+    var totalBytes = 0;
+
+    try {
+      for (final item in raw) {
+        if (item is! Map) {
+          throw const FormatException('مدخل ملف منهاج غير صالح.');
+        }
+
+        final entry = Map<String, dynamic>.from(item);
+        final sha = entry['sha256'];
+        final name = entry['fileName'];
+        final size = entry['size'];
+        final entryName = entry['entry'];
+
+        if (sha is! String ||
+            !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(sha) ||
+            name is! String ||
+            size is! int ||
+            size < 0 ||
+            entryName != 'files/' + sha) {
+          throw const FormatException(
+            'بيانات ملف المنهاج ناقصة أو غير صالحة.',
+          );
+        }
+
+        totalBytes += size;
+        if (totalBytes > maxBackupUncompressedBytes) {
+          throw const FormatException(
+            'الحجم غير المضغوط للنسخة الاحتياطية يتجاوز الحد الآمن.',
+          );
+        }
+
+        final archiveEntry = archive.find(entryName);
+        if (archiveEntry == null ||
+            !archiveEntry.isFile ||
+            archiveEntry.isSymbolicLink ||
+            archiveEntry.size != size) {
+          throw const FormatException(
+            'ملف المنهاج داخل النسخة الاحتياطية غير صالح.',
+          );
+        }
+
+        final safeName = SecureFileGuard.safeFileName(name);
+        final fileName = sha.substring(0, 16) + '_' + safeName;
+        final stagedFile = File(p.join(stagingRoot.path, fileName));
+        if (!SecureFileGuard.isInsideDirectory(
+          stagedFile.path,
+          stagingRoot.path,
+        )) {
+          throw const FileSystemException('مسار استعادة المنهاج غير آمن.');
+        }
+
+        final output = OutputFileStream(stagedFile.path);
+        try {
+          archiveEntry.writeContent(output);
+        } finally {
+          await output.close();
+        }
+
+        await SecureFileGuard.verifyExistingPdf(
+          stagedFile.path,
+          expectedSha256: sha,
+          displayName: name,
+        );
+        stagedPaths.add(stagedFile.path);
+
+        final finalFile = File(p.join(root.path, fileName));
+        if (!SecureFileGuard.isInsideDirectory(finalFile.path, root.path)) {
+          throw const FileSystemException('مسار ملف الاستعادة غير آمن.');
+        }
+
+        if (await finalFile.exists()) {
+          await SecureFileGuard.verifyExistingPdf(
+            finalFile.path,
+            expectedSha256: sha,
+            displayName: name,
+          );
+        } else {
+          await stagedFile.copy(finalFile.path);
+          createdFinalPaths.add(finalFile.path);
+        }
+
+        finalPaths[sha] = finalFile.path;
+      }
+
+      return _RestoreFilePlan(
+        finalPaths: finalPaths,
+        createdFinalPaths: createdFinalPaths,
+        stagedPaths: stagedPaths,
+      );
+    } catch (_) {
+      await _deleteFiles(createdFinalPaths);
+      await _deleteFiles(stagedPaths);
+      if (await stagingRoot.exists()) {
+        await stagingRoot.delete(recursive: true);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> _buildPayload({
+    bool includeCurriculumFiles = true,
+  }) async {
     String dt(DateTime? value) => value?.toIso8601String() ?? '';
     final payload = {
       'format': 'bac_pro_backup_v2',
@@ -478,7 +749,9 @@ class BackupService {
           .toList(),
     };
 
-    payload['curriculumFiles'] = await _buildCurriculumFiles();
+    if (includeCurriculumFiles) {
+      payload['curriculumFiles'] = await _buildCurriculumFiles();
+    }
     payload['preferences'] = await _buildPreferences();
     return payload;
   }
