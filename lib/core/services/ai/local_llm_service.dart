@@ -336,7 +336,13 @@ class LocalLLMService {
     if (_loaded) {
       // Keep the controller reusable: disposing it here would make later model
       // switches fail because the same controller instance is reused.
-      await _controller.stop().catchError((_) {});
+      try {
+        await _controller.stop();
+      } catch (error) {
+        throw StateError(
+          'تعذر إيقاف نموذج الذكاء الحالي بأمان: ' + error.toString(),
+        );
+      }
       _loaded = false;
       _modelPath = null;
       _model = null;
