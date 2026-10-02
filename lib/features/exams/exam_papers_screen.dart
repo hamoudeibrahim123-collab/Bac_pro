@@ -10,7 +10,9 @@ import '../mistakes/mistakes_repository.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 
 class ExamPapersScreen extends ConsumerWidget {
-  const ExamPapersScreen({super.key});
+  const ExamPapersScreen({super.key, this.subjectId});
+
+  final int? subjectId;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final papers = ref.watch(branchExamPapersProvider);
@@ -19,14 +21,18 @@ class ExamPapersScreen extends ConsumerWidget {
       body: papers.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('تعذر تحميل الامتحانات\n$e')),
-        data: (items) => items.isEmpty
+        data: (items) {
+          final filtered = subjectId == null
+              ? items
+              : items.where((paper) => paper.subjectId == subjectId).toList();
+          return filtered.isEmpty
             ? const Center(child: Text('لا توجد أوراق امتحانية مستوردة بعد.'))
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
-                itemCount: items.length,
+                itemCount: filtered.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
-                  final paper = items[index];
+                  final paper = filtered[index];
                   return Card(
                     child: ListTile(
                       leading: const CircleAvatar(
@@ -45,7 +51,8 @@ class ExamPapersScreen extends ConsumerWidget {
                     ),
                   );
                 },
-              ),
+              );
+        },
       ),
     );
   }
