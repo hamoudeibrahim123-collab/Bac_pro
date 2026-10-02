@@ -47,7 +47,7 @@ class CurriculumRepository {
           'FROM curriculum_chunks c '
           'JOIN curriculum_documents d ON d.id = c.document_id '
           'WHERE c.document_id = ?',
-          [Variable.withInt(documentId)],
+          [documentId],
         );
       }
     });
