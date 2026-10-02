@@ -25,25 +25,26 @@ void main() {
       );
     });
 
-  
+    test(
+      'preserves server auth error codes for offline-safe session handling',
+      () async {
+        final api = AuthApi(client: _FakeAuthClient());
+        addTearDown(api.dispose);
 
-  test('preserves server auth error codes for offline-safe session handling', () async {
-    final api = AuthApi(client: _FakeAuthClient());
-    addTearDown(api.dispose);
-
-    await expectLater(
-      api.refresh('https://api.example.com', 'refresh-token-value'),
-      throwsA(
-        isA<AuthApiException>().having(
-          (error) => error.code,
-          'code',
-          'INVALID_OR_EXPIRED_TOKEN',
-        ),
-      ),
+        await expectLater(
+          api.refresh('https://api.example.com', 'refresh-token-value'),
+          throwsA(
+            isA<AuthApiException>().having(
+              (error) => error.code,
+              'code',
+              'INVALID_OR_EXPIRED_TOKEN',
+            ),
+          ),
+        );
+      },
     );
-  });
 
-  test('normalizes and bounds valid session responses', () {
+    test('normalizes and bounds valid session responses', () {
       final session = AuthSession.fromJson({
         'accessToken': 'access',
         'refreshToken': 'refresh',
@@ -62,51 +63,54 @@ void main() {
     });
   });
 
-  test('repository boundaries reject empty study content and clamp metadata', () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
+  test(
+    'repository boundaries reject empty study content and clamp metadata',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
 
-    final subjects = SubjectsRepository(db);
-    expect(
-      () => subjects.addSubject(name: '   '),
-      throwsA(isA<ArgumentError>()),
-    );
-    final subjectId = await subjects.addSubject(
-      name: ' رياضيات ',
-      coefficient: 99,
-      targetMastery: 999,
-    );
-    final subject = await (db.select(db.subjects)
-          ..where((t) => t.id.equals(subjectId)))
-        .getSingle();
-    expect(subject.name, 'رياضيات');
-    expect(subject.coefficient, 20);
-    expect(subject.targetMastery, 100);
+      final subjects = SubjectsRepository(db);
+      expect(
+        () => subjects.addSubject(name: '   '),
+        throwsA(isA<ArgumentError>()),
+      );
+      final subjectId = await subjects.addSubject(
+        name: ' رياضيات ',
+        coefficient: 99,
+        targetMastery: 999,
+      );
+      final subject = await (db.select(
+        db.subjects,
+      )..where((t) => t.id.equals(subjectId))).getSingle();
+      expect(subject.name, 'رياضيات');
+      expect(subject.coefficient, 20);
+      expect(subject.targetMastery, 100);
 
-    final cards = FlashcardsActions(db);
-    expect(
-      () => cards.add(front: ' ', back: 'جواب'),
-      throwsA(isA<ArgumentError>()),
-    );
-    final cardId = await cards.add(
-      subjectId: subjectId,
-      front: ' سؤال ',
-      back: ' جواب ',
-      difficulty: 99,
-    );
-    final card = await (db.select(db.flashcards)
-          ..where((t) => t.id.equals(cardId)))
-        .getSingle();
-    expect(card.front, 'سؤال');
-    expect(card.back, 'جواب');
-    expect(card.difficulty, 3);
+      final cards = FlashcardsActions(db);
+      expect(
+        () => cards.add(front: ' ', back: 'جواب'),
+        throwsA(isA<ArgumentError>()),
+      );
+      final cardId = await cards.add(
+        subjectId: subjectId,
+        front: ' سؤال ',
+        back: ' جواب ',
+        difficulty: 99,
+      );
+      final card = await (db.select(
+        db.flashcards,
+      )..where((t) => t.id.equals(cardId))).getSingle();
+      expect(card.front, 'سؤال');
+      expect(card.back, 'جواب');
+      expect(card.difficulty, 3);
 
-    final mistakes = MistakesActions(db);
-    expect(
-      () => mistakes.add(category: '  '),
-      throwsA(isA<ArgumentError>()),
-    );
-  });
+      final mistakes = MistakesActions(db);
+      expect(
+        () => mistakes.add(category: '  '),
+        throwsA(isA<ArgumentError>()),
+      );
+    },
+  );
 
   test('adaptive exam duration stays within safe bounds', () {
     expect(
@@ -124,10 +128,7 @@ void main() {
       480,
     );
   });
-
-
 }
-
 
 class _FakeAuthClient extends http.BaseClient {
   @override
