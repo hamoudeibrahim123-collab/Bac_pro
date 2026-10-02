@@ -305,6 +305,9 @@ class BackupService {
       }
 
       final manifestBytes = manifestEntry.readBytes();
+      if (manifestBytes == null) {
+        throw const FormatException('بيان النسخة الاحتياطية فارغ.');
+      }
       final decoded = jsonDecode(
         utf8.decode(manifestBytes, allowMalformed: false),
       );
