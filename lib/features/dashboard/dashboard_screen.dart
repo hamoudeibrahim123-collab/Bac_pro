@@ -88,7 +88,7 @@ class DashboardScreen extends ConsumerWidget {
           ref.invalidate(branchFlashcardsProvider);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
           children: [
             _HeaderCard(streak: streak, todayMinutes: todayMinutes),
             const SizedBox(height: 14),
@@ -221,46 +221,137 @@ class _HeaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [const Color(0xFF0B2747), const Color(0xFF145277)],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0B2747).withValues(alpha: .18),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .12),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withValues(alpha: .22)),
+                  ),
+                  child: const Icon(Icons.school_rounded, color: Color(0xFFFFD978), size: 27),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'BAC PRO',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'رحلتك نحو المستقبل',
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.notifications_none_rounded, color: Colors.white70),
+              ],
+            ),
+            const SizedBox(height: 22),
             Text(
               'أهلاً بك 👋',
               style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Text(
               streak > 0
-                  ? 'مستمر منذ ' + streak.toString() + ' أيام. حافظ على تقدمك اليوم.'
+                  ? 'مستمر منذ $streak أيام — حافظ على تقدمك اليوم.'
                   : 'ابدأ أول جلسة اليوم وابنِ عادتك الدراسية.',
+              style: const TextStyle(color: Colors.white70, height: 1.4),
             ),
             const SizedBox(height: 18),
             Row(
               children: [
                 Expanded(
-                  child: _MiniMetric(
+                  child: _HeaderMetric(
                     icon: Icons.timer_outlined,
                     label: 'اليوم',
-                    value: todayMinutes.toString() + ' د',
+                    value: '$todayMinutes د',
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _MiniMetric(
+                  child: _HeaderMetric(
                     icon: Icons.local_fire_department_outlined,
                     label: 'السلسلة',
-                    value: streak.toString(),
+                    value: '$streak',
                   ),
                 ),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HeaderMetric extends StatelessWidget {
+  const _HeaderMetric({required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: const Color(0xFFFFD978), size: 21),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                const SizedBox(height: 2),
+                Text(value, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
