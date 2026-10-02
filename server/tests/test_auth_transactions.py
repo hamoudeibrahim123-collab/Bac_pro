@@ -33,6 +33,9 @@ def test_create_session_does_not_commit_its_callers_transaction():
 def test_refresh_token_rotation_rejects_reuse():
     from fastapi.testclient import TestClient
 
+    if main.DATABASE_URL.startswith("sqlite"):
+        main.Base.metadata.create_all(main.engine)
+
     with TestClient(main.app) as client:
         created = client.post(
             "/v1/auth/register",
