@@ -26,6 +26,6 @@ class FormulasScreen extends ConsumerWidget {
           itemBuilder:(_,i){final f=items[i];return Card(child:ListTile(title:Text(f.name),
             subtitle:Text(f.expression+(f.description==null?'':'\n'+f.description!)),
             onTap:()=>_edit(context,ref,id:f.id,name:f.name,expression:f.expression,description:f.description),
-            trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>ref.read(formulasRepositoryProvider).delete(f.id))));})));
+            trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:() async { try { await ref.read(formulasRepositoryProvider).delete(f.id); } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حذف القانون: $e'))); } })));})));
   }
 }
