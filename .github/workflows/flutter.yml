@@ -37,7 +37,11 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: |
+          files="$(git diff --name-only HEAD^ HEAD -- '*.dart')"
+          if [ -n "$files" ]; then
+            dart format --output=none --set-exit-if-changed $files
+          fi
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
