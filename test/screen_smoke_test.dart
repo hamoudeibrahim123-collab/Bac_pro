@@ -81,6 +81,7 @@ void _smoke(String name, Widget Function() builder, {bool ai = false}) {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
       container.dispose();
+      await tester.pump();
       await db.close();
     });
 
