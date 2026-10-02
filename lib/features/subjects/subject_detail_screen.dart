@@ -271,6 +271,22 @@ class _Overview extends ConsumerWidget {
     final papers =
         ref.watch(subjectExamPapersProvider(subject.id)).value ??
             const <ExamPaper>[];
+    final attempts =
+        ref.watch(subjectExamAttemptsProvider(subject.id)).value ??
+            const <ExamAttempt>[];
+    final completedAttempts =
+        attempts.where((attempt) => attempt.finishedAt != null);
+    final answered = completedAttempts.fold<int>(
+      0,
+      (sum, attempt) =>
+          sum + attempt.answeredQuestions.clamp(0, attempt.totalQuestions),
+    );
+    final correct = completedAttempts.fold<int>(
+      0,
+      (sum, attempt) =>
+          sum + attempt.correctQuestions.clamp(0, attempt.answeredQuestions),
+    );
+    final examAccuracy = answered == 0 ? null : (correct / answered * 100).round();
     final documents =
         ref.watch(subjectCurriculumDocumentsProvider(subject.id)).value ??
             const <CurriculumDocument>[];
@@ -322,6 +338,14 @@ class _Overview extends ConsumerWidget {
               value: papers.length.toString(),
               icon: Icons.assignment_outlined,
               subtitle: 'مرتبطة بالمادة',
+            ),
+            _MetricCard(
+              title: 'دقة الامتحانات',
+              value: examAccuracy == null ? '—' : examAccuracy.toString() + '%',
+              icon: Icons.analytics_outlined,
+              subtitle: answered == 0
+                  ? 'لا توجد إجابات مكتملة'
+                  : correct.toString() + ' من ' + answered.toString() + ' صحيحة',
             ),
             _MetricCard(
               title: 'الأخطاء المفتوحة',
