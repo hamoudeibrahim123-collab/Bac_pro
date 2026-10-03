@@ -73,6 +73,9 @@ void _smoke(String name, Widget Function() builder, {bool ai = false}) {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
       await db.close();
+      // Drift stream shutdown schedules a zero-duration timer. Pump once more
+      // after closing the database so flutter_test can observe its completion.
+      await tester.pump();
     });
 
     await tester.pumpWidget(
