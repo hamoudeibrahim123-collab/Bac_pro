@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/services/branch_scoped_repositories.dart';
 
+import '../../core/widgets/bac_pro_brand_mark.dart';
+
 class GoalsScreen extends ConsumerStatefulWidget {
   const GoalsScreen({super.key});
   @override
@@ -62,9 +64,8 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       if (mounted) setState(() => target = v.clamp(1, 1440));
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ الهدف: $error')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر حفظ الهدف: $error')));
       }
     }
   }
@@ -74,7 +75,13 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     final minutes = ref.watch(branchTodayStudyMinutesProvider);
     final progress = (minutes / target).clamp(0, 1).toDouble();
     return Scaffold(
-      appBar: AppBar(title: const Text('الأهداف والإنجازات')),
+      appBar: AppBar(
+        leading: const Padding(
+          padding: EdgeInsets.all(8),
+          child: BacProBrandMark(size: 40),
+        ),
+        title: const Text('الأهداف والإنجازات'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -112,7 +119,9 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
             child: ListTile(
               leading: const Icon(Icons.local_fire_department),
               title: const Text('سلسلة الدراسة'),
-              subtitle: Text('${ref.watch(branchStudyStreakProvider)} يوم متتالٍ'),
+              subtitle: Text(
+                '${ref.watch(branchStudyStreakProvider)} يوم متتالٍ',
+              ),
             ),
           ),
           Card(

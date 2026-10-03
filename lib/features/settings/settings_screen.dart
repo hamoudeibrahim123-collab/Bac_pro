@@ -12,6 +12,8 @@ import '../../core/services/notifications/local_notification_service.dart';
 import '../../core/services/branch_subject_filter.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/student_branch_context.dart';
+import '../../core/widgets/bac_pro_brand_mark.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 final studyReminderEnabledProvider = FutureProvider<bool>((ref) async {
@@ -85,7 +87,9 @@ class SettingsScreen extends ConsumerWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('سيعاد بناء خطة الدراسة وفق الفرع الجديد، وستعاد اختبارات تحديد المستوى.'),
+            const Text(
+              'سيعاد بناء خطة الدراسة وفق الفرع الجديد، وستعاد اختبارات تحديد المستوى.',
+            ),
             const SizedBox(height: 12),
             RadioListTile<String>(
               value: BranchSubjectFilter.scientific,
@@ -121,7 +125,9 @@ class SettingsScreen extends ConsumerWidget {
     ref.invalidate(branchExamAttemptsProvider);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم تغيير الفرع إلى $selected وإعادة ضبط خطة الفرع.')),
+        SnackBar(
+          content: Text('تم تغيير الفرع إلى $selected وإعادة ضبط خطة الفرع.'),
+        ),
       );
     }
   }
@@ -135,11 +141,54 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Theme.of(context).colorScheme.primary,
+                  const Color(0xFF145277),
+                ],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Row(
+              children: [
+                BacProBrandMark(size: 58),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'BAC PRO',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'اضبط تجربتك الدراسية كما تناسبك',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Card(
             child: ListTile(
               leading: const Icon(Icons.school_outlined),
               title: const Text('الفرع الدراسي'),
-              subtitle: const Text('تغيير بين العلمي والأدبي يعيد بناء الخطة واختبارات المستوى.'),
+              subtitle: const Text(
+                'تغيير بين العلمي والأدبي يعيد بناء الخطة واختبارات المستوى.',
+              ),
               trailing: const Icon(Icons.chevron_left),
               onTap: () => _changeBranch(context, ref),
             ),
@@ -285,7 +334,9 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.note_alt_outlined),
                   title: const Text('ملاحظاتي'),
-                  subtitle: const Text('حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.'),
+                  subtitle: const Text(
+                    'حفظ ملاحظات الدراسة محلياً داخل قاعدة البيانات.',
+                  ),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => context.push(AppRoutes.notes),
                 ),
@@ -306,7 +357,9 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.style_outlined),
                   title: const Text('أدوات الدراسة'),
-                  subtitle: const Text('البطاقات، الأسئلة، الامتحان الذكي، وتقرير التعلم.'),
+                  subtitle: const Text(
+                    'البطاقات، الأسئلة، الامتحان الذكي، وتقرير التعلم.',
+                  ),
                   trailing: const Icon(Icons.chevron_left),
                 ),
                 ListTile(
@@ -333,7 +386,9 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.assessment_outlined),
                   title: const Text('تقرير التعلم'),
-                  subtitle: const Text('ملخص نقاط القوة والضعف والخطوة التالية.'),
+                  subtitle: const Text(
+                    'ملخص نقاط القوة والضعف والخطوة التالية.',
+                  ),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => context.push(AppRoutes.learningReport),
                 ),
@@ -354,7 +409,9 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.calculate_outlined),
                   title: const Text('حاسبة المعدل'),
-                  subtitle: const Text('احسب المعدل الحالي والمتوقع بالمعاملات.'),
+                  subtitle: const Text(
+                    'احسب المعدل الحالي والمتوقع بالمعاملات.',
+                  ),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => context.push(AppRoutes.gpa),
                 ),
@@ -384,59 +441,61 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Card(
-            child: ref.watch(studyReminderEnabledProvider).when(
-              loading: () => const ListTile(
-                leading: Icon(Icons.notifications_active_outlined),
-                title: Text('تذكير الدراسة اليومي'),
-                subtitle: Text('جاري تحميل إعداد التذكير…'),
-              ),
-              error: (_, __) => SwitchListTile(
-                secondary: const Icon(Icons.notifications_active_outlined),
-                title: const Text('تذكير الدراسة اليومي'),
-                subtitle: const Text('تعذر تحميل إعداد التذكير.'),
-                value: false,
-                onChanged: null,
-              ),
-              data: (enabled) => SwitchListTile(
-                secondary: const Icon(Icons.notifications_active_outlined),
-                title: const Text('تذكير الدراسة اليومي'),
-                subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
-                value: enabled,
-                onChanged: (value) async {
-                  try {
-                    final prefs = await SharedPreferences.getInstance();
-                    if (value) {
-                      await LocalNotificationService.instance
-                          .scheduleDailyStudyReminder();
-                    } else {
-                      await LocalNotificationService.instance
-                          .cancelDailyStudyReminder();
-                    }
-                    await prefs.setBool('study_reminders_enabled', value);
-                    ref.invalidate(studyReminderEnabledProvider);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            value
-                                ? 'تم تفعيل تذكير الدراسة.'
-                                : 'تم إيقاف تذكير الدراسة.',
-                          ),
-                        ),
-                      );
-                    }
-                  } catch (error) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('تعذر تغيير التذكير: $error'),
-                        ),
-                      );
-                    }
-                  }
-                },
-              ),
-            ),
+            child: ref
+                .watch(studyReminderEnabledProvider)
+                .when(
+                  loading: () => const ListTile(
+                    leading: Icon(Icons.notifications_active_outlined),
+                    title: Text('تذكير الدراسة اليومي'),
+                    subtitle: Text('جاري تحميل إعداد التذكير…'),
+                  ),
+                  error: (_, __) => SwitchListTile(
+                    secondary: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('تذكير الدراسة اليومي'),
+                    subtitle: const Text('تعذر تحميل إعداد التذكير.'),
+                    value: false,
+                    onChanged: null,
+                  ),
+                  data: (enabled) => SwitchListTile(
+                    secondary: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('تذكير الدراسة اليومي'),
+                    subtitle: const Text('إشعار محلي يومياً عند الساعة 19:00.'),
+                    value: enabled,
+                    onChanged: (value) async {
+                      try {
+                        final prefs = await SharedPreferences.getInstance();
+                        if (value) {
+                          await LocalNotificationService.instance
+                              .scheduleDailyStudyReminder();
+                        } else {
+                          await LocalNotificationService.instance
+                              .cancelDailyStudyReminder();
+                        }
+                        await prefs.setBool('study_reminders_enabled', value);
+                        ref.invalidate(studyReminderEnabledProvider);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                value
+                                    ? 'تم تفعيل تذكير الدراسة.'
+                                    : 'تم إيقاف تذكير الدراسة.',
+                              ),
+                            ),
+                          );
+                        }
+                      } catch (error) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('تعذر تغيير التذكير: $error'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                ),
           ),
           const SizedBox(height: 12),
           const Card(

@@ -1,4 +1,4 @@
-import '../../../features/curriculum/curriculum_retrieval.dart';
+import '../../../features/curriculum/curriculum_retrieval_service.dart';
 import 'ai_engine.dart';
 import 'web_search_service.dart';
 
@@ -25,13 +25,7 @@ class CurriculumAIService {
     );
 
     if (results.isNotEmpty) {
-      final context = results
-          .map(
-            (result) =>
-                '[${result.chunk.documentId}، صفحة ${result.chunk.pageNumber}] '
-                '${result.chunk.content}',
-          )
-          .join('\n\n');
+      final context = retrieval.buildContext(results);
       return engine.answerFromCurriculum(question, context);
     }
 

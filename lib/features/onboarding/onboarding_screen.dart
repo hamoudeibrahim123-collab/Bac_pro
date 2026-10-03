@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/bac_pro_brand_mark.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -81,9 +83,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _track = null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر حفظ الفرع الدراسي: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('تعذر حفظ الفرع الدراسي: $error')));
     }
   }
 
@@ -117,9 +119,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر حفظ ملف الدراسة: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('تعذر حفظ ملف الدراسة: $error')));
     }
   }
 
@@ -131,8 +133,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final initialDate = savedDate == null || savedDate.isBefore(firstDate)
         ? firstDate.add(const Duration(days: 180))
         : savedDate.isAfter(lastDate)
-            ? lastDate
-            : savedDate;
+        ? lastDate
+        : savedDate;
     final d = await showDatePicker(
       context: context,
       firstDate: firstDate,
@@ -169,9 +171,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Row(
             children: [
               Icon(
-                active
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off,
+                active ? Icons.radio_button_checked : Icons.radio_button_off,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -192,7 +192,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return ListView(
         padding: EdgeInsets.zero,
         children: [
-          Icon(Icons.auto_awesome, size: 54),
+          const BacProBrandMark(size: 92),
           SizedBox(height: 24),
           Text(
             'خلّينا نبني خطة تناسبك',
@@ -229,14 +229,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: 10),
           const Text('ما هو فرعك الدراسي؟'),
           const SizedBox(height: 10),
-          ..._tracks.map(
-            (x) => _choice(
-              x,
-              x,
-              _track,
-              _selectTrack,
-            ),
-          ),
+          ..._tracks.map((x) => _choice(x, x, _track, _selectTrack)),
           const SizedBox(height: 12),
           Text(
             'هذا الاختيار أساسي: سنستخدمه لتصفية المواد والأسئلة والاختبارات.',
@@ -298,9 +291,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
-        const Text(
-          'هذا يحدد نقطة البداية فقط، وليس حكماً نهائياً على مستواك.',
-        ),
+        const Text('هذا يحدد نقطة البداية فقط، وليس حكماً نهائياً على مستواك.'),
         const SizedBox(height: 18),
         ..._priorities.map(
           (x) => _choice(
@@ -321,8 +312,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ButtonSegment(value: 4, label: Text('قوية')),
           ],
           selected: {_confidenceValue},
-          onSelectionChanged: (v) =>
-              setState(() => _confidenceValue = v.first),
+          onSelectionChanged: (v) => setState(() => _confidenceValue = v.first),
         ),
       ],
     );
@@ -352,15 +342,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Row(
                 children: [
                   Text(
-                    'Bac Pro',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                    'BAC PRO',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .8,
+                    ),
                   ),
                   const Spacer(),
                   Text('${_page + 1}/4'),
@@ -371,10 +361,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final horizontalPadding =
-                      constraints.maxWidth < 360 ? 16.0 : 20.0;
-                  final topPadding =
-                      constraints.maxHeight < 560 ? 16.0 : 28.0;
+                  final horizontalPadding = constraints.maxWidth < 360
+                      ? 16.0
+                      : 20.0;
+                  final topPadding = constraints.maxHeight < 560 ? 16.0 : 28.0;
 
                   return PageView.builder(
                     controller: _pages,
@@ -412,9 +402,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPressed: _saving
                     ? null
                     : () => _pages.previousPage(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOut,
-                        ),
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                      ),
                 child: const Text('رجوع'),
               ),
               const SizedBox(width: 12),
@@ -449,22 +439,14 @@ class _OnboardingActionButton extends StatelessWidget {
   final bool loading;
   final VoidCallback onPressed;
 
-  static const _darkActionColor = Color(0xFFB8C1FF);
-  static const _darkActionTextColor = Color(0xFF111425);
-  static const _lightActionColor = Color(0xFF3157D5);
-  static const _lightActionTextColor = Colors.white;
-
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor =
-        isDark ? _darkActionColor : _lightActionColor;
-    final foregroundColor =
-        isDark ? _darkActionTextColor : _lightActionTextColor;
-    final disabledBackground =
-        isDark ? const Color(0xFF2A2F3A) : const Color(0xFFE3E6EE);
-    final disabledForeground =
-        isDark ? const Color(0xFF8D94A3) : const Color(0xFF727887);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final backgroundColor = isDark ? AppTheme.gold : AppTheme.navy;
+    final foregroundColor = isDark ? AppTheme.navyDeep : Colors.white;
+    final disabledBackground = theme.colorScheme.surfaceContainerHighest;
+    final disabledForeground = theme.colorScheme.onSurfaceVariant;
 
     return Semantics(
       button: true,
@@ -497,9 +479,7 @@ class _OnboardingActionButton extends StatelessWidget {
                         label,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: enabled
-                              ? foregroundColor
-                              : disabledForeground,
+                          color: enabled ? foregroundColor : disabledForeground,
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                         ),
@@ -519,14 +499,14 @@ class _Info extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon),
-            const SizedBox(width: 12),
-            Expanded(child: Text(text)),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
 }

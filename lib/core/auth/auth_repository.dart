@@ -92,7 +92,9 @@ class AuthRepository {
     _requireGoogleUrl(url);
     final serverClientId = const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
     if (serverClientId.isEmpty) {
-      throw const AuthApiException('أضف GOOGLE_WEB_CLIENT_ID عند بناء التطبيق.');
+      throw const AuthApiException(
+        'أضف GOOGLE_WEB_CLIENT_ID عند بناء التطبيق.',
+      );
     }
     if (!_googleInitialized) {
       await _googleSignIn.initialize(serverClientId: serverClientId);
@@ -121,9 +123,18 @@ class AuthRepository {
       final session = await _api.refresh(await apiUrl(), refresh);
       await _save(session);
       return session;
-    } catch (_) {
-      await clear();
-      return null;
+    } catch (error) {
+      if (error is AuthApiException &&
+          const {
+            'AUTHENTICATION_REQUIRED',
+            'INVALID_OR_EXPIRED_TOKEN',
+            'UNAUTHORIZED',
+            'ACCOUNT_UNAVAILABLE',
+          }.contains(error.code)) {
+        await clear();
+        return null;
+      }
+      rethrow;
     }
   }
 
@@ -135,12 +146,16 @@ class AuthRepository {
         await _api.logout(await apiUrl(), access, refresh);
       } catch (_) {}
     }
-    try { await _googleSignIn.signOut(); } catch (_) {}
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
     await clear();
   }
 
   void _requireGoogleUrl(String url) {
-    if (url.trim().isEmpty) throw const AuthApiException('خادم الحساب غير مهيأ.');
+    if (url.trim().isEmpty) {
+      throw const AuthApiException('خادم الحساب غير مهيأ.');
+    }
   }
 
   Future<void> _save(AuthSession session) async {
@@ -161,6 +176,8 @@ class AuthRepository {
 }
 
 class AuthController extends Notifier<AuthState> {
+  bool _restoreCancelled = false;
+
   @override
   AuthState build() {
     Future<void>.microtask(_restore);
@@ -173,6 +190,7 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.restore();
+      if (_restoreCancelled) return;
       if (session == null) {
         state = const AuthState();
       } else {
@@ -190,6 +208,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> setApiUrl(String value) => _repository.setApiUrl(value);
 
   Future<bool> login(String email, String password) async {
+    _restoreCancelled = true;
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.login(email, password);
@@ -206,10 +225,15 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> googleLogin() async {
+    _restoreCancelled = true;
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.googleLogin();
-      state = AuthState(userId: session.userId, email: session.email, emailVerified: session.emailVerified);
+      state = AuthState(
+        userId: session.userId,
+        email: session.email,
+        emailVerified: session.emailVerified,
+      );
       return true;
     } catch (e) {
       state = AuthState(error: e.toString());
@@ -218,6 +242,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> register(String email, String password) async {
+    _restoreCancelled = true;
     state = state.copyWith(loading: true, clearError: true);
     try {
       final session = await _repository.register(email, password);
@@ -234,6 +259,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    _restoreCancelled = true;
     state = state.copyWith(loading: true, clearError: true);
     await _repository.logout();
     state = const AuthState();

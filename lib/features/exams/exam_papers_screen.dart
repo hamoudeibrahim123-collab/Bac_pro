@@ -10,7 +10,9 @@ import '../mistakes/mistakes_repository.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 
 class ExamPapersScreen extends ConsumerWidget {
-  const ExamPapersScreen({super.key});
+  const ExamPapersScreen({super.key, this.subjectId});
+
+  final int? subjectId;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final papers = ref.watch(branchExamPapersProvider);
@@ -19,33 +21,38 @@ class ExamPapersScreen extends ConsumerWidget {
       body: papers.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('تعذر تحميل الامتحانات\n$e')),
-        data: (items) => items.isEmpty
-            ? const Center(child: Text('لا توجد أوراق امتحانية مستوردة بعد.'))
-            : ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final paper = items[index];
-                  return Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.assignment_rounded),
-                      ),
-                      title: Text(paper.title),
-                      subtitle: Text(
-                        '${paper.year} • ${paper.branch} • ${paper.session}',
-                      ),
-                      trailing: const Icon(Icons.play_circle_outline),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => _ExamSessionScreen(paper: paper),
+        data: (items) {
+          final filtered = subjectId == null
+              ? items
+              : items.where((paper) => paper.subjectId == subjectId).toList();
+          return filtered.isEmpty
+              ? const Center(child: Text('لا توجد أوراق امتحانية مستوردة بعد.'))
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final paper = filtered[index];
+                    return Card(
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.assignment_rounded),
+                        ),
+                        title: Text(paper.title),
+                        subtitle: Text(
+                          '${paper.year} • ${paper.branch} • ${paper.session}',
+                        ),
+                        trailing: const Icon(Icons.play_circle_outline),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => _ExamSessionScreen(paper: paper),
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
+                    );
+                  },
+                );
+        },
       ),
     );
   }
@@ -98,11 +105,16 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
         _results
           ..clear()
           ..addEntries(
-            answers.map((answer) => MapEntry(answer.questionId, answer.correct)),
+            answers.map(
+              (answer) => MapEntry(answer.questionId, answer.correct),
+            ),
           );
 
         final elapsed = DateTime.now().difference(active.startedAt).inSeconds;
-        final remaining = (_durationSeconds - elapsed).clamp(0, _durationSeconds);
+        final remaining = (_durationSeconds - elapsed).clamp(
+          0,
+          _durationSeconds,
+        );
         final firstUnanswered = items.indexWhere(
           (question) => !_results.containsKey(question.id),
         );
@@ -151,9 +163,8 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _initializing = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر بدء المحاولة: $error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('تعذر بدء المحاولة: $error')));
     }
   }
 
@@ -186,8 +197,9 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final questions =
-        ref.read(examPaperRepositoryProvider).watchQuestions(widget.paper.id);
+    final questions = ref
+        .read(examPaperRepositoryProvider)
+        .watchQuestions(widget.paper.id);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.paper.title),
@@ -302,8 +314,8 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
                       onPressed: _finished
                           ? null
                           : _current < items.length - 1
-                              ? () => setState(() => _current++)
-                              : () => _finish(items),
+                          ? () => setState(() => _current++)
+                          : () => _finish(items),
                       child: Text(
                         _current < items.length - 1 ? 'التالي' : 'إنهاء',
                       ),
@@ -323,7 +335,9 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
     if (_attemptId == null || _finished || _savingAnswer) return;
     setState(() => _savingAnswer = true);
     try {
-      final saved = await ref.read(examAttemptRepositoryProvider).addAnswer(
+      final saved = await ref
+          .read(examAttemptRepositoryProvider)
+          .addAnswer(
             attemptId: _attemptId!,
             questionId: questionId,
             correct: correct,
@@ -336,20 +350,21 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
         }
         return;
       }
-      await ref.read(mistakesActionsProvider).recordExamQuestionOutcome(
-        question: question,
-        paperId: widget.paper.id,
-        subjectId: widget.paper.subjectId,
-        correct: correct,
-      );
+      await ref
+          .read(mistakesActionsProvider)
+          .recordExamQuestionOutcome(
+            question: question,
+            paperId: widget.paper.id,
+            subjectId: widget.paper.subjectId,
+            correct: correct,
+          );
       if (mounted) {
         setState(() => _results[questionId] = correct);
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ الإجابة: $error')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر حفظ الإجابة: $error')));
       }
     } finally {
       if (mounted) setState(() => _savingAnswer = false);
@@ -389,18 +404,23 @@ class _ExamSessionScreenState extends ConsumerState<_ExamSessionScreen> {
             .clamp(0, _durationSeconds);
         setState(() => _remaining = _durationSeconds - elapsedNow);
         _startTimer();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر إنهاء الامتحان: $error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('تعذر إنهاء الامتحان: $error')));
       }
     }
   }
 
   Future<void> _showResult(List<ExamQuestion> items) async {
-    final answers =
-        await ref.read(examAttemptRepositoryProvider).watchAnswers(_attemptId!).first;
+    final answers = await ref
+        .read(examAttemptRepositoryProvider)
+        .watchAnswers(_attemptId!)
+        .first;
     final answered = answers.length.clamp(0, items.length);
-    final correct = answers.where((answer) => answer.correct).length.clamp(0, answered);
+    final correct = answers
+        .where((answer) => answer.correct)
+        .length
+        .clamp(0, answered);
     if (!mounted) return;
     await showDialog<void>(
       context: context,

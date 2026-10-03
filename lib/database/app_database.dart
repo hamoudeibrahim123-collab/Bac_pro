@@ -152,10 +152,13 @@ class ExamPapers extends Table {
   TextColumn get session => text()();
   TextColumn get examType => text().withDefault(const Constant('official'))();
   TextColumn get title => text()();
+  @ReferenceName('questionExamPapers')
   IntColumn get questionDocumentId =>
       integer().nullable().references(CurriculumDocuments, #id)();
+  @ReferenceName('solutionExamPapers')
   IntColumn get solutionDocumentId =>
       integer().nullable().references(CurriculumDocuments, #id)();
+  @ReferenceName('markingRubricExamPapers')
   IntColumn get markingRubricDocumentId =>
       integer().nullable().references(CurriculumDocuments, #id)();
   TextColumn get sourceUrl => text().nullable()();
@@ -167,7 +170,8 @@ class ExamPapers extends Table {
 class ExamQuestions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get paperId => integer().references(ExamPapers, #id)();
-  IntColumn get sourceQuestionId => integer().nullable().references(Questions, #id)();
+  IntColumn get sourceQuestionId =>
+      integer().nullable().references(Questions, #id)();
   IntColumn get questionNumber => integer()();
   TextColumn get content => text().named('text')();
   TextColumn get answer => text().nullable()();
@@ -235,7 +239,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -248,6 +252,26 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE UNIQUE INDEX IF NOT EXISTS curriculum_documents_sha256_idx '
         'ON curriculum_documents (sha256)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS flashcards_next_review_idx '
+        'ON flashcards (next_review_at)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS mistakes_next_review_idx '
+        'ON mistakes (next_review_at)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS reviews_scheduled_completed_idx '
+        'ON reviews (scheduled_at, completed_at)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS curriculum_chunks_scope_idx '
+        'ON curriculum_chunks (subject_id, lesson_id, document_id)',
+      );
+      await customStatement(
+        'CREATE VIRTUAL TABLE IF NOT EXISTS curriculum_search USING fts5('
+        'chunk_id UNINDEXED, document_id UNINDEXED, title, normalized_text)',
       );
     },
     onUpgrade: (migrator, from, to) async {
@@ -331,6 +355,34 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE UNIQUE INDEX IF NOT EXISTS curriculum_documents_sha256_idx '
           'ON curriculum_documents (sha256)',
+        );
+      }
+      if (from < 14) {
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS flashcards_next_review_idx '
+          'ON flashcards (next_review_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS mistakes_next_review_idx '
+          'ON mistakes (next_review_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS reviews_scheduled_completed_idx '
+          'ON reviews (scheduled_at, completed_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS curriculum_chunks_scope_idx '
+          'ON curriculum_chunks (subject_id, lesson_id, document_id)',
+        );
+        await customStatement(
+          'CREATE VIRTUAL TABLE IF NOT EXISTS curriculum_search USING fts5('
+          'chunk_id UNINDEXED, document_id UNINDEXED, title, normalized_text)',
+        );
+        await customStatement('DELETE FROM curriculum_search');
+        await customStatement(
+          'INSERT INTO curriculum_search (chunk_id, document_id, title, normalized_text) '
+          'SELECT c.id, c.document_id, d.title, c.normalized_text '
+          'FROM curriculum_chunks c JOIN curriculum_documents d ON d.id = c.document_id',
         );
       }
     },

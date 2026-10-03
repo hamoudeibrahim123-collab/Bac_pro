@@ -32,10 +32,13 @@ class AuthSession {
     final emailVerified = rawUser['emailVerified'];
     final expiresIn = json['expiresIn'];
 
-    if (accessToken is! String || accessToken.isEmpty ||
-        refreshToken is! String || refreshToken.isEmpty ||
+    if (accessToken is! String ||
+        accessToken.isEmpty ||
+        refreshToken is! String ||
+        refreshToken.isEmpty ||
         userId == null ||
-        email is! String || email.trim().isEmpty) {
+        email is! String ||
+        email.trim().isEmpty) {
       throw const AuthApiException('استجابة الخادم للحساب غير مكتملة.');
     }
 
@@ -83,16 +86,15 @@ class AuthApi {
       throw const AuthApiException('أدخل بريداً إلكترونياً صالحاً.');
     }
     if (password.length < 8) {
-      throw const AuthApiException('كلمة المرور يجب أن تكون 8 محارف على الأقل.');
+      throw const AuthApiException(
+        'كلمة المرور يجب أن تكون 8 محارف على الأقل.',
+      );
     }
     final response = await _client
         .post(
           _uri(baseUrl, path),
           headers: const {'content-type': 'application/json'},
-          body: jsonEncode({
-            'email': normalizedEmail,
-            'password': password,
-          }),
+          body: jsonEncode({'email': normalizedEmail, 'password': password}),
         )
         .timeout(const Duration(seconds: 15));
     return _parseSession(response);
@@ -103,11 +105,13 @@ class AuthApi {
     if (idToken.trim().isEmpty) {
       throw const AuthApiException('لم يتم الحصول على Google ID token.');
     }
-    final response = await _client.post(
-      _uri(baseUrl, '/v1/auth/google'),
-      headers: const {'content-type': 'application/json'},
-      body: jsonEncode({'idToken': idToken}),
-    ).timeout(const Duration(seconds: 20));
+    final response = await _client
+        .post(
+          _uri(baseUrl, '/v1/auth/google'),
+          headers: const {'content-type': 'application/json'},
+          body: jsonEncode({'idToken': idToken}),
+        )
+        .timeout(const Duration(seconds: 20));
     return _parseSession(response);
   }
 
@@ -135,7 +139,7 @@ class AuthApi {
     if (accessToken.trim().isEmpty || refreshToken.trim().isEmpty) {
       throw const AuthApiException('جلسة الدخول غير صالحة.');
     }
-    await _client
+    final response = await _client
         .post(
           _uri(baseUrl, '/v1/auth/logout'),
           headers: {
@@ -145,6 +149,9 @@ class AuthApi {
           body: jsonEncode({'refreshToken': refreshToken}),
         )
         .timeout(const Duration(seconds: 15));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AuthApiException(_message(response), code: _errorCode(response));
+    }
   }
 
   Future<Map<String, dynamic>> me(String baseUrl, String accessToken) async {
@@ -156,24 +163,40 @@ class AuthApi {
         )
         .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
-      throw AuthApiException(_message(response));
+      throw AuthApiException(_message(response), code: _errorCode(response));
     }
     return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
   }
 
   AuthSession _parseSession(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw AuthApiException(_message(response));
+      throw AuthApiException(_message(response), code: _errorCode(response));
     }
     return AuthSession.fromJson(
       Map<String, dynamic>.from(jsonDecode(response.body) as Map),
     );
   }
 
+  String? _errorCode(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['error'] is String) {
+        return decoded['error'] as String;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   String _message(http.Response response) {
     try {
-      final body = jsonDecode(response.body) as Map;
-      switch (body['error']) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        return 'تعذر الاتصال بخادم الحساب (' +
+            response.statusCode.toString() +
+            ').';
+      }
+      final code = decoded['error'];
+      switch (code) {
         case 'EMAIL_EXISTS':
           return 'هذا البريد مسجل مسبقاً.';
         case 'INVALID_LOGIN':
@@ -189,8 +212,20 @@ class AuthApi {
           return 'هذا البريد مرتبط بحساب Google آخر.';
         case 'INVALID_CREDENTIALS':
           return 'البريد أو كلمة المرور غير صالحة.';
+        case 'VALIDATION_ERROR':
+          return 'بيانات الطلب غير صالحة.';
+        case 'DATABASE_UNAVAILABLE':
+          return 'الخادم غير متاح مؤقتاً. حاول لاحقاً.';
+        case 'ADMIN_ONLY':
+          return 'ليس لديك صلاحية لتنفيذ هذه العملية.';
+        case 'AUTHENTICATION_REQUIRED':
+        case 'INVALID_OR_EXPIRED_TOKEN':
+        case 'UNAUTHORIZED':
+          return 'جلسة الدخول غير صالحة.';
+        case 'ACCOUNT_UNAVAILABLE':
+          return 'الحساب غير متاح حالياً.';
         default:
-          return 'تعذر الاتصال بخادم الحساب (' +
+          return 'تعذر تنفيذ طلب الحساب. حاول لاحقاً (' +
               response.statusCode.toString() +
               ').';
       }
@@ -225,8 +260,9 @@ class AuthApi {
 }
 
 class AuthApiException implements Exception {
-  const AuthApiException(this.message);
+  const AuthApiException(this.message, {this.code});
   final String message;
+  final String? code;
   @override
   String toString() => message;
 }

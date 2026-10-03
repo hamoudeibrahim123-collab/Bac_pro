@@ -21,6 +21,8 @@ import '../../features/study/smart_study_screen.dart';
 import '../../features/ai/smart_tutor_screen.dart';
 import '../../features/exams/smart_exam_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
+import '../../features/subjects/subject_detail_screen.dart';
+import '../../features/subjects/lesson_detail_screen.dart';
 import '../../features/tasks/tasks_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -66,9 +68,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.onboarding,
     routes: [
-      GoRoute(path: AppRoutes.onboarding, builder: (context, state) => const OnboardingScreen()),
-      GoRoute(path: AppRoutes.diagnostic, builder: (context, state) => const DiagnosticExamScreen()),
-      GoRoute(path: AppRoutes.subjectAssessment, builder: (context, state) => const SubjectLevelAssessmentScreen()),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.diagnostic,
+        builder: (context, state) => const DiagnosticExamScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.subjectAssessment,
+        builder: (context, state) => const SubjectLevelAssessmentScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -86,6 +97,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.subjects,
                 builder: (context, state) => const SubjectsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':subjectId',
+                    builder: (context, state) => SubjectDetailScreen(
+                      subjectId: int.parse(state.pathParameters['subjectId']!),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'lessons/:lessonId',
+                        builder: (context, state) => LessonDetailScreen(
+                          subjectId: int.parse(
+                            state.pathParameters['subjectId']!,
+                          ),
+                          lessonId: int.parse(
+                            state.pathParameters['lessonId']!,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -157,7 +189,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.exams,
-        builder: (context, state) => const ExamPapersScreen(),
+        builder: (context, state) => ExamPapersScreen(
+          subjectId: int.tryParse(state.uri.queryParameters['subjectId'] ?? ''),
+        ),
       ),
       GoRoute(
         path: AppRoutes.statistics,
@@ -185,7 +219,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.smartTutor,
-        builder: (context, state) => SmartTutorScreen(initialQuestion: state.uri.queryParameters['q']),
+        builder: (context, state) =>
+            SmartTutorScreen(initialQuestion: state.uri.queryParameters['q']),
       ),
       GoRoute(
         path: AppRoutes.smartExam,

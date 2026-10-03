@@ -29,17 +29,14 @@ class LocalAIModelSpec {
 }
 
 class LocalLLMService {
-  LocalLLMService({http.Client? client})
-      : _client = client ?? http.Client();
+  LocalLLMService({http.Client? client}) : _client = client ?? http.Client();
 
   static const strongModel = LocalAIModelSpec(
     id: 'qwen3-4b-q4_k_m',
     name: 'Qwen3 4B • Q4_K_M',
     fileName: 'Qwen3-4B-Q4_K_M.gguf',
-    url:
-        'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true',
-    sha256:
-        '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5',
+    url: 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true',
+    sha256: '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5',
     sizeLabel: '2.5 GB',
     description: 'الخيار الأقوى للتفسير والاستدلال، ويحتاج مساحة وذاكرة أكبر.',
   );
@@ -48,20 +45,17 @@ class LocalLLMService {
     id: 'qwen2.5-1.5b-q4_k_m',
     name: 'Qwen2.5 1.5B • Q4_K_M',
     fileName: 'qwen2.5-1.5b-instruct-q4_k_m.gguf',
-    url:
-        'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true',
-    sha256:
-        '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',
+    url: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true',
+    sha256: '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',
     sizeLabel: '1.12 GB',
     description: 'الخيار الأخف للأجهزة محدودة الذاكرة.',
   );
 
-  static const models = <LocalAIModelSpec>[
-    strongModel,
-    compactModel,
-  ];
+  static const models = <LocalAIModelSpec>[strongModel, compactModel];
 
-  final LlamaController _controller = LlamaController();
+  LlamaController? _controller;
+  bool _controllerInitialized = false;
+  LlamaController get _llamaController => _controller ??= LlamaController();
   final http.Client _client;
 
   bool _loaded = false;
@@ -81,16 +75,12 @@ class LocalLLMService {
     return directory.path + '/' + model.fileName;
   }
 
-  Future<bool> hasStoredModel([
-    LocalAIModelSpec model = strongModel,
-  ]) async {
+  Future<bool> hasStoredModel([LocalAIModelSpec model = strongModel]) async {
     final file = File(await _storedPath(model));
     return await file.exists() && await file.length() > 100 * 1024 * 1024;
   }
 
-  Future<bool> loadStoredModel([
-    LocalAIModelSpec model = strongModel,
-  ]) async {
+  Future<bool> loadStoredModel([LocalAIModelSpec model = strongModel]) async {
     final path = await _storedPath(model);
     if (!await hasStoredModel(model)) return false;
     await loadModel(path, model: model);
@@ -115,6 +105,8 @@ class LocalLLMService {
     return false;
   }
 
+  static const int _maxCustomModelBytes = 5 * 1024 * 1024 * 1024;
+  static const int _maxDownloadedModelBytes = 4 * 1024 * 1024 * 1024;
 
   Future<String> pickModel({void Function(double progress)? onProgress}) async {
     final picked = await FilePicker.pickFile(
@@ -126,29 +118,50 @@ class LocalLLMService {
     }
 
     final sourcePath = picked.path;
-    if (sourcePath == null) {
+    if (sourcePath == null || sourcePath.isEmpty) {
       throw StateError('تعذر الوصول إلى مسار ملف النموذج على الجهاز.');
     }
 
-    final targetDirectory = await getApplicationDocumentsDirectory();
-    final target = File(targetDirectory.path + '/custom-model.gguf');
     final source = File(sourcePath);
     final total = await source.length();
+    if (total < 100 * 1024 * 1024 || total > _maxCustomModelBytes) {
+      throw StateError('حجم نموذج GGUF غير مسموح.');
+    }
+
+    final header = await source
+        .openRead(0, 4)
+        .fold<List<int>>(<int>[], (bytes, chunk) => bytes..addAll(chunk));
+    if (header.length != 4 || String.fromCharCodes(header) != 'GGUF') {
+      throw StateError('ملف النموذج ليس GGUF صالحاً.');
+    }
+
+    final targetDirectory = await getApplicationDocumentsDirectory();
+    await targetDirectory.create(recursive: true);
+    final target = File(targetDirectory.path + '/custom-model.gguf');
+    final temp = File(target.path + '.part');
     var copied = 0;
-    final sink = target.openWrite();
+    final sink = temp.openWrite();
 
     try {
       await for (final chunk in source.openRead()) {
         sink.add(chunk);
         copied += chunk.length;
-        onProgress?.call(total == 0 ? 0 : copied / total);
+        onProgress?.call(copied / total);
       }
     } finally {
       await sink.close();
     }
 
-    await loadModel(target.path);
-    return target.path;
+    try {
+      if (await target.exists()) await target.delete();
+      await temp.rename(target.path);
+      await loadModel(target.path);
+      return target.path;
+    } catch (_) {
+      if (await temp.exists()) await temp.delete();
+      if (await target.exists()) await target.delete();
+      rethrow;
+    }
   }
 
   Future<String> downloadDefaultModel({
@@ -160,7 +173,8 @@ class LocalLLMService {
   Future<String> downloadRecommendedModel({
     void Function(double progress)? onProgress,
   }) async {
-    final gpu = await _controller.detectGpu();
+    _controllerInitialized = true;
+    final gpu = await _llamaController.detectGpu();
     final compact = gpu.freeRamBytes < 5 * 1024 * 1024 * 1024;
     return downloadModel(
       compact ? compactModel : strongModel,
@@ -192,12 +206,15 @@ class LocalLLMService {
 
     try {
       var existing = await temp.exists() ? await temp.length() : 0;
+      if (existing > _maxDownloadedModelBytes) {
+        await temp.delete();
+        existing = 0;
+      }
       final request = http.Request('GET', Uri.parse(model.url))
         ..headers['Accept'] = 'application/octet-stream';
 
       if (existing > 0) {
-        request.headers['Range'] =
-            'bytes=' + existing.toString() + '-';
+        request.headers['Range'] = 'bytes=' + existing.toString() + '-';
       }
 
       final response = await _client
@@ -215,6 +232,10 @@ class LocalLLMService {
       }
 
       final contentLength = response.contentLength ?? 0;
+      if (contentLength > 0 &&
+          existing + contentLength > _maxDownloadedModelBytes) {
+        throw StateError('حجم نموذج الذكاء يتجاوز الحد الآمن.');
+      }
       final total = contentLength > 0 ? existing + contentLength : 0;
       var received = existing;
       final sink = temp.openWrite(
@@ -226,13 +247,16 @@ class LocalLLMService {
           sink.add(chunk);
           received += chunk.length;
           if (total > 0) {
-            _downloadProgress =
-                (received / total).clamp(0, 1).toDouble();
+            _downloadProgress = (received / total).clamp(0, 1).toDouble();
             onProgress?.call(_downloadProgress);
           }
         }
       } finally {
         await sink.close();
+      }
+
+      if (received > _maxDownloadedModelBytes) {
+        throw StateError('حجم نموذج الذكاء يتجاوز الحد الآمن.');
       }
 
       if (total > 0 && received < total) {
@@ -270,34 +294,48 @@ class LocalLLMService {
     return output.events.single.toString();
   }
 
-  Future<void> loadModel(
-    String path, {
-    LocalAIModelSpec? model,
-  }) async {
+  Future<void> loadModel(String path, {LocalAIModelSpec? model}) async {
     final file = File(path);
     if (!await file.exists()) {
       throw StateError('ملف نموذج الذكاء الاصطناعي غير موجود.');
     }
 
     final bytes = await file.length();
-    if (bytes < 100 * 1024 * 1024) {
-      throw StateError('ملف GGUF صغير أو غير مكتمل.');
+    if (bytes < 100 * 1024 * 1024 || bytes > _maxCustomModelBytes) {
+      throw StateError('حجم ملف GGUF غير مسموح أو الملف غير مكتمل.');
+    }
+    final header = await file
+        .openRead(0, 4)
+        .fold<List<int>>(<int>[], (bytes, chunk) => bytes..addAll(chunk));
+    if (header.length != 4 || String.fromCharCodes(header) != 'GGUF') {
+      throw StateError('ملف النموذج ليس GGUF صالحاً.');
+    }
+    if (model != null) {
+      final digest = await _sha256(file);
+      if (digest != model.sha256) {
+        throw StateError('فشل التحقق من سلامة نموذج الذكاء.');
+      }
     }
 
     if (_loaded) {
       // Keep the controller reusable: disposing it here would make later model
       // switches fail because the same controller instance is reused.
-      await _controller.stop().catchError((_) {});
+      try {
+        await _llamaController.stop();
+      } catch (error) {
+        throw StateError(
+          'تعذر إيقاف نموذج الذكاء الحالي بأمان: ' + error.toString(),
+        );
+      }
       _loaded = false;
       _modelPath = null;
       _model = null;
     }
 
-    final gpu = await _controller.detectGpu();
-    final lowMemory =
-        gpu.freeRamBytes < 3 * 1024 * 1024 * 1024;
+    final gpu = await _llamaController.detectGpu();
+    final lowMemory = gpu.freeRamBytes < 3 * 1024 * 1024 * 1024;
 
-    await _controller.loadModel(
+    await _llamaController.loadModel(
       modelPath: path,
       threads: lowMemory ? 2 : 4,
       contextSize: lowMemory ? 2048 : 4096,
@@ -317,16 +355,14 @@ class LocalLLMService {
     void Function(String token)? onToken,
   }) async {
     if (!_loaded) {
-      throw StateError(
-        'نموذج الذكاء غير جاهز. اضغط «تجهيز النموذج» أولاً.',
-      );
+      throw StateError('نموذج الذكاء غير جاهز. اضغط «تجهيز النموذج» أولاً.');
     }
 
     final buffer = StringBuffer();
     final completer = Completer<void>();
     StreamSubscription<String>? subscription;
 
-    subscription = _controller
+    subscription = _llamaController
         .generateChat(
           messages: [
             ChatMessage(role: 'system', content: system),
@@ -391,15 +427,35 @@ class LocalLLMService {
     );
   }
 
-  Future<void> stop() => _controller.stop();
+  Future<void> stop() async {
+    if (!_controllerInitialized) return;
+    await _llamaController.stop();
+  }
 
   Future<void> dispose() async {
-    if (_loaded) {
-      await _controller.stop().catchError((_) {});
-      await _controller.dispose();
+    Object? stopError;
+    StackTrace? stopStack;
+    try {
+      if (_loaded) {
+        try {
+          await _llamaController.stop();
+        } catch (error, stack) {
+          stopError = error;
+          stopStack = stack;
+        }
+      }
+    } finally {
+      if (Platform.isAndroid && _controllerInitialized) {
+        await _controller?.dispose();
+        _controller = null;
+      }
+      _controllerInitialized = false;
       _loaded = false;
       _model = null;
+      _client.close();
     }
-    _client.close();
+    if (stopError != null) {
+      Error.throwWithStackTrace(stopError!, stopStack!);
+    }
   }
 }

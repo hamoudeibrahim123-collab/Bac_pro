@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/database/database_provider.dart';
 import 'package:bac_pro/features/ai/ai_screen.dart';
+import 'package:bac_pro/core/services/ai/ai_engine_provider.dart';
+import 'package:bac_pro/core/services/ai/ai_engine.dart';
+import 'package:bac_pro/core/services/ai/local_llm_service.dart';
 import 'package:bac_pro/features/ai/smart_tutor_screen.dart';
 import 'package:bac_pro/features/calendar_screen.dart';
 import 'package:bac_pro/features/curriculum/curriculum_screen.dart';
@@ -44,14 +47,14 @@ void main() {
   _smoke('questions', () => const QuestionsScreen());
   _smoke('mistakes', () => const MistakesScreen());
   _smoke('curriculum', () => const CurriculumScreen());
-  _smoke('ai', () => const AIScreen());
+  _smoke('ai', () => const AIScreen(), ai: true);
   _smoke('exams', () => const ExamPapersScreen());
   _smoke('statistics', () => const StatisticsScreen());
   _smoke('gpa', () => const GPAScreen());
   _smoke('goals', () => const GoalsScreen());
   _smoke('calendar', () => const CalendarScreen());
   _smoke('smart-study', () => const SmartStudyScreen());
-  _smoke('smart-tutor', () => const SmartTutorScreen());
+  _smoke('smart-tutor', () => const SmartTutorScreen(), ai: true);
   _smoke('smart-exam', () => const SmartExamScreen());
   _smoke('notes', () => const NotesScreen());
   _smoke('formulas', () => const FormulasScreen());
@@ -62,23 +65,26 @@ void main() {
   _smoke('subject-assessment', () => const SubjectLevelAssessmentScreen());
 }
 
-void _smoke(String name, Widget Function() builder) {
+void _smoke(String name, Widget Function() builder, {bool ai = false}) {
   testWidgets('screen smoke: $name', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final db = AppDatabase(NativeDatabase.memory());
-    final container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
-    );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
-      container.dispose();
       await db.close();
+      // Drift stream shutdown schedules a zero-duration timer. Pump once more
+      // after closing the database so flutter_test can observe its completion.
+      await tester.pump();
     });
 
     await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          localLLMServiceProvider.overrideWithValue(_SmokeLLMService()),
+          if (ai) localAIEngineProvider.overrideWithValue(_SmokeAIEngine()),
+        ],
         child: MaterialApp(home: builder()),
       ),
     );
@@ -90,4 +96,61 @@ void _smoke(String name, Widget Function() builder) {
       reason: 'Screen $name threw during initial render',
     );
   });
+}
+
+class _SmokeLLMService extends LocalLLMService {
+  @override
+  Future<void> dispose() async {}
+}
+
+class _SmokeAIEngine implements AIEngine {
+  @override
+  Future<String> summarize(
+    String input, {
+    void Function(String token)? onToken,
+  }) async => '';
+
+  @override
+  Future<String> generateQuestions(
+    String subject, {
+    void Function(String token)? onToken,
+  }) async => '';
+
+  @override
+  Future<String> generateFlashcards(
+    String subject, {
+    void Function(String token)? onToken,
+  }) async => '';
+
+  @override
+  Future<String> explainMistake(
+    String mistake, {
+    void Function(String token)? onToken,
+  }) async => '';
+
+  @override
+  Future<String> adaptDifficulty(
+    String performanceSummary, {
+    void Function(String token)? onToken,
+  }) async => '';
+
+  @override
+  Future<String> answerFromCurriculum(
+    String question,
+    String context, {
+    void Function(String token)? onToken,
+  }) async => '';
+
+  @override
+  Future<List<Map<String, dynamic>>> generateQuestionsStructured(
+    String content,
+  ) async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> generateFlashcardsStructured(
+    String content,
+  ) async => [];
+
+  @override
+  Future<void> stop() async {}
 }

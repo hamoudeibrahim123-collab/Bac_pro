@@ -2,12 +2,12 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
-import 'package:sqlite3/sqlite3.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/platform/sqlite_exception.dart';
 import '../../core/security/secure_file_guard.dart';
 import '../../database/app_database.dart';
 import 'curriculum_repository.dart';
@@ -82,7 +82,9 @@ class CurriculumIngestionService {
     try {
       documentId = await repository.insertDocument(
         CurriculumDocumentsCompanion.insert(
-          subjectId: subjectId == null ? const Value.absent() : Value(subjectId),
+          subjectId: subjectId == null
+              ? const Value.absent()
+              : Value(subjectId),
           lessonId: lessonId == null ? const Value.absent() : Value(lessonId),
           title: _titleFromName(originalName),
           fileName: originalName,
@@ -92,7 +94,7 @@ class CurriculumIngestionService {
           status: const Value('indexing'),
         ),
       );
-    } on SqliteException {
+    } on PlatformSqliteException {
       final concurrent = await repository.findBySha256(digest);
       if (concurrent == null) rethrow;
       return CurriculumImportResult(

@@ -4,7 +4,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, production-hardening]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -34,16 +36,43 @@ jobs:
         run: flutter pub get
 
       - name: Generate Drift code
-        run: dart run build_runner build --delete-conflicting-outputs
+        run: dart run build_runner build
 
-      - name: Format Dart sources
-        run: dart format lib test
+      - name: Check Dart formatting
+        shell: bash
+        run: |
+          base_sha="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$base_sha" ]; then
+            base_sha="${{ github.event.before }}"
+          fi
+          if [ -z "$base_sha" ] || ! git cat-file -e "$base_sha^{commit}" 2>/dev/null; then
+            base_sha="HEAD^"
+          fi
+          mapfile -t files < <(git diff --diff-filter=ACMRT --name-only "$base_sha" HEAD -- '*.dart')
+          existing=()
+          for file in "${files[@]}"; do
+            [ -f "$file" ] && existing+=("$file")
+          done
+          if [ "${#existing[@]}" -eq 0 ]; then
+            exit 0
+          fi
+          dart format "${existing[@]}"
+          if git diff --quiet -- "${existing[@]}"; then
+            exit 0
+          fi
+          echo "::error::Dart formatting changes are required. Generated diff:"
+          git diff --no-ext-diff --no-color --unified=3 -- "${existing[@]}"
+          exit 1
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Test
+        timeout-minutes: 20
         run: flutter test
+
+      - name: Build web release
+        run: flutter build web --release
 
       - name: Detect release signing secrets
         id: signing
@@ -86,6 +115,8 @@ jobs:
           flutter build appbundle --release --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
           "$APKSIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk
+          ZIPALIGN="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/zipalign"
+          "$ZIPALIGN" -c -P 16 -v 4 build/app/outputs/flutter-apk/app-release.apk
           if "$APKSIGNER" verify --verbose build/app/outputs/flutter-apk/app-release.apk | grep -q "CN=Android Debug"; then
             echo "Debug signing detected; release artifact rejected." >&2
             exit 1
@@ -106,10 +137,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
           cache: pip
@@ -132,7 +163,7 @@ jobs:
     needs: validate
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:

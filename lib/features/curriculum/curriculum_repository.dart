@@ -35,8 +35,20 @@ class CurriculumRepository {
       await (db.delete(
         db.curriculumChunks,
       )..where((t) => t.documentId.equals(documentId))).go();
+      await db.customStatement(
+        'DELETE FROM curriculum_search WHERE document_id = ?',
+        [documentId],
+      );
       if (chunks.isNotEmpty) {
         await db.batch((batch) => batch.insertAll(db.curriculumChunks, chunks));
+        await db.customStatement(
+          'INSERT INTO curriculum_search (chunk_id, document_id, title, normalized_text) '
+          'SELECT c.id, c.document_id, d.title, c.normalized_text '
+          'FROM curriculum_chunks c '
+          'JOIN curriculum_documents d ON d.id = c.document_id '
+          'WHERE c.document_id = ?',
+          [documentId],
+        );
       }
     });
   }
@@ -50,6 +62,10 @@ class CurriculumRepository {
       await (db.delete(
         db.curriculumChunks,
       )..where((t) => t.documentId.equals(id))).go();
+      await db.customStatement(
+        'DELETE FROM curriculum_search WHERE document_id = ?',
+        [id],
+      );
       await (db.delete(
         db.curriculumDocuments,
       )..where((t) => t.id.equals(id))).go();

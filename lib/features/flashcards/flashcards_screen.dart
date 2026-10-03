@@ -5,13 +5,21 @@ import '../../database/app_database.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import 'flashcards_repository.dart';
 
+import '../../core/widgets/bac_pro_brand_mark.dart';
+
 class FlashcardsScreen extends ConsumerWidget {
   const FlashcardsScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cards = ref.watch(branchDueFlashcardsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('البطاقات الذكية')),
+      appBar: AppBar(
+        leading: const Padding(
+          padding: EdgeInsets.all(8),
+          child: BacProBrandMark(size: 40),
+        ),
+        title: const Text('البطاقات الذكية'),
+      ),
       body: cards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) =>
@@ -55,6 +63,7 @@ class _FlashcardTileState extends ConsumerState<_FlashcardTile> {
       if (mounted) setState(() => busy = false);
     }
   }
+
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(

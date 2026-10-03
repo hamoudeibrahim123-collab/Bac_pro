@@ -12,6 +12,10 @@ on:
       - 'server/**'
       - '.github/workflows/server.yml'
 
+concurrency:
+  group: server-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -36,19 +40,68 @@ jobs:
       ALLOWED_HOSTS: ""
       CORS_ORIGINS: ""
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r server/requirements.txt
+          pip install pip-audit==2.10.1
+      - name: Apply database migrations
+        run: alembic upgrade head
+        working-directory: server
+      - name: Migration downgrade/upgrade smoke
+        run: |
+          alembic downgrade 0001_identity_baseline
+          alembic upgrade head
+        working-directory: server
+
       - name: Compile Python
         run: python -m compileall -q server/app
       - name: Run server tests
         run: pytest -q server/tests
+      - name: Dependency vulnerability audit
+        run: pip-audit -r server/requirements.txt
       - name: Validate compose
         run: |
-          cp server/.env.example server/.env
+          cat > server/.env <<'EOF'
+          POSTGRES_PASSWORD=ci-compose-password
+          DATABASE_URL=postgresql+psycopg://bacpro:ci-compose-password@db:5432/bacpro
+          JWT_SECRET=ci-compose-jwt-secret-with-more-than-32-bytes
+          AUDIT_IP_SECRET=ci-compose-audit-secret-with-more-than-32-bytes
+          AUDIT_COLLECT_IP=false
+          ACCESS_TOKEN_MINUTES=15
+          REFRESH_TOKEN_DAYS=30
+          AUDIT_RETENTION_DAYS=90
+          ENFORCE_HTTPS=false
+          ALLOWED_HOSTS=
+          CORS_ORIGINS=
+          ADMIN_EMAILS=admin@example.com
+          GOOGLE_CLIENT_ID=
+          WEB_OFFICIAL_DOMAINS=moed.gov.sy,gov.sy
+          WEB_EDUCATIONAL_DOMAINS=unesco.org,who.int,un.org,khanacademy.org,britannica.com
+          WEB_TRUSTED_DOMAINS=moed.gov.sy,gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com
+          SEARXNG_URL=
+          EOF
           docker compose -f server/docker-compose.yml config
+
+      - name: Docker runtime smoke test
+        run: |
+          set -u
+          cleanup() {
+            docker compose -f server/docker-compose.yml logs --no-color api db || true
+            docker compose -f server/docker-compose.yml down --volumes || true
+          }
+          trap cleanup EXIT
+
+          docker compose -f server/docker-compose.yml up -d --build
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:8000/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API health check did not become ready." >&2
+          exit 1

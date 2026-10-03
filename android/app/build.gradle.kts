@@ -38,6 +38,12 @@ android {
             }
         }
     }
+    packaging {
+        // Keep native libraries installable on devices enforcing 16 KB page alignment.
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
     buildTypes {
         release {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

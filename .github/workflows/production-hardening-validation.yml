@@ -1,0 +1,144 @@
+name: Production Hardening Validation
+
+on:
+  push:
+    branches: [production-hardening]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-hardening-validation
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server hardening
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bacpro
+          POSTGRES_PASSWORD: test-password
+          POSTGRES_DB: bacpro
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bacpro -d bacpro"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://bacpro:test-password@localhost:5432/bacpro
+      JWT_SECRET: test-secret-for-bac-pro-server-32-bytes
+      ENFORCE_HTTPS: false
+      ALLOWED_HOSTS: ""
+      CORS_ORIGINS: ""
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r server/requirements.txt
+          pip install pip-audit==2.10.1
+      - name: Apply migrations
+        run: alembic upgrade head
+        working-directory: server
+      - name: Migration downgrade/upgrade smoke
+        run: |
+          alembic downgrade 0001_identity_baseline
+          alembic upgrade head
+        working-directory: server
+      - name: Architecture guardrails
+        run: |
+          if grep -R "Base\.metadata\.create_all" -n server/app; then
+            echo "Application startup/schema mutation is forbidden." >&2
+            exit 1
+          fi
+
+      - name: Compile Python
+        run: python -m compileall -q server/app
+      - name: Server tests
+        run: pytest -q server/tests
+      - name: Dependency vulnerability audit
+        run: pip-audit -r server/requirements.txt
+      - name: Validate Docker compose
+        run: |
+          cat > server/.env <<'EOF'
+          POSTGRES_PASSWORD=ci-compose-password
+          DATABASE_URL=postgresql+psycopg://bacpro:ci-compose-password@db:5432/bacpro
+          JWT_SECRET=ci-compose-jwt-secret-with-more-than-32-bytes
+          AUDIT_IP_SECRET=ci-compose-audit-secret-with-more-than-32-bytes
+          AUDIT_COLLECT_IP=false
+          ACCESS_TOKEN_MINUTES=15
+          REFRESH_TOKEN_DAYS=30
+          AUDIT_RETENTION_DAYS=90
+          ENFORCE_HTTPS=false
+          ALLOWED_HOSTS=
+          CORS_ORIGINS=
+          ADMIN_EMAILS=admin@example.com
+          GOOGLE_CLIENT_ID=
+          WEB_OFFICIAL_DOMAINS=moed.gov.sy,gov.sy
+          WEB_EDUCATIONAL_DOMAINS=unesco.org,who.int,un.org,khanacademy.org,britannica.com
+          WEB_TRUSTED_DOMAINS=moed.gov.sy,gov.sy,unesco.org,who.int,un.org,khanacademy.org,britannica.com
+          SEARXNG_URL=
+          EOF
+          docker compose -f server/docker-compose.yml config
+      - name: Docker runtime smoke
+        run: |
+          set -u
+          cleanup() {
+            docker compose -f server/docker-compose.yml logs --no-color api db || true
+            docker compose -f server/docker-compose.yml down --volumes || true
+          }
+          trap cleanup EXIT
+          docker compose -f server/docker-compose.yml up -d --build
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:8000/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API health check did not become ready." >&2
+          exit 1
+
+  flutter:
+    name: Flutter hardening
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.4'
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Generate Drift code
+        run: dart run build_runner build
+      - name: Check Dart formatting
+        shell: bash
+        run: |
+          files="$(git diff --diff-filter=ACMRT --name-only origin/main...HEAD -- '*.dart')"
+          while IFS= read -r file; do
+            [ -f "$file" ] && dart format --output=none --set-exit-if-changed "$file"
+          done <<< "$files"
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Test
+        run: flutter test
+      - name: Build web release
+        run: flutter build web --release
