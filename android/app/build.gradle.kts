@@ -68,7 +68,7 @@ android {
 
 kotlin {
     compilerOptions {
-        jvmTarget = org.gradle.kotlin.dsl.JvmTarget.JVM_17
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
