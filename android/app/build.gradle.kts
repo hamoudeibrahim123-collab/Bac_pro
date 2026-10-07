@@ -13,6 +13,15 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
+    ?: keystoreProperties["storeFile"]?.toString()
+val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    ?: keystoreProperties["storePassword"]?.toString()
+val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+    ?: keystoreProperties["keyAlias"]?.toString()
+val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+    ?: keystoreProperties["keyPassword"]?.toString()
+
 android {
     namespace = "com.example.bac_pro"
     compileSdk = flutter.compileSdkVersion
@@ -35,11 +44,15 @@ android {
 
     signingConfigs {
         create("bacProRelease") {
-            if (keystorePropertiesFile.exists()) {
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
+            if (releaseStoreFile != null &&
+                releaseStorePassword != null &&
+                releaseKeyAlias != null &&
+                releaseKeyPassword != null
+            ) {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -51,11 +64,15 @@ android {
                 "proguard-rules.pro"
             )
 
-            if (keystorePropertiesFile.exists()) {
+            if (releaseStoreFile != null &&
+                releaseStorePassword != null &&
+                releaseKeyAlias != null &&
+                releaseKeyPassword != null
+            ) {
                 signingConfig = signingConfigs.getByName("bacProRelease")
             } else {
                 throw GradleException(
-                    "Release signing is required. Missing android/key.properties"
+                    "Release signing is required. Configure android/key.properties or ANDROID_KEYSTORE_* environment variables."
                 )
             }
         }
