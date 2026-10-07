@@ -48,8 +48,8 @@ class BacProApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'باك — نظام الدراسة الذكي',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider),
       locale: const Locale('ar'),
       routerConfig: ref.watch(appRouterProvider),
