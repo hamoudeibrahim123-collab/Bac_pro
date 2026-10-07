@@ -1,0 +1,36 @@
+workflows:
+  android-debug:
+    name: Android Debug APK
+    instance_type: linux_x2
+    environment:
+      flutter: stable
+    scripts:
+      - name: Install dependencies
+        script: flutter pub get
+      - name: Generate Drift code
+        script: dart run build_runner build --delete-conflicting-outputs
+      - name: Build debug APK
+        script: flutter build apk --debug
+    artifacts:
+      - build/app/outputs/flutter-apk/app-debug.apk
+
+  android-release:
+    name: Android Release AAB
+    instance_type: linux_x2
+    environment:
+      flutter: stable
+    scripts:
+      - name: Install dependencies
+        script: flutter pub get
+      - name: Generate Drift code
+        script: dart run build_runner build --delete-conflicting-outputs
+      - name: Verify Android signing configuration
+        script: |
+          test -n "$ANDROID_KEYSTORE_PATH"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+      - name: Build release app bundle
+        script: flutter build appbundle --release
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
