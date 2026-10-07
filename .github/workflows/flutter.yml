@@ -40,24 +40,10 @@ jobs:
         run: dart format lib test
 
       - name: Analyze
-        run: |
-          set -o pipefail
-          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee "$RUNNER_TEMP/flutter-analyze.log"
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Test
-        run: |
-          set -o pipefail
-          flutter test 2>&1 | tee "$RUNNER_TEMP/flutter-test.log"
-
-      - name: Upload Flutter diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: flutter-ci-diagnostics-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/flutter-analyze.log
-            ${{ runner.temp }}/flutter-test.log
-          if-no-files-found: ignore
+        run: flutter test
 
       - name: Detect release signing secrets
         id: signing
@@ -139,17 +125,7 @@ jobs:
           ENFORCE_HTTPS: 'false'
           ALLOWED_HOSTS: ''
           CORS_ORIGINS: ''
-        run: |
-          set -o pipefail
-          pytest -q server/tests 2>&1 | tee "$RUNNER_TEMP/server-tests.log"
-
-      - name: Upload server diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: server-ci-diagnostics-${{ github.run_id }}
-          path: ${{ runner.temp }}/server-tests.log
-          if-no-files-found: ignore
+        run: pytest -q server/tests
 
   e2e:
     runs-on: ubuntu-latest
