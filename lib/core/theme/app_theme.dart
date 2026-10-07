@@ -7,11 +7,18 @@ class AppTheme {
   static const double spaceSmall = 8;
   static const double spaceMedium = 16;
   static const double spaceLarge = 24;
+
   AppTheme._();
 
   static const Color primary = Color(0xFF3157D5);
+  static const Color accentGold = Color(0xFFD4AF37);
+  static const Color darkBlue = Color(0xFF0D1B3D);
+  static const Color darkBlueSoft = Color(0xFF1A2855);
   static const Color backgroundLight = Color(0xFFF5F7FB);
-  static const Color backgroundDark = Color(0xFF0D1117);
+  static const Color backgroundDark = Color(0xFF0D1B3D);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF64748B);
 
   static ThemeData _base(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
@@ -20,11 +27,13 @@ class AppTheme {
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
     );
 
+    final isDark = brightness == Brightness.dark;
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor:
-          brightness == Brightness.light ? backgroundLight : backgroundDark,
+          isDark ? backgroundDark : backgroundLight,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       pageTransitionsTheme: const PageTransitionsTheme(
@@ -41,22 +50,27 @@ class AppTheme {
         titleTextStyle: TextStyle(
           fontSize: 21,
           fontWeight: FontWeight.w800,
-          color: scheme.onSurface,
+          color: isDark ? white : textPrimary,
+        ),
+        iconTheme: IconThemeData(
+          color: isDark ? accentGold : textPrimary,
         ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        color: scheme.surface,
-        surfaceTintColor: scheme.surfaceTint,
+        color: isDark ? darkBlueSoft : white,
+        surfaceTintColor: accentGold.withValues(alpha: 0.14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusLarge),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        fillColor: isDark
+            ? darkBlueSoft.withValues(alpha: 0.9)
+            : Colors.grey.withValues(alpha: 0.05),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
@@ -71,14 +85,16 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          borderSide: const BorderSide(color: accentGold, width: 1.5),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        elevation: 0,
+        elevation: 8,
         height: 76,
-        backgroundColor: scheme.surface.withValues(alpha: 0.96),
-        indicatorColor: scheme.primaryContainer,
+        backgroundColor: isDark
+            ? darkBlueSoft.withValues(alpha: 0.96)
+            : white.withValues(alpha: 0.96),
+        indicatorColor: accentGold.withValues(alpha: 0.18),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         indicatorShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusMedium),
@@ -87,6 +103,8 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(48),
+          backgroundColor: accentGold,
+          foregroundColor: darkBlue,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -95,9 +113,11 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(46),
+          foregroundColor: primary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
+          side: const BorderSide(color: primary, width: 1.5),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -106,8 +126,46 @@ class AppTheme {
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        linearTrackColor: scheme.surfaceContainerHighest,
+        linearTrackColor: Colors.grey.withValues(alpha: isDark ? 0.25 : 0.15),
         borderRadius: BorderRadius.circular(999),
+        color: accentGold,
+      ),
+      textTheme: TextTheme(
+        headlineLarge: TextStyle(
+          fontSize: 32,
+          fontWeight: FontWeight.w800,
+          color: isDark ? white : textPrimary,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          color: isDark ? white : textPrimary,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: isDark ? white : textPrimary,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: isDark ? white : textPrimary,
+        ),
+        bodyLarge: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+          color: isDark ? white : textPrimary,
+        ),
+        bodyMedium: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          color: isDark ? white : textPrimary,
+        ),
+        labelLarge: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: isDark ? white : textSecondary,
+        ),
       ),
     );
   }
