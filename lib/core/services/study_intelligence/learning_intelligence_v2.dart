@@ -207,6 +207,7 @@ class StudyPrioritySignals {
     this.daysUntilExam,
     this.estimatedMinutes = 20,
     this.prerequisitesReady = true,
+    this.isUnmetPrerequisite = false,
     this.recentlyStudied = false,
   });
 
@@ -223,6 +224,7 @@ class StudyPrioritySignals {
   final int? daysUntilExam;
   final int estimatedMinutes;
   final bool prerequisitesReady;
+  final bool isUnmetPrerequisite;
   final bool recentlyStudied;
 }
 
@@ -344,6 +346,7 @@ class AdaptivePlanEngine {
         diagnosticPressure * 0.08 +
         examPressure * 0.10 +
         prerequisitePressure +
+        (signal.isUnmetPrerequisite ? 0.35 : 0.0) +
         studyGapPressure;
   }
 

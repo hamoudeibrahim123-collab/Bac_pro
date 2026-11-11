@@ -294,4 +294,14 @@ void main() {
     expect(plan.single.minutes, 30);
     expect(plan.single.action, AdaptiveStudyAction.focusLesson);
   });
+  test('planner prioritizes a missing foundation before its dependent lesson', () {
+    final subject = Subject(id: 41, name: 'رياضيات', colorHex: '#3157D5', icon: null, coefficient: 5, targetMastery: 80, createdAt: DateTime(2026, 1, 1), updatedAt: DateTime(2026, 1, 1));
+    Lesson makeLesson(int id, String title, int mastery) => Lesson(id: id, subjectId: 41, title: title, description: null, mastery: mastery, estimatedMinutes: 20, createdAt: DateTime(2026, 1, 1), updatedAt: DateTime(2026, 1, 1));
+    final plan = AdaptiveStudyEngine.build(subjects: [subject], lessons: [makeLesson(410, 'الأساسيات', 35), makeLesson(411, 'التطبيقات', 90)], mistakes: const [], sessions: const [], lessonPrerequisites: const {411: [410]}, availableMinutes: 40, now: DateTime(2026, 9, 1));
+    expect(plan, isNotEmpty);
+    expect(plan.first.lessonId, 410);
+    expect(plan.firstWhere((item) => item.lessonId == 411).action, AdaptiveStudyAction.focusLesson);
+    expect(plan.firstWhere((item) => item.lessonId == 411).reason, contains('المتطلبات السابقة'));
+  });
+
 }

@@ -1,5 +1,6 @@
 import '../../../database/app_database.dart';
 import 'learning_intelligence_v2.dart';
+import 'concept_prerequisite_graph.dart';
 
 enum AdaptiveStudyAction { reviewMistakes, spacedReview, practiceQuestions, focusLesson }
 
@@ -38,12 +39,29 @@ class AdaptiveStudyEngine {
     List<ExamPaper> exams = const [],
     List<ExamAttempt> examAttempts = const [],
     Map<int, int> diagnosticScores = const {},
+    Map<int, List<int>> lessonPrerequisites = const {},
     int? branchDiagnosticScore,
     required int availableMinutes,
     DateTime? now,
   }) {
     final current = now ?? DateTime.now();
     final signals = <StudyPrioritySignals>[];
+    final graph = ConceptPrerequisiteGraph([
+      for (final lesson in lessons)
+        ConceptNode(
+          id: 'lesson:${lesson.id}',
+          title: lesson.title,
+          mastery: lesson.mastery,
+          prerequisiteIds: [
+            for (final id in lessonPrerequisites[lesson.id] ?? const <int>[])
+              'lesson:$id',
+          ],
+        ),
+    ]);
+    final prerequisiteIdsToRepair = <String>{
+      for (final lesson in lessons)
+        ...graph.statusFor('lesson:${lesson.id}').unmetConceptIds,
+    };
     final lessonByConceptId = <String, ({Subject subject, Lesson? lesson})>{};
 
     for (final subject in subjects) {
@@ -185,6 +203,8 @@ class AdaptiveStudyEngine {
           daysUntilExam: daysUntilExam,
           estimatedMinutes: lesson.estimatedMinutes,
           recentlyStudied: recentlyStudied,
+          prerequisitesReady: graph.statusFor(signalId).isReady,
+          isUnmetPrerequisite: prerequisiteIdsToRepair.contains(signalId),
         ));
         lessonByConceptId[signalId] = (subject: subject, lesson: lesson);
       }
