@@ -21,6 +21,7 @@ class AppTheme {
   static const Color textSecondary = Color(0xFF60758B);
 
   static ThemeData _base(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,
       brightness: brightness,
@@ -33,8 +34,6 @@ class AppTheme {
       tertiary: const Color(0xFF7898B5),
       surface: isDark ? darkBlue : white,
     );
-
-    final isDark = brightness == Brightness.dark;
 
     return ThemeData(
       useMaterial3: true,
