@@ -1,4 +1,5 @@
 import '../../../database/app_database.dart';
+import 'learning_intelligence_v2.dart';
 
 enum AdaptiveStudyAction { reviewMistakes, spacedReview, practiceQuestions, focusLesson }
 
@@ -25,6 +26,8 @@ class AdaptiveStudyItem {
 class AdaptiveStudyEngine {
   const AdaptiveStudyEngine();
 
+  /// Adapts the existing local database models into the new explainable
+  /// planner. The public API stays stable for existing screens and tests.
   static List<AdaptiveStudyItem> build({
     required List<Subject> subjects,
     required List<Lesson> lessons,
@@ -40,186 +43,165 @@ class AdaptiveStudyEngine {
     DateTime? now,
   }) {
     final current = now ?? DateTime.now();
-    final result = <AdaptiveStudyItem>[];
-    final candidates = <_Candidate>[];
+    final signals = <StudyPrioritySignals>[];
+    final weakestLessons = <int, Lesson?>{};
 
     for (final subject in subjects) {
-      final subjectLessons = lessons.where((l) => l.subjectId == subject.id).toList();
+      final subjectLessons =
+          lessons.where((lesson) => lesson.subjectId == subject.id).toList();
       final mastery = subjectLessons.isEmpty
           ? 0
-          : (subjectLessons.fold<int>(0, (sum, l) => sum + l.mastery) /
+          : (subjectLessons.fold<int>(
+                    0,
+                    (sum, lesson) => sum + lesson.mastery.clamp(0, 100),
+                  ) /
                   subjectLessons.length)
               .round();
+      subjectLessons.sort((a, b) => a.mastery.compareTo(b.mastery));
+      weakestLessons[subject.id] =
+          subjectLessons.isEmpty ? null : subjectLessons.first;
+
       final subjectMistakes = mistakes
-          .where((m) => m.subjectId == subject.id && m.mastery < 80)
+          .where((mistake) =>
+              mistake.subjectId == subject.id && mistake.mastery < 80)
           .toList();
       final dueMistakes = subjectMistakes
-          .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(current))
+          .where((mistake) =>
+              mistake.nextReviewAt == null ||
+              !mistake.nextReviewAt!.isAfter(current))
           .length;
-      final dueReviews = reviews.where((r) {
-        if (r.completedAt != null ||
-            r.scheduledAt.isAfter(current) ||
-            r.mistakeId == null) {
+      final dueReviews = reviews.where((review) {
+        if (review.completedAt != null ||
+            review.scheduledAt.isAfter(current) ||
+            review.mistakeId == null) {
           return false;
         }
-        return mistakes.any(
-          (m) => m.id == r.mistakeId && m.subjectId == subject.id,
-        );
+        return mistakes.any((mistake) =>
+            mistake.id == review.mistakeId &&
+            mistake.subjectId == subject.id);
       }).length;
-      final dueTasks = tasks.where(
-        (t) =>
-            !t.completed &&
-            t.subjectId == subject.id &&
-            (t.dueDate == null || !t.dueDate!.isAfter(current)),
-      ).length;
-      final studyMinutes = sessions
-          .where((s) => s.subjectId == subject.id && s.isFocusSession)
-          .fold<int>(0, (sum, s) => sum + s.durationMinutes);
-      final examPressure = exams.where(
-        (e) =>
-            e.subjectId == subject.id &&
-            e.examDate != null &&
-            e.examDate!.isAfter(current),
-      ).fold<int>(0, (score, e) {
-        final days = e.examDate!.difference(current).inDays + 1;
-        return score + (days <= 7 ? 30 : days <= 21 ? 15 : 0);
-      });
+      final totalDueReviews = dueMistakes + dueReviews;
 
-      final subjectPaperIds = exams
-          .where((e) => e.subjectId == subject.id)
-          .map((e) => e.id)
-          .toSet();
-      final subjectAttempts = examAttempts
-          .where(
-            (attempt) =>
-                attempt.paperId != null &&
-                subjectPaperIds.contains(attempt.paperId) &&
-                attempt.finishedAt != null &&
-                attempt.answeredQuestions > 0,
-          )
+      final dueTasks = tasks.where((task) =>
+          !task.completed &&
+          task.subjectId == subject.id &&
+          (task.dueDate == null || !task.dueDate!.isAfter(current))).length;
+
+      final subjectExams = exams
+          .where((exam) => exam.subjectId == subject.id)
+          .toList();
+      final daysUntilExam = subjectExams
+          .where((exam) =>
+              exam.examDate != null && !exam.examDate!.isBefore(current))
+          .map((exam) => exam.examDate!.difference(current).inDays)
+          .fold<int?>(null, (nearest, days) =>
+              nearest == null || days < nearest ? days : nearest);
+
+      final subjectPaperIds = subjectExams.map((exam) => exam.id).toSet();
+      final recentAttempts = examAttempts
+          .where((attempt) =>
+              attempt.paperId != null &&
+              subjectPaperIds.contains(attempt.paperId) &&
+              attempt.finishedAt != null &&
+              attempt.answeredQuestions > 0)
           .toList()
-        ..sort(
-          (a, b) => b.finishedAt!.compareTo(a.finishedAt!),
-        );
-      final recentAttempts = subjectAttempts.take(5);
-      final answered = recentAttempts.fold<int>(
+        ..sort((a, b) => b.finishedAt!.compareTo(a.finishedAt!));
+      final latestAttempts = recentAttempts.take(5);
+      final answered = latestAttempts.fold<int>(
         0,
         (sum, attempt) => sum + attempt.answeredQuestions,
       );
-      final correct = recentAttempts.fold<int>(
+      final correct = latestAttempts.fold<int>(
         0,
         (sum, attempt) => sum + attempt.correctQuestions,
       );
-      final examAccuracyPenalty = answered >= 5
-          ? (((1 - (correct / answered).clamp(0, 1)) * 30).round())
-          : 0;
-      final recentStudy = sessions.where(
-        (s) =>
-            s.subjectId == subject.id &&
-            s.isFocusSession &&
-            !s.startedAt.isBefore(
-              current.subtract(const Duration(days: 14)),
-            ),
-      ).fold<int>(0, (sum, s) => sum + s.durationMinutes);
+      final examErrorRate = answered >= 5
+          ? (1 - (correct / answered).clamp(0.0, 1.0)).toDouble()
+          : 0.0;
 
-      final diagnosticScore = diagnosticScores[subject.id];
-      final diagnosticGap = diagnosticScore == null
-          ? (branchDiagnosticScore == null ? 0 : (subject.targetMastery - branchDiagnosticScore).clamp(0, 100))
+      final recentlyStudied = sessions.any((session) =>
+          session.subjectId == subject.id &&
+          session.isFocusSession &&
+          session.durationMinutes > 0 &&
+          !session.startedAt.isBefore(
+            current.subtract(const Duration(days: 14)),
+          ));
+      final diagnosticScore =
+          diagnosticScores[subject.id] ?? branchDiagnosticScore;
+      final effectiveDiagnosticGap = diagnosticScore == null
+          ? 0
           : (subject.targetMastery - diagnosticScore).clamp(0, 100);
-      final gap = (subject.targetMastery - mastery).clamp(0, 100);
-      final score = gap * 2 +
-          subjectMistakes.length * 8 +
-          dueMistakes * 7 +
-          dueReviews * 5 +
-          dueTasks * 4 +
-          examPressure +
-          examAccuracyPenalty +
-          (recentStudy == 0 ? 15 : 0) +
-          (studyMinutes == 0 ? 20 : 0) +
-          diagnosticGap * 2;
-      if (score <= 0) continue;
 
-      subjectLessons.sort((a, b) => a.mastery.compareTo(b.mastery));
-      candidates.add(
-        _Candidate(
-          subject: subject,
-          weakestLesson: subjectLessons.isEmpty ? null : subjectLessons.first,
-          score: score,
-          mistakeCount: subjectMistakes.length,
-          dueReviews: dueMistakes + dueReviews,
-          gap: gap,
-          examAccuracyPenalty: examAccuracyPenalty,
-        ),
-      );
-    }
-
-    candidates.sort((a, b) => b.score.compareTo(a.score));
-
-    var left = availableMinutes.clamp(0, 600);
-    for (final candidate in candidates) {
-      if (left <= 0) break;
-      final diagnosticScore = diagnosticScores[candidate.subject.id];
-      final effectiveDiagnosticScore = diagnosticScore ?? branchDiagnosticScore;
-      final minutes = ((effectiveDiagnosticScore != null && effectiveDiagnosticScore < 50) || candidate.gap >= 35 ||
-              candidate.mistakeCount >= 3 ||
-              candidate.examAccuracyPenalty >= 15)
+      final hasUrgentNeed = effectiveDiagnosticGap >= 35 ||
+          mastery <= 40 ||
+          subjectMistakes.length >= 3 ||
+          examErrorRate >= 0.5;
+      final estimatedMinutes = hasUrgentNeed
           ? 30
-          : candidate.dueReviews > 0
+          : totalDueReviews > 0
               ? 20
               : 15;
-      final allocated = minutes.clamp(10, left);
-      final action = effectiveDiagnosticScore != null && effectiveDiagnosticScore < 50
-          ? AdaptiveStudyAction.focusLesson
-          : candidate.examAccuracyPenalty >= 15
-              ? AdaptiveStudyAction.practiceQuestions
-              : candidate.dueReviews > 0
-                  ? AdaptiveStudyAction.spacedReview
-                  : candidate.mistakeCount > 0
-                      ? AdaptiveStudyAction.reviewMistakes
-                      : AdaptiveStudyAction.focusLesson;
-      final reason = effectiveDiagnosticScore != null && effectiveDiagnosticScore < 50
-          ? 'اختبار المستوى: $effectiveDiagnosticScore/100 — نبدأ من الأساسيات قبل التدريب المتقدم'
-          : candidate.examAccuracyPenalty >= 15
-          ? 'دقة الاختبارات الأخيرة منخفضة وتحتاج تدريباً إضافياً'
-          : candidate.dueReviews > 0
-              ? 'لديك ${candidate.dueReviews} مراجعة مستحقة'
-              : candidate.mistakeCount > 0
-                  ? 'لديك ${candidate.mistakeCount} أخطاء تحتاج تثبيتاً'
-                  : 'فجوة الإتقان عن الهدف ${candidate.gap}%';
-      result.add(
-        AdaptiveStudyItem(
-          subjectId: candidate.subject.id,
-          lessonId: candidate.weakestLesson?.id,
-          title: candidate.weakestLesson?.title ?? 'مراجعة ${candidate.subject.name}',
-          reason: reason,
-          minutes: allocated,
-          priority: result.length + 1,
-          action: action,
-        ),
-      );
-      left -= allocated;
+
+      signals.add(StudyPrioritySignals(
+        conceptId: 'subject:${subject.id}',
+        title: subject.name,
+        mastery: mastery,
+        targetMastery: subject.targetMastery,
+        recentMistakeCount: subjectMistakes.length,
+        dueReviews: totalDueReviews,
+        dueTasks: dueTasks,
+        examErrorRate: examErrorRate,
+        diagnosticScore: diagnosticScore,
+        daysUntilExam: daysUntilExam,
+        estimatedMinutes: estimatedMinutes,
+        recentlyStudied: recentlyStudied,
+      ));
     }
 
-    return result;
+    final recommendations = AdaptivePlanEngine.build(
+      concepts: signals,
+      availableMinutes: availableMinutes,
+      now: current,
+    );
+
+    return List.unmodifiable([
+      for (var index = 0; index < recommendations.length; index++)
+        _toAdaptiveItem(
+          recommendation: recommendations[index],
+          subjectId: int.parse(
+            recommendations[index].conceptId.substring('subject:'.length),
+          ),
+          lesson: weakestLessons[int.parse(
+            recommendations[index].conceptId.substring('subject:'.length),
+          )],
+          priority: index + 1,
+        ),
+    ]);
   }
-}
 
-class _Candidate {
-  const _Candidate({
-    required this.subject,
-    required this.weakestLesson,
-    required this.score,
-    required this.mistakeCount,
-    required this.dueReviews,
-    required this.gap,
-    required this.examAccuracyPenalty,
-  });
-
-  final Subject subject;
-  final Lesson? weakestLesson;
-  final int score;
-  final int mistakeCount;
-  final int dueReviews;
-  final int gap;
-  final int examAccuracyPenalty;
+  static AdaptiveStudyItem _toAdaptiveItem({
+    required StudyRecommendationV2 recommendation,
+    required int subjectId,
+    required Lesson? lesson,
+    required int priority,
+  }) {
+    final action = switch (recommendation.action) {
+      StudyAction.foundationStudy ||
+      StudyAction.prerequisiteReview ||
+      StudyAction.learnConcept =>
+        AdaptiveStudyAction.focusLesson,
+      StudyAction.dueReview => AdaptiveStudyAction.spacedReview,
+      StudyAction.repairMistakes => AdaptiveStudyAction.reviewMistakes,
+      StudyAction.practice => AdaptiveStudyAction.practiceQuestions,
+    };
+    return AdaptiveStudyItem(
+      subjectId: subjectId,
+      lessonId: lesson?.id,
+      title: lesson?.title ?? 'مراجعة ${recommendation.title}',
+      reason: recommendation.reason,
+      minutes: recommendation.minutes,
+      priority: priority,
+      action: action,
+    );
+  }
 }
