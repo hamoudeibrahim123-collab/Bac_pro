@@ -244,6 +244,16 @@ class StudyRecommendationV2 {
   final String reason;
 }
 
+class _RankedConcept {
+  const _RankedConcept({
+    required this.signal,
+    required this.score,
+  });
+
+  final StudyPrioritySignals signal;
+  final double score;
+}
+
 /// Deterministic, explainable ranking with a hard daily time budget.
 /// Weights are centralized here so they can later be calibrated from outcomes.
 class AdaptivePlanEngine {
