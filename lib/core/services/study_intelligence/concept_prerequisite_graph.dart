@@ -42,9 +42,10 @@ class PrerequisiteStatus {
 
 /// Validates and evaluates prerequisite relationships without mutating nodes.
 class ConceptPrerequisiteGraph {
-  ConceptPrerequisiteGraph(Iterable<ConceptNode> nodes)
-      : nodes = List.unmodifiable(nodes),
-        _byId = _index(nodes);
+  ConceptPrerequisiteGraph(Iterable<ConceptNode> input)
+      : this._(List.unmodifiable(input));
+
+  ConceptPrerequisiteGraph._(this.nodes) : _byId = _index(nodes);
 
   final List<ConceptNode> nodes;
   final Map<String, ConceptNode> _byId;
