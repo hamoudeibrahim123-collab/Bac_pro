@@ -10,21 +10,28 @@ class AppTheme {
 
   AppTheme._();
 
-  static const Color primary = Color(0xFF3157D5);
-  static const Color accentGold = Color(0xFFD4AF37);
-  static const Color darkBlue = Color(0xFF0D1B3D);
-  static const Color darkBlueSoft = Color(0xFF1A2855);
-  static const Color backgroundLight = Color(0xFFF5F7FB);
-  static const Color backgroundDark = Color(0xFF0D1B3D);
+  static const Color primary = Color(0xFF153E66);
+  static const Color accentGold = Color(0xFFF2BD62);
+  static const Color darkBlue = Color(0xFF092B4C);
+  static const Color darkBlueSoft = Color(0xFF123A60);
+  static const Color backgroundLight = Color(0xFFF3F6FA);
+  static const Color backgroundDark = Color(0xFF092B4C);
   static const Color white = Color(0xFFFFFFFF);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF64748B);
+  static const Color textPrimary = Color(0xFF102A43);
+  static const Color textSecondary = Color(0xFF60758B);
 
   static ThemeData _base(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,
       brightness: brightness,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    ).copyWith(
+      primary: primary,
+      onPrimary: white,
+      secondary: accentGold,
+      onSecondary: darkBlue,
+      tertiary: const Color(0xFF7898B5),
+      surface: isDark ? darkBlue : white,
     );
 
     final isDark = brightness == Brightness.dark;
