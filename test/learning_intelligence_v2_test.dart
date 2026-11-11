@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bac_pro/core/services/study_intelligence/learning_intelligence_v2.dart';
+import 'package:bac_pro/core/services/study_intelligence/concept_prerequisite_graph.dart';
 
 void main() {
   group('LearningIntelligenceEngine', () {
