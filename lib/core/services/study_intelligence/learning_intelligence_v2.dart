@@ -125,7 +125,8 @@ class LearningIntelligenceEngine {
     final successfulStreak = _leadingCorrectStreak(attempts);
     final averageDifficulty = recent.fold<int>(
           0,
-          (sum, attempt) => sum + attempt.difficulty.clamp(1, 5),
+          (sum, attempt) =>
+              sum + attempt.difficulty.clamp(1, 5).toInt(),
         ) /
         recent.length;
     final stabilityDays =
