@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bac_pro/core/services/study_intelligence/learning_intelligence_v2.dart';
 import 'package:bac_pro/core/services/study_intelligence/concept_prerequisite_graph.dart';
+import 'package:bac_pro/core/services/study_intelligence/learning_intelligence_v2.dart';
 
 void main() {
   group('LearningIntelligenceEngine', () {
@@ -186,4 +186,84 @@ void main() {
     expect(snapshot.suggestBreak, isTrue);
     expect(snapshot.loadRatio, greaterThan(1.2));
   });
+
+  group('ConceptPrerequisiteGraph', () {
+    test('requires every transitive prerequisite to meet its threshold', () {
+      final graph = ConceptPrerequisiteGraph(const [
+        ConceptNode(id: 'basics', title: 'الأساسيات', mastery: 60),
+        ConceptNode(
+          id: 'equations',
+          title: 'المعادلات',
+          mastery: 90,
+          prerequisiteIds: ['basics'],
+        ),
+        ConceptNode(
+          id: 'functions',
+          title: 'الدوال',
+          mastery: 10,
+          prerequisiteIds: ['equations'],
+        ),
+      ]);
+
+      final status = graph.statusFor('functions');
+      expect(status.isReady, isFalse);
+      expect(status.unmetConceptIds, contains('basics'));
+      expect(status.hasCycle, isFalse);
+      expect(status.hasMissingConcept, isFalse);
+    });
+
+    test('reports missing prerequisites and cycles without claiming readiness', () {
+      final graph = ConceptPrerequisiteGraph(const [
+        ConceptNode(
+          id: 'a',
+          title: 'A',
+          mastery: 100,
+          prerequisiteIds: ['b', 'missing'],
+        ),
+        ConceptNode(
+          id: 'b',
+          title: 'B',
+          mastery: 100,
+          prerequisiteIds: ['a'],
+        ),
+      ]);
+
+      final status = graph.statusFor('a');
+      expect(status.isReady, isFalse);
+      expect(status.hasCycle, isTrue);
+      expect(status.hasMissingConcept, isTrue);
+      final issueTypes = graph.validate().map((issue) => issue.type);
+      expect(issueTypes, contains(ConceptGraphIssueType.cycle));
+      expect(issueTypes, contains(ConceptGraphIssueType.missingPrerequisite));
+    });
+
+    test('accepts ready prerequisites and rejects unknown concept IDs', () {
+      final graph = ConceptPrerequisiteGraph(const [
+        ConceptNode(id: 'intro', title: 'مقدمة', mastery: 100),
+        ConceptNode(
+          id: 'next',
+          title: 'التالي',
+          mastery: 0,
+          prerequisiteIds: ['intro'],
+        ),
+      ]);
+
+      expect(graph.statusFor('next').isReady, isTrue);
+      expect(graph.statusFor('unknown').hasMissingConcept, isTrue);
+    });
+
+    test('detects duplicate concept identifiers', () {
+      final graph = ConceptPrerequisiteGraph(const [
+        ConceptNode(id: 'same', title: 'الأول', mastery: 80),
+        ConceptNode(id: 'same', title: 'الثاني', mastery: 80),
+      ]);
+      expect(
+        graph.validate().any(
+          (issue) => issue.type == ConceptGraphIssueType.duplicateId,
+        ),
+        isTrue,
+      );
+    });
+  });
+
 }
