@@ -68,6 +68,11 @@
 - Review security, accessibility, RTL, and localization.
 - Validate Android release and server deployment end-to-end.
 
+## CI and signing notes
+
+- The Flutter CI workflow materializes `android/key.properties` from the configured GitHub Actions signing secrets at runtime; no keystore or signing passwords are committed to the repository.
+- A release APK/AAB is considered validated only when the signed build and signature verification steps both pass.
+
 ## Acceptance gates
 
 A phase is complete only when its tests pass, docs are updated, no placeholder is presented as working functionality, and the change is reviewed against existing behavior. Do not merge this branch until CI passes and the owner reviews the pull request.
