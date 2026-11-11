@@ -290,9 +290,7 @@ class AdaptivePlanEngine {
                       : signal.recentErrorRate >= 0.35 ||
                               signal.recentMistakeCount > 0
                           ? StudyAction.repairMistakes
-                          : signal.mastery < signal.targetMastery
-                              ? StudyAction.practice
-                              : StudyAction.learnConcept;
+                          : StudyAction.learnConcept;
       final reason = _reason(signal, action);
       result.add(StudyRecommendationV2(
         conceptId: signal.conceptId,
