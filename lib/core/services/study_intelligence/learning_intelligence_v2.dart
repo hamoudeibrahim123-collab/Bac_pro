@@ -351,6 +351,9 @@ class AdaptivePlanEngine {
         }
         return 'معدل الأخطاء الحديث ${(signal.recentErrorRate * 100).round()}% ويحتاج معالجة';
       case StudyAction.practice:
+        if (signal.examErrorRate >= 0.5) {
+          return 'دقة الاختبارات الأخيرة منخفضة وتحتاج تدريباً إضافياً';
+        }
         return 'الإتقان الحالي ${signal.mastery}% والهدف ${signal.targetMastery}%';
       case StudyAction.learnConcept:
         return 'المفهوم جاهز للتوسّع والتعلم التالي';
