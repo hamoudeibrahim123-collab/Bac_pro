@@ -53,7 +53,7 @@ class AdaptiveStudyEngine {
           ? 0
           : (subjectLessons.fold<int>(
                     0,
-                    (sum, lesson) => sum + lesson.mastery.clamp(0, 100),
+                    (sum, lesson) => sum + lesson.mastery.clamp(0, 100).toInt(),
                   ) /
                   subjectLessons.length)
               .round();
