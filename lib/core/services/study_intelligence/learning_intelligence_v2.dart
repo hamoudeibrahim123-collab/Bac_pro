@@ -132,7 +132,8 @@ class LearningIntelligenceEngine {
         2 + successfulStreak * 1.6 + averageDifficulty * 1.2;
     final retention = (100 * math.exp(-daysSinceAttempt / stabilityDays))
         .round()
-        .clamp(0, 100);
+        .clamp(0, 100)
+        .toInt();
 
     final accuracyScore = weightedAccuracy * 100;
     final recentScore = recentAccuracy * 100;
@@ -144,7 +145,8 @@ class LearningIntelligenceEngine {
             calibrationScore * 0.10 +
             retention * 0.20)
         .round()
-        .clamp(0, 100);
+        .clamp(0, 100)
+        .toInt();
 
     final sampleReliability =
         (100 * (1 - math.exp(-attempts.length / 6))).round();
@@ -153,7 +155,8 @@ class LearningIntelligenceEngine {
     final reliability =
         (sampleReliability * 0.7 + freshnessReliability * 0.3)
             .round()
-            .clamp(0, 100);
+            .clamp(0, 100)
+            .toInt();
 
     return MasteryEstimate(
       score: score,
@@ -240,7 +243,7 @@ class AdaptivePlanEngine {
     required int availableMinutes,
     DateTime? now,
   }) {
-    var remaining = availableMinutes.clamp(0, 600);
+    var remaining = availableMinutes.clamp(0, 600).toInt();
     if (remaining < 10 || concepts.isEmpty) return const [];
 
     final ranked = concepts
@@ -265,8 +268,8 @@ class AdaptivePlanEngine {
           ? 15
           : signal.mastery < 40 || signal.recentErrorRate >= 0.5
               ? 30
-              : signal.estimatedMinutes.clamp(10, 30);
-      final allocated = math.min(desired, remaining);
+              : signal.estimatedMinutes.clamp(10, 30).toInt();
+      final allocated = math.min(desired, remaining).toInt();
       if (allocated < 10) continue;
 
       final action = !signal.prerequisitesReady
@@ -295,7 +298,7 @@ class AdaptivePlanEngine {
   static double _score(StudyPrioritySignals signal) {
     final masteryGap =
         (signal.targetMastery - signal.mastery).clamp(0, 100) / 100;
-    final errorRate = signal.recentErrorRate.clamp(0.0, 1.0);
+    final errorRate = signal.recentErrorRate.clamp(0.0, 1.0).toDouble();
     final reviewPressure = math.min(signal.dueReviews, 8) / 8;
     final examPressure = signal.daysUntilExam == null
         ? 0.0
@@ -361,9 +364,10 @@ class StudyLoadAnalyzer {
             !session.startedAt.isAfter(current))
         .fold<int>(
           0,
-          (sum, session) => sum + session.durationMinutes.clamp(0, 600),
+          (sum, session) =>
+              sum + session.durationMinutes.clamp(0, 600).toInt(),
         );
-    final capacity = dailyCapacityMinutes.clamp(0, 600);
+    final capacity = dailyCapacityMinutes.clamp(0, 600).toInt();
     final average = (total / 7).round();
     final ratio = capacity == 0 ? 0.0 : average / capacity;
     return StudyLoadSnapshot(
