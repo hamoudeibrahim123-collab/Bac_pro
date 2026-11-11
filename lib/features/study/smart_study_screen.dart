@@ -186,7 +186,7 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
               icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked),
               onPressed: () => _togglePlanItem(key),
             ),
-            onTap: () => _openAction(context, x.action),
+            onTap: () => _openAction(context, x),
           ),
         );
       }),
@@ -194,8 +194,12 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     ]));
   }
 
-  void _openAction(BuildContext context, AdaptiveStudyAction action) {
-    final route = switch (action) {
+  void _openAction(BuildContext context, AdaptiveStudyItem item) {
+    if (item.action == AdaptiveStudyAction.focusLesson && item.lessonId != null) {
+      context.push(AppRoutes.lessonFocusFor(item.lessonId!));
+      return;
+    }
+    final route = switch (item.action) {
       AdaptiveStudyAction.reviewMistakes => AppRoutes.mistakes,
       AdaptiveStudyAction.spacedReview => AppRoutes.reviews,
       AdaptiveStudyAction.practiceQuestions => AppRoutes.questions,
