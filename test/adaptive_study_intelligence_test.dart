@@ -116,6 +116,79 @@ void main() {
     expect(plan.single.action, AdaptiveStudyAction.practiceQuestions);
   });
 
+  test('lesson-level planning targets the lesson with its own mistakes and tasks', () {
+    final subject = Subject(
+      id: 21,
+      name: 'رياضيات',
+      colorHex: '#3157D5',
+      icon: null,
+      coefficient: 5,
+      targetMastery: 80,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    Lesson makeLesson(int id, String title, int mastery) => Lesson(
+          id: id,
+          subjectId: 21,
+          title: title,
+          description: null,
+          mastery: mastery,
+          estimatedMinutes: 20,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
+    final lessons = [
+      makeLesson(210, 'الدوال', 75),
+      makeLesson(211, 'المتتاليات', 75),
+    ];
+    final mistakes = [
+      Mistake(
+        id: 1,
+        questionId: null,
+        subjectId: 21,
+        lessonId: 211,
+        category: 'understanding',
+        note: null,
+        repetitions: 2,
+        mastery: 20,
+        nextReviewAt: DateTime(2026, 9, 1),
+        createdAt: DateTime(2026, 8, 1),
+        updatedAt: DateTime(2026, 8, 1),
+      ),
+    ];
+    final tasks = [
+      Task(
+        id: 1,
+        title: 'إصلاح أخطاء المتتاليات',
+        description: null,
+        subjectId: 21,
+        lessonId: 211,
+        dueDate: DateTime(2026, 9, 1),
+        priority: 4,
+        estimatedMinutes: 20,
+        completed: false,
+        completedAt: null,
+        createdAt: DateTime(2026, 8, 1),
+        updatedAt: DateTime(2026, 8, 1),
+      ),
+    ];
+
+    final plan = AdaptiveStudyEngine.build(
+      subjects: [subject],
+      lessons: lessons,
+      mistakes: mistakes,
+      sessions: const [],
+      tasks: tasks,
+      availableMinutes: 30,
+      now: DateTime(2026, 9, 2),
+    );
+
+    expect(plan, isNotEmpty);
+    expect(plan.first.lessonId, 211);
+    expect(plan.first.title, 'المتتاليات');
+    expect(plan.first.action, AdaptiveStudyAction.reviewMistakes);
+  });
+
   test('diagnostic level steers weak subject toward foundation study', () {
     final subject = Subject(
       id: 9,
