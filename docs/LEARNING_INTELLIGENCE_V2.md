@@ -31,3 +31,8 @@ The weights are initial product heuristics. They must be evaluated against real 
 ## Current limitation
 
 This is the first integrated domain foundation. Phase 2 must add a concept graph and persisted attempt history through safe Drift migrations. Phase 3 should enrich the planner with concept-level evidence and feedback capture, then expose explanations and recovery actions in the UI.
+
+
+## Prerequisite graph foundation
+
+`ConceptPrerequisiteGraph` is an in-memory curriculum layer. It checks transitive prerequisites against each node's mastery threshold and fails closed when a prerequisite is missing or a cycle exists. Validation also reports duplicate concept IDs. This layer deliberately does not persist curriculum data yet; the next step is to map a stable curriculum identifier strategy and Drift migration/restore behavior before adding tables.
