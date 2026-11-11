@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This module introduces a new, isolated domain layer for richer learning evidence and explainable study planning. It does not yet replace the current planner or change persisted schema. This isolation allows regression-tested behavior to be reviewed before migration and UI integration.
+This module introduces a new, isolated domain layer for richer learning evidence and explainable study planning. The existing `AdaptiveStudyEngine` now adapts its current Drift models into this domain planner while preserving its public API and current screens. This first integration does not change the persisted schema.
 
 ## Mastery estimate
 
@@ -30,4 +30,4 @@ The weights are initial product heuristics. They must be evaluated against real 
 
 ## Current limitation
 
-This is the first domain foundation. Phase 2 must add a concept graph and persisted attempt history through safe Drift migrations. Phase 3 must connect the new engine to the existing repositories and UI, with regression coverage for current study plans.
+This is the first integrated domain foundation. Phase 2 must add a concept graph and persisted attempt history through safe Drift migrations. Phase 3 should enrich the planner with concept-level evidence and feedback capture, then expose explanations and recovery actions in the UI.
