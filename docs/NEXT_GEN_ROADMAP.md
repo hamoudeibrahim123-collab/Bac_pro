@@ -27,7 +27,8 @@
 - Add deterministic unit tests for empty evidence, stale evidence, hints, prerequisites, ranking, and budget constraints.
 
 ### Phase 2 — Persisted learning graph and history
-- Design versioned Drift migrations for concepts, prerequisite edges, question-attempt evidence, and mastery snapshots.
+- [x] Add an in-memory prerequisite graph with transitive mastery checks, missing-edge detection, duplicate-ID checks, and cycle detection.
+- [ ] Design versioned Drift migrations for concepts, prerequisite edges, question-attempt evidence, and mastery snapshots.
 - Keep imported curriculum metadata separate from student-specific progress.
 - Add repository and use-case boundaries; do not let widgets mutate domain state directly.
 - Add migration, rollback/restore, and data-integrity tests.
