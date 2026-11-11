@@ -17,6 +17,16 @@
 - The current code in `lib/app/app.dart` already invokes `AppTheme.light()` and `AppTheme.dark()`; the older `analyze.txt` report is stale for those two reported type errors.
 - Existing CI runs formatting, analysis, Flutter tests, server tests, E2E, and release packaging when signing secrets are configured.
 
+## Brand identity alignment
+
+- Use the supplied mountain, graduation-cap, and telescope artwork as the visual source of truth for the external launcher icon.
+- Keep the internal interface visually related through deep navy foundations, warm gold highlights, cool glacier-blue supporting tones, and calm off-white surfaces.
+- Use gold for meaningful emphasis and progress, not as a dominant fill on every component; preserve readable contrast in light and dark modes.
+- Keep the logo itself distinctive and avoid repeating the full mark in every screen. Internal screens should echo its palette, geometry, and educational/outlook motifs with restraint.
+- [x] Align shared Material 3 theme tokens with the navy-and-gold brand palette.
+- [ ] Replace Android launcher assets with density-appropriate exports of the supplied source artwork and verify adaptive/legacy launcher rendering on device.
+- [ ] Audit onboarding, dashboard, study, exam, and settings screens for consistent spacing, hierarchy, contrast, and brand accents.
+
 ## Phased delivery
 
 ### Phase 1 — Learning intelligence foundation
