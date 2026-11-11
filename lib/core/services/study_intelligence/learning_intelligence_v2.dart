@@ -182,6 +182,7 @@ class LearningIntelligenceEngine {
 }
 
 enum StudyAction {
+  foundationStudy,
   prerequisiteReview,
   dueReview,
   repairMistakes,
@@ -196,7 +197,12 @@ class StudyPrioritySignals {
     required this.mastery,
     required this.targetMastery,
     this.recentErrorRate = 0,
+    this.recentMistakeCount = 0,
     this.dueReviews = 0,
+    this.dueTasks = 0,
+    this.examErrorRate = 0,
+    this.diagnosticScore,
+
     this.daysUntilExam,
     this.estimatedMinutes = 20,
     this.prerequisitesReady = true,
@@ -208,7 +214,11 @@ class StudyPrioritySignals {
   final int mastery;
   final int targetMastery;
   final double recentErrorRate;
+  final int recentMistakeCount;
   final int dueReviews;
+  final int dueTasks;
+  final double examErrorRate;
+  final int? diagnosticScore;
   final int? daysUntilExam;
   final int estimatedMinutes;
   final bool prerequisitesReady;
@@ -264,23 +274,25 @@ class AdaptivePlanEngine {
     for (final item in ranked) {
       if (remaining < 10) break;
       final signal = item.signal;
-      final desired = signal.dueReviews > 0
-          ? 15
-          : signal.mastery < 40 || signal.recentErrorRate >= 0.5
-              ? 30
-              : signal.estimatedMinutes.clamp(10, 30).toInt();
+      final desired = signal.estimatedMinutes.clamp(10, 30).toInt();
       final allocated = math.min(desired, remaining).toInt();
       if (allocated < 10) continue;
 
-      final action = !signal.prerequisitesReady
-          ? StudyAction.prerequisiteReview
-          : signal.dueReviews > 0
-              ? StudyAction.dueReview
-              : signal.recentErrorRate >= 0.35
-                  ? StudyAction.repairMistakes
-                  : signal.mastery < signal.targetMastery
+      final action = signal.diagnosticScore != null &&
+              signal.diagnosticScore! < 50
+          ? StudyAction.foundationStudy
+          : !signal.prerequisitesReady
+              ? StudyAction.prerequisiteReview
+              : signal.dueReviews > 0
+                  ? StudyAction.dueReview
+                  : signal.examErrorRate >= 0.5
                       ? StudyAction.practice
-                      : StudyAction.learnConcept;
+                      : signal.recentErrorRate >= 0.35 ||
+                              signal.recentMistakeCount > 0
+                          ? StudyAction.repairMistakes
+                          : signal.mastery < signal.targetMastery
+                              ? StudyAction.practice
+                              : StudyAction.learnConcept;
       final reason = _reason(signal, action);
       result.add(StudyRecommendationV2(
         conceptId: signal.conceptId,
@@ -300,6 +312,12 @@ class AdaptivePlanEngine {
         (signal.targetMastery - signal.mastery).clamp(0, 100) / 100;
     final errorRate = signal.recentErrorRate.clamp(0.0, 1.0).toDouble();
     final reviewPressure = math.min(signal.dueReviews, 8) / 8;
+    final taskPressure = math.min(signal.dueTasks, 6) / 6;
+    final mistakePressure = math.min(signal.recentMistakeCount, 6) / 6;
+    final examError = signal.examErrorRate.clamp(0.0, 1.0).toDouble();
+    final diagnosticPressure = signal.diagnosticScore == null
+        ? 0.0
+        : (100 - signal.diagnosticScore!.clamp(0, 100)) / 100;
     final examPressure = signal.daysUntilExam == null
         ? 0.0
         : signal.daysUntilExam! <= 0
@@ -308,21 +326,30 @@ class AdaptivePlanEngine {
     final prerequisitePressure = signal.prerequisitesReady ? 0.0 : 0.25;
     final recencyPenalty = signal.recentlyStudied ? 0.08 : 0.0;
 
-    return masteryGap * 0.35 +
-        errorRate * 0.25 +
-        reviewPressure * 0.18 +
-        examPressure * 0.12 +
+    return masteryGap * 0.30 +
+        errorRate * 0.18 +
+        mistakePressure * 0.10 +
+        reviewPressure * 0.16 +
+        taskPressure * 0.06 +
+        examError * 0.08 +
+        diagnosticPressure * 0.08 +
+        examPressure * 0.10 +
         prerequisitePressure -
         recencyPenalty;
   }
 
   static String _reason(StudyPrioritySignals signal, StudyAction action) {
     switch (action) {
+      case StudyAction.foundationStudy:
+        return 'اختبار المستوى: ${signal.diagnosticScore}/100 — نبدأ بتثبيت الأساسيات';
       case StudyAction.prerequisiteReview:
         return 'راجع المتطلبات السابقة أولاً حتى لا تبني مفهوماً جديداً على أساس غير ثابت';
       case StudyAction.dueReview:
         return 'لديك ${signal.dueReviews} مراجعة مستحقة لهذا المفهوم';
       case StudyAction.repairMistakes:
+        if (signal.recentMistakeCount > 0) {
+          return 'لديك ${signal.recentMistakeCount} أخطاء تحتاج إلى معالجة';
+        }
         return 'معدل الأخطاء الحديث ${(signal.recentErrorRate * 100).round()}% ويحتاج معالجة';
       case StudyAction.practice:
         return 'الإتقان الحالي ${signal.mastery}% والهدف ${signal.targetMastery}%';
