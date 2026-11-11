@@ -72,6 +72,24 @@ jobs:
           echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape(value):
+              return value.replace("\\\\", "\\\\\\\\").replace(":", "\\\\:").replace("=", "\\\\=").replace(" ", "\\\\ ")
+
+          values = {
+              "storeFile": os.environ["ANDROID_KEYSTORE_PATH"],
+              "storePassword": os.environ["ANDROID_KEYSTORE_PASSWORD"],
+              "keyAlias": os.environ["ANDROID_KEY_ALIAS"],
+              "keyPassword": os.environ["ANDROID_KEY_PASSWORD"],
+          }
+          Path("android/key.properties").write_text(
+              "".join(f"{key}={escape(value)}\\n" for key, value in values.items()),
+              encoding="utf-8",
+          )
+          PY
 
       - name: Build Android APK
         env:

@@ -24,8 +24,9 @@
 - Use gold for meaningful emphasis and progress, not as a dominant fill on every component; preserve readable contrast in light and dark modes.
 - Keep the logo itself distinctive and avoid repeating the full mark in every screen. Internal screens should echo its palette, geometry, and educational/outlook motifs with restraint.
 - [x] Align shared Material 3 theme tokens with the navy-and-gold brand palette.
+- [x] Reuse the supplied artwork in a shared Flutter brand-mark component on onboarding, dashboard, and sign-in entry points.
 - [ ] Replace Android launcher assets with density-appropriate exports of the supplied source artwork and verify adaptive/legacy launcher rendering on device.
-- [ ] Audit onboarding, dashboard, study, exam, and settings screens for consistent spacing, hierarchy, contrast, and brand accents.
+- [ ] Audit onboarding, dashboard, study, exam, and settings screens for consistent spacing, hierarchy, contrast, and brand accents; onboarding, dashboard, and sign-in entry points now use the shared supplied mark.
 
 ## Phased delivery
 
