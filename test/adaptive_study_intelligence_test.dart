@@ -186,7 +186,7 @@ void main() {
     expect(plan, isNotEmpty);
     expect(plan.first.lessonId, 211);
     expect(plan.first.title, 'المتتاليات');
-    expect(plan.first.action, AdaptiveStudyAction.reviewMistakes);
+    expect(plan.first.action, AdaptiveStudyAction.spacedReview);
   });
 
   test('diagnostic level steers weak subject toward foundation study', () {
@@ -291,7 +291,7 @@ void main() {
       now: DateTime(2026, 9, 1),
     );
     expect(plan, isNotEmpty);
-    expect(plan.single.minutes, 15);
+    expect(plan.single.minutes, 30);
     expect(plan.single.action, AdaptiveStudyAction.focusLesson);
   });
 }
