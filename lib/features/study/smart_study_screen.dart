@@ -6,6 +6,7 @@ import '../../core/router/app_router.dart';
 import '../../database/database_repositories.dart';
 import '../../database/app_database.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
+import '../../core/services/study_intelligence/learning_intelligence_v2.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/student_branch_context.dart';
 import '../exams/exam_attempt_repository.dart';
@@ -94,6 +95,16 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final attempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
     final diagnosticScores = ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
     final branchDiagnosticScore = ref.watch(branchDiagnosticScoreProvider).value;
+    final studyLoad = StudyLoadAnalyzer.analyze(
+      sessions: [
+        for (final session in sessions)
+          (
+            startedAt: session.startedAt,
+            durationMinutes: session.durationMinutes,
+          ),
+      ],
+      dailyCapacityMinutes: dailyGoal,
+    );
     final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, reviews: reviews, exams: exams, examAttempts: attempts, diagnosticScores: diagnosticScores, branchDiagnosticScore: branchDiagnosticScore, availableMinutes: minutes);
     final totalLessons = lessons.length;
     final mastered = lessons.where((x) => x.mastery >= 80).length;
@@ -134,6 +145,28 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
         const Text('تتغير الأولويات حسب الإتقان والأخطاء والمراجعات والامتحانات الأخيرة.'),
         Row(children: [const Text('الوقت المتاح: '), DropdownButton<int>(value: minutes, items: [30,60,90,120,180].map((x) => DropdownMenuItem(value: x, child: Text(x.toString() + ' دقيقة'))).toList(), onChanged: (v) => setState(() => minutes = v ?? 90))])
       ]))),
+      Card(
+        child: ListTile(
+          leading: Icon(
+            studyLoad.suggestBreak
+                ? Icons.battery_alert
+                : Icons.battery_charging_full,
+            color: studyLoad.suggestBreak
+                ? Theme.of(context).colorScheme.error
+                : null,
+          ),
+          title: Text(
+            studyLoad.suggestBreak
+                ? 'حمل دراسي مرتفع — خذ استراحة'
+                : 'وتيرة الدراسة ضمن قدرتك المعلنة',
+          ),
+          subtitle: Text(
+            'آخر 7 أيام: ${studyLoad.minutesLastSevenDays} دقيقة '
+            '• المتوسط اليومي: ${studyLoad.averageMinutesPerDay} دقيقة '
+            '• قدرتك: ${studyLoad.capacityMinutesPerDay} دقيقة/يوم',
+          ),
+        ),
+      ),
       Card(child: ListTile(leading: SizedBox(width: 34, height: 34, child: readiness == null ? const Icon(Icons.info_outline) : CircularProgressIndicator(value: readiness / 100)), title: Text(readiness == null ? 'الجاهزية: بيانات غير كافية' : 'مؤشر الجاهزية: ' + readiness.toString() + '%'), subtitle: Text('يعتمد على بيانات المنهج والامتحانات والأخطاء والمراجعة. إتقان: ' + mastery.toString() + '% • مواد تحت الهدف: ' + weak.toString()))),
       if (plan.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('لا توجد إشارة كافية لبناء خطة. أضف مواد ودروساً وسجّل جلسات دراسة.'))),
       ...plan.map((x) {
