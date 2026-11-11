@@ -301,7 +301,9 @@ void main() {
     expect(plan, isNotEmpty);
     expect(plan.first.lessonId, 410);
     expect(plan.firstWhere((item) => item.lessonId == 411).action, AdaptiveStudyAction.focusLesson);
-    expect(plan.firstWhere((item) => item.lessonId == 411).reason, contains('المتطلبات السابقة'));
+    final advanced = plan.firstWhere((item) => item.lessonId == 411);
+    expect(advanced.reason, contains('المتطلبات السابقة'));
+    expect(advanced.unmetPrerequisiteLessonIds, contains(410));
   });
 
 }

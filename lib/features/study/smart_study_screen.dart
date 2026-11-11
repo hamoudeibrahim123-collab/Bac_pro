@@ -176,7 +176,11 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
           child: ListTile(
             leading: CircleAvatar(child: Text(x.priority.toString())),
             title: Text(x.title, style: TextStyle(decoration: done ? TextDecoration.lineThrough : null)),
-            subtitle: Text('${x.reason} • ${x.minutes} دقيقة'),
+            subtitle: Text(
+              x.unmetPrerequisiteLessonIds.isEmpty
+                  ? '${x.reason} • ${x.minutes} دقيقة'
+                  : '${x.reason} • المتطلبات السابقة: ${x.unmetPrerequisiteLessonIds.join('، ')} • ${x.minutes} دقيقة',
+            ),
             trailing: IconButton(
               tooltip: done ? 'إلغاء الإنجاز' : 'تمت المهمة',
               icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked),

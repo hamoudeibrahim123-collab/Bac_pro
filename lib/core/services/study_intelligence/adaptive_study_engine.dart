@@ -13,6 +13,7 @@ class AdaptiveStudyItem {
     required this.minutes,
     required this.priority,
     required this.action,
+    this.unmetPrerequisiteLessonIds = const [],
   });
 
   final int subjectId;
@@ -22,6 +23,7 @@ class AdaptiveStudyItem {
   final int minutes;
   final int priority;
   final AdaptiveStudyAction action;
+  final List<int> unmetPrerequisiteLessonIds;
 }
 
 class AdaptiveStudyEngine {
@@ -224,6 +226,13 @@ class AdaptiveStudyEngine {
             subjectId: target.subject.id,
             lesson: target.lesson,
             priority: index + 1,
+            unmetPrerequisiteLessonIds: target.lesson == null
+                ? const []
+                : graph.statusFor(recommendations[index].conceptId)
+                    .unmetConceptIds
+                    .map((id) => int.tryParse(id.replaceFirst('lesson:', '')))
+                    .whereType<int>()
+                    .toList(growable: false),
           ),
     ]);
   }
@@ -233,6 +242,7 @@ class AdaptiveStudyEngine {
     required int subjectId,
     required Lesson? lesson,
     required int priority,
+    List<int> unmetPrerequisiteLessonIds = const [],
   }) {
     final action = switch (recommendation.action) {
       StudyAction.foundationStudy ||
@@ -251,6 +261,7 @@ class AdaptiveStudyEngine {
       minutes: recommendation.minutes,
       priority: priority,
       action: action,
+      unmetPrerequisiteLessonIds: unmetPrerequisiteLessonIds,
     );
   }
 }
