@@ -323,7 +323,7 @@ class AdaptivePlanEngine {
             ? 1.0
             : (1 / (1 + signal.daysUntilExam! / 14));
     final prerequisitePressure = signal.prerequisitesReady ? 0.0 : 0.25;
-    final recencyPenalty = signal.recentlyStudied ? 0.08 : 0.0;
+    final studyGapPressure = signal.recentlyStudied ? 0.0 : 0.08;
 
     return masteryGap * 0.30 +
         errorRate * 0.18 +
@@ -333,8 +333,8 @@ class AdaptivePlanEngine {
         examError * 0.08 +
         diagnosticPressure * 0.08 +
         examPressure * 0.10 +
-        prerequisitePressure -
-        recencyPenalty;
+        prerequisitePressure +
+        studyGapPressure;
   }
 
   static String _reason(StudyPrioritySignals signal, StudyAction action) {
