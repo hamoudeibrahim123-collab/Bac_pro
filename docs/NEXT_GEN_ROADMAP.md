@@ -23,7 +23,8 @@
 - Add evidence-based concept mastery estimates with recency, difficulty, hint use, confidence calibration, retention, and reliability.
 - Add an explainable plan ranker with prerequisite readiness, review pressure, recent error rate, exam proximity, and a strict time budget.
 - Add a study-load indicator based only on observed study sessions and the student's declared daily capacity.
-- Adapt existing subject, lesson, mistake, review, task, exam, and diagnostic data into the new planner while preserving the existing planner API.
+- [x] Adapt the planner to rank individual lessons using lesson-linked mistakes, due reviews, tasks, recent study sessions, diagnostics, and subject exam performance while preserving its existing API.
+- [x] Surface the seven-day study-load signal on the daily-plan screen without silently changing the student's chosen time budget.
 - Add deterministic unit tests for empty evidence, stale evidence, hints, prerequisites, ranking, and budget constraints.
 
 ### Phase 2 — Persisted learning graph and history
