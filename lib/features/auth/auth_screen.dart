@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/auth_repository.dart';
+import '../../core/widgets/brand_mark.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -75,7 +76,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               padding: const EdgeInsets.all(18),
               child: Column(
                 children: [
-                  const Icon(Icons.lock_outline, size: 48),
+                  const BrandMark(size: 76),
+                  const SizedBox(height: 10),
                   const SizedBox(height: 10),
                   Text(
                     'الحساب اختياري',

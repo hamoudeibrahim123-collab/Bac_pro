@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/brand_mark.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/study_intelligence/student_learning_report.dart';
@@ -65,19 +66,7 @@ class DashboardScreen extends ConsumerWidget {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: AppTheme.darkBlue,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: const Icon(
-                Icons.school_rounded,
-                color: AppTheme.accentGold,
-                size: 21,
-              ),
-            ),
+            const BrandMark(size: 34),
             const SizedBox(width: 10),
             const Text('باك برو'),
           ],
