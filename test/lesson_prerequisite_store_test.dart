@@ -26,6 +26,46 @@ void main() {
       expect(await store.read('scientific'), isEmpty);
       expect(await store.read('literary'), {10: [7]});
     });
+    test('concurrent edge toggles preserve every latest mutation', () async {
+      SharedPreferences.setMockInitialValues({});
+      const store = LessonPrerequisiteStore();
+      await Future.wait([
+        store.setPrerequisite(
+          branch: 'scientific',
+          lessonId: 20,
+          prerequisiteId: 1,
+          enabled: true,
+        ),
+        store.setPrerequisite(
+          branch: 'scientific',
+          lessonId: 20,
+          prerequisiteId: 2,
+          enabled: true,
+        ),
+        store.setPrerequisite(
+          branch: 'scientific',
+          lessonId: 20,
+          prerequisiteId: 3,
+          enabled: true,
+        ),
+      ]);
+      expect(await store.read('scientific'), {20: [1, 2, 3]});
+      await Future.wait([
+        store.setPrerequisite(
+          branch: 'scientific',
+          lessonId: 20,
+          prerequisiteId: 2,
+          enabled: false,
+        ),
+        store.setPrerequisite(
+          branch: 'scientific',
+          lessonId: 20,
+          prerequisiteId: 4,
+          enabled: true,
+        ),
+      ]);
+      expect(await store.read('scientific'), {20: [1, 3, 4]});
+    });
     test('keys are isolated by branch', () {
       expect(LessonPrerequisiteStore.storageKey('scientific'), 'lesson_prerequisites_v1_scientific');
       expect(LessonPrerequisiteStore.storageKey('literary'), isNot(LessonPrerequisiteStore.storageKey('scientific')));
