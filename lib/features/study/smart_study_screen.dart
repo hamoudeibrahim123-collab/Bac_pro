@@ -7,6 +7,7 @@ import '../../database/database_repositories.dart';
 import '../../database/app_database.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../../core/services/study_intelligence/learning_intelligence_v2.dart';
+import '../../core/services/lesson_prerequisite_store.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/student_branch_context.dart';
 import '../exams/exam_attempt_repository.dart';
@@ -95,6 +96,7 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
     final attempts = ref.watch(branchExamAttemptsProvider).value ?? const <ExamAttempt>[];
     final diagnosticScores = ref.watch(diagnosticScoresProvider).value ?? const <int, int>{};
     final branchDiagnosticScore = ref.watch(branchDiagnosticScoreProvider).value;
+    final lessonPrerequisites = ref.watch(lessonPrerequisitesProvider).value ?? const <int, List<int>>{};
     final studyLoad = StudyLoadAnalyzer.analyze(
       sessions: [
         for (final session in sessions)
@@ -105,7 +107,7 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
       ],
       dailyCapacityMinutes: dailyGoal,
     );
-    final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, reviews: reviews, exams: exams, examAttempts: attempts, diagnosticScores: diagnosticScores, branchDiagnosticScore: branchDiagnosticScore, availableMinutes: minutes);
+    final plan = AdaptiveStudyEngine.build(subjects: subjects, lessons: lessons, mistakes: mistakes, sessions: sessions, tasks: tasks, reviews: reviews, exams: exams, examAttempts: attempts, diagnosticScores: diagnosticScores, lessonPrerequisites: lessonPrerequisites, branchDiagnosticScore: branchDiagnosticScore, availableMinutes: minutes);
     final totalLessons = lessons.length;
     final mastered = lessons.where((x) => x.mastery >= 80).length;
     final mastery = totalLessons == 0 ? 0 : (mastered / totalLessons * 100).round();
