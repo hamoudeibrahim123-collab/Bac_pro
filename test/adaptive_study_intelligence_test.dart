@@ -334,4 +334,53 @@ void main() {
     expect(status.hasInvalidRelationship, isTrue);
     expect(status.unmetConceptIds, contains('a'));
   });
+
+  test('planner excludes a lesson with a cross-subject prerequisite edge', () {
+    Subject makeSubject(int id, String name) => Subject(
+          id: id,
+          name: name,
+          colorHex: '#3157D5',
+          icon: null,
+          coefficient: 4,
+          targetMastery: 80,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
+    Lesson makeLesson(int id, int subjectId, String title) => Lesson(
+          id: id,
+          subjectId: subjectId,
+          title: title,
+          description: null,
+          mastery: 100,
+          estimatedMinutes: 20,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
+
+    final plan = AdaptiveStudyEngine.build(
+      subjects: [
+        makeSubject(51, 'رياضيات'),
+        makeSubject(52, 'فيزياء'),
+      ],
+      lessons: [
+        makeLesson(510, 51, 'الدوال'),
+        makeLesson(520, 52, 'الحركة'),
+      ],
+      mistakes: const [],
+      sessions: const [],
+      lessonPrerequisites: const {520: [510]},
+      availableMinutes: 60,
+      now: DateTime(2026, 9, 1),
+    );
+
+    expect(plan, isNotEmpty);
+    expect(plan.any((item) => item.lessonId == 520), isFalse);
+    expect(
+      plan.any(
+        (item) => item.action == AdaptiveStudyAction.spacedReview &&
+            item.unmetPrerequisiteLessonIds.contains(510),
+      ),
+      isFalse,
+    );
+  });
 }
