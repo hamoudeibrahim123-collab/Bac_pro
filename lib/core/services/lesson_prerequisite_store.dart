@@ -87,7 +87,7 @@ class LessonPrerequisiteStore {
       }
     });
   }
-}}
+}
 
 final lessonPrerequisiteStoreProvider = Provider<LessonPrerequisiteStore>((ref) => const LessonPrerequisiteStore());
 
