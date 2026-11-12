@@ -70,5 +70,56 @@ void main() {
       expect(LessonPrerequisiteStore.storageKey('scientific'), 'lesson_prerequisites_v1_scientific');
       expect(LessonPrerequisiteStore.storageKey('literary'), isNot(LessonPrerequisiteStore.storageKey('scientific')));
     });
+    test('parallel mutations remain isolated across branches', () async {
+      SharedPreferences.setMockInitialValues({});
+      const store = LessonPrerequisiteStore();
+      await Future.wait([
+        store.setPrerequisite(
+          branch: 'scientific',
+          lessonId: 30,
+          prerequisiteId: 1,
+          enabled: true,
+        ),
+        store.setPrerequisite(
+          branch: 'literary',
+          lessonId: 30,
+          prerequisiteId: 9,
+          enabled: true,
+        ),
+      ]);
+      expect(await store.read('scientific'), {30: [1]});
+      expect(await store.read('literary'), {30: [9]});
+    });
+
+    test('rejects invalid lesson and prerequisite identifiers', () async {
+      const store = LessonPrerequisiteStore();
+      await expectLater(
+        store.setForLesson(
+          branch: 'scientific',
+          lessonId: 0,
+          prerequisiteIds: [1],
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        store.setPrerequisite(
+          branch: 'scientific',
+          lessonId: 5,
+          prerequisiteId: 5,
+          enabled: true,
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        store.setPrerequisite(
+          branch: 'scientific',
+          lessonId: 5,
+          prerequisiteId: -1,
+          enabled: true,
+        ),
+        throwsArgumentError,
+      );
+    });
+
   });
 }
