@@ -7,7 +7,6 @@ class ConceptNode {
     required this.mastery,
     this.prerequisiteIds = const [],
     this.masteryThreshold = 70,
-    this.scopeId,
   });
 
   final String id;
@@ -15,10 +14,9 @@ class ConceptNode {
   final int mastery;
   final List<String> prerequisiteIds;
   final int masteryThreshold;
-  final String? scopeId;
 }
 
-enum ConceptGraphIssueType { duplicateId, duplicatePrerequisite, selfPrerequisite, missingPrerequisite, crossScopePrerequisite, cycle }
+enum ConceptGraphIssueType { duplicateId, missingPrerequisite, cycle }
 
 class ConceptGraphIssue {
   const ConceptGraphIssue(this.type, this.conceptId, {this.relatedId});
@@ -34,14 +32,12 @@ class PrerequisiteStatus {
     required this.unmetConceptIds,
     required this.hasCycle,
     required this.hasMissingConcept,
-    this.hasInvalidRelationship = false,
   });
 
   final bool isReady;
   final List<String> unmetConceptIds;
   final bool hasCycle;
   final bool hasMissingConcept;
-  final bool hasInvalidRelationship;
 }
 
 /// Validates and evaluates prerequisite relationships without mutating nodes.
@@ -72,35 +68,10 @@ class ConceptPrerequisiteGraph {
           node.id,
         ));
       }
-      final seenDependencies = <String>{};
       for (final prerequisiteId in node.prerequisiteIds) {
-        if (!seenDependencies.add(prerequisiteId)) {
-          issues.add(ConceptGraphIssue(
-            ConceptGraphIssueType.duplicatePrerequisite,
-            node.id,
-            relatedId: prerequisiteId,
-          ));
-        }
-        if (prerequisiteId == node.id) {
-          issues.add(ConceptGraphIssue(
-            ConceptGraphIssueType.selfPrerequisite,
-            node.id,
-            relatedId: prerequisiteId,
-          ));
-          continue;
-        }
-        final dependency = _byId[prerequisiteId];
-        if (dependency == null) {
+        if (!_byId.containsKey(prerequisiteId)) {
           issues.add(ConceptGraphIssue(
             ConceptGraphIssueType.missingPrerequisite,
-            node.id,
-            relatedId: prerequisiteId,
-          ));
-        } else if (node.scopeId != null &&
-            dependency.scopeId != null &&
-            node.scopeId != dependency.scopeId) {
-          issues.add(ConceptGraphIssue(
-            ConceptGraphIssueType.crossScopePrerequisite,
             node.id,
             relatedId: prerequisiteId,
           ));
@@ -142,7 +113,6 @@ class ConceptPrerequisiteGraph {
         unmetConceptIds: [],
         hasCycle: false,
         hasMissingConcept: true,
-        hasInvalidRelationship: false,
       );
     }
 
@@ -151,7 +121,6 @@ class ConceptPrerequisiteGraph {
     final active = <String>{};
     var hasCycle = false;
     var hasMissing = false;
-    var hasInvalidRelationship = false;
 
     void inspect(String id) {
       if (active.contains(id)) {
@@ -168,22 +137,9 @@ class ConceptPrerequisiteGraph {
       }
       active.add(id);
       for (final dependencyId in node.prerequisiteIds) {
-        if (dependencyId == id) {
-          hasInvalidRelationship = true;
-          hasCycle = true;
-          unmet.add(dependencyId);
-          continue;
-        }
         final dependency = _byId[dependencyId];
         if (dependency == null) {
           hasMissing = true;
-          unmet.add(dependencyId);
-          continue;
-        }
-        if (node.scopeId != null &&
-            dependency.scopeId != null &&
-            node.scopeId != dependency.scopeId) {
-          hasInvalidRelationship = true;
           unmet.add(dependencyId);
           continue;
         }
@@ -212,11 +168,10 @@ class ConceptPrerequisiteGraph {
     }
 
     return PrerequisiteStatus(
-      isReady: unmet.isEmpty && !hasCycle && !hasMissing && !hasInvalidRelationship,
+      isReady: unmet.isEmpty && !hasCycle && !hasMissing,
       unmetConceptIds: List.unmodifiable(unmet),
       hasCycle: hasCycle,
       hasMissingConcept: hasMissing,
-      hasInvalidRelationship: hasInvalidRelationship,
     );
   }
 }

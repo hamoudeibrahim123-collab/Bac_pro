@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/core/services/study_intelligence/adaptive_study_engine.dart';
+import 'package:bac_pro/core/services/study_intelligence/concept_prerequisite_graph.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
 
 void main() {
