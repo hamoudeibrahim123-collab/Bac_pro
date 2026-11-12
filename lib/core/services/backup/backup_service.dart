@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../../database/app_database.dart';
 import '../../security/secure_file_guard.dart';
+import 'backup_payload_validator.dart';
 
 class BackupService {
   final AppDatabase db;
@@ -47,6 +48,7 @@ class BackupService {
         decoded['format'] != 'bac_pro_backup_v1') {
       throw const FormatException('ملف النسخة الاحتياطية غير صالح.');
     }
+    BackupPayloadValidator.validate(decoded);
     await _restore(decoded);
     return true;
   }

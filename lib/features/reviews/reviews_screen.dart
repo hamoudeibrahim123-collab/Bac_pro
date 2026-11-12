@@ -29,7 +29,15 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
   Future<void> _reviewFlashcard(Flashcard card, int quality) async {
     setState(() => _busy = true);
     try {
-      await ref.read(flashcardsActionsProvider).review(card, quality);
+      final saved = await ref.read(flashcardsActionsProvider).review(card, quality);
+      if (!saved) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم تحديث هذه البطاقة من جلسة أخرى. اختر البطاقة التالية.')),
+          );
+        }
+        return;
+      }
       if (mounted) _next();
     } catch (error) {
       if (mounted) {

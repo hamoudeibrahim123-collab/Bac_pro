@@ -63,12 +63,39 @@ class CurriculumRetrievalService {
         .toSet()
         .toList();
 
-    final rows = await (db.select(db.curriculumChunks).join([
+    if (limit <= 0) return const [];
+    final safeLimit = limit.clamp(1, 50).toInt();
+
+    // Push scope and text candidate filtering into SQLite. This avoids loading
+    // the entire imported curriculum into Dart for every student query.
+    final queryBuilder = db.select(db.curriculumChunks).join([
       innerJoin(
         db.curriculumDocuments,
         db.curriculumDocuments.id.equalsExp(db.curriculumChunks.documentId),
       ),
-    ])).get();
+    ]);
+    final filters = <Expression<bool>>[];
+    if (subjectId != null) {
+      filters.add(
+        db.curriculumChunks.subjectId.equals(subjectId) |
+            db.curriculumDocuments.subjectId.equals(subjectId),
+      );
+    }
+    if (lessonId != null) {
+      filters.add(
+        db.curriculumChunks.lessonId.equals(lessonId) |
+            db.curriculumDocuments.lessonId.equals(lessonId),
+      );
+    }
+    final searchableTerms = terms.isEmpty ? <String>[normalizedQuery] : terms;
+    final textFilters = searchableTerms.map(
+      (term) =>
+          db.curriculumChunks.normalizedText.contains(term) |
+          db.curriculumDocuments.title.contains(term),
+    );
+    filters.add(textFilters.reduce((left, right) => left | right));
+    queryBuilder.where(filters.reduce((left, right) => left & right));
+    final rows = await queryBuilder.get();
 
     final hits = <CurriculumHit>[];
     for (final row in rows) {
@@ -136,7 +163,7 @@ class CurriculumRetrievalService {
       if (byScore != 0) return byScore;
       return a.pageNumber.compareTo(b.pageNumber);
     });
-    return hits.take(limit).toList();
+    return hits.take(safeLimit).toList();
   }
 
   String buildContext(List<CurriculumHit> hits) {

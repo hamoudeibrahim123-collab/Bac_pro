@@ -61,31 +61,60 @@ class FlashcardsActions {
       );
   }
 
-  Future<void> review(Flashcard card, int quality) async {
-    final now = DateTime.now();
-    final reps = quality < 3 ? 0 : card.repetitions + 1;
-    final next = ReviewEngine.nextReview(
-      now: now,
-      quality: quality,
-      repetitions: reps,
-    );
-    await (db.update(db.flashcards)..where((t) => t.id.equals(card.id))).write(
-      FlashcardsCompanion(
-        repetitions: Value(reps),
-        lastReviewedAt: Value(now),
-        nextReviewAt: Value(next),
-      ),
-    );
-    await db
-        .into(db.reviews)
-        .insert(
-          ReviewsCompanion.insert(
-            flashcardId: Value(card.id),
-            scheduledAt: card.nextReviewAt ?? now,
-            completedAt: Value(now),
-            quality: Value(quality),
-            intervalDays: Value(next.difference(now).inDays.clamp(1, 365)),
-          ),
-        );
+  /// Records the recall outcome and its next schedule atomically.
+  ///
+  /// Returns false when the card was removed or the supplied snapshot is stale.
+  /// This prevents a rapid double tap or a second review screen from inflating
+  /// the repetition count or duplicating the review history.
+  Future<bool> review(Flashcard card, int quality) async {
+    if (quality < 0 || quality > 5) {
+      throw ArgumentError.value(quality, 'quality', 'Quality must be 0..5.');
+    }
+
+    return db.transaction(() async {
+      final current = await (db.select(db.flashcards)
+            ..where((t) => t.id.equals(card.id)))
+          .getSingleOrNull();
+      if (current == null ||
+          current.repetitions != card.repetitions ||
+          current.lastReviewedAt != card.lastReviewedAt) {
+        return false;
+      }
+
+      final now = DateTime.now();
+      final reps = quality < 3 ? 0 : current.repetitions + 1;
+      final next = ReviewEngine.nextReview(
+        now: now,
+        quality: quality,
+        repetitions: reps,
+      );
+      final lastReviewedFilter = current.lastReviewedAt == null
+          ? db.flashcards.lastReviewedAt.isNull()
+          : db.flashcards.lastReviewedAt.equals(current.lastReviewedAt!);
+      final updated = await (db.update(db.flashcards)
+            ..where((t) =>
+                t.id.equals(card.id) &
+                t.repetitions.equals(current.repetitions) &
+                lastReviewedFilter))
+          .write(
+        FlashcardsCompanion(
+          repetitions: Value(reps),
+          lastReviewedAt: Value(now),
+          nextReviewAt: Value(next),
+        ),
+      );
+      if (updated != 1) return false;
+
+      await db.into(db.reviews).insert(
+        ReviewsCompanion.insert(
+          flashcardId: Value(card.id),
+          scheduledAt: current.nextReviewAt ?? now,
+          completedAt: Value(now),
+          quality: Value(quality),
+          intervalDays: Value(next.difference(now).inDays.clamp(1, 365)),
+        ),
+      );
+      return true;
+    });
   }
 }

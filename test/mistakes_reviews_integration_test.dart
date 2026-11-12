@@ -43,6 +43,45 @@ void main() {
     );
   });
 
+  test('stale flashcard snapshots cannot record a second review', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final id = await db.into(db.flashcards).insert(
+      FlashcardsCompanion.insert(front: 'سؤال', back: 'جواب'),
+    );
+    final staleSnapshot = await (db.select(db.flashcards)
+          ..where((f) => f.id.equals(id)))
+        .getSingle();
+    final actions = FlashcardsActions(db);
+
+    expect(await actions.review(staleSnapshot, 4), isTrue);
+    expect(await actions.review(staleSnapshot, 1), isFalse);
+
+    final updated = await (db.select(db.flashcards)
+          ..where((f) => f.id.equals(id)))
+        .getSingle();
+    expect(updated.repetitions, 1);
+    expect(await db.select(db.reviews).get(), hasLength(1));
+  });
+
+  test('flashcard review rejects quality outside the supported scale', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final id = await db.into(db.flashcards).insert(
+      FlashcardsCompanion.insert(front: 'سؤال', back: 'جواب'),
+    );
+    final card = await (db.select(db.flashcards)
+          ..where((f) => f.id.equals(id)))
+        .getSingle();
+
+    await expectLater(
+      FlashcardsActions(db).review(card, 6),
+      throwsArgumentError,
+    );
+    expect(await db.select(db.reviews).get(), isEmpty);
+  });
+
   test('flashcard review persists quality, repetition and next review', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
