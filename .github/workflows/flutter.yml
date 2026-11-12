@@ -20,7 +20,7 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     outputs:
-      release_artifact_uploaded: ${{ steps.upload_release.outputs.artifact_uploaded }}
+      release_artifact_uploaded: ${{ steps.upload_release.outcome == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -129,9 +129,6 @@ jobs:
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
-        env:
-          ARTIFACT_UPLOADED: ${{ steps.upload_release.outcome == 'success' }}
-        run: echo "artifact_uploaded=$ARTIFACT_UPLOADED" >> "$GITHUB_OUTPUT"
 
   server_tests:
     runs-on: ubuntu-latest
