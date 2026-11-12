@@ -193,6 +193,11 @@ class AdaptiveStudyEngine {
               current.subtract(const Duration(days: 14)),
             ));
         final signalId = 'lesson:${lesson.id}';
+        final prerequisiteStatus = graph.statusFor(signalId);
+        // Invalid edges (cross-subject links, cycles, self-links, or duplicate
+        // relationships) cannot be repaired by studying this lesson. Keep the
+        // dependent lesson out of the plan until its curriculum links are fixed.
+        if (prerequisiteStatus.hasInvalidRelationship) continue;
         signals.add(StudyPrioritySignals(
           conceptId: signalId,
           title: lesson.title,
@@ -206,7 +211,7 @@ class AdaptiveStudyEngine {
           daysUntilExam: daysUntilExam,
           estimatedMinutes: lesson.estimatedMinutes,
           recentlyStudied: recentlyStudied,
-          prerequisitesReady: graph.statusFor(signalId).isReady,
+          prerequisitesReady: prerequisiteStatus.isReady,
           isUnmetPrerequisite: prerequisiteIdsToRepair.contains(signalId),
         ));
         lessonByConceptId[signalId] = (subject: subject, lesson: lesson);
