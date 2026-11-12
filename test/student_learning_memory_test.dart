@@ -1,4 +1,4 @@
-import 'package:drift.dart' as drift;
+import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,7 +64,7 @@ void main() {
     expect(first, contains('25%'));
     expect(first, contains('الأخطاء غير المتقنة: 1'));
     expect(first, contains('35'));
-    expect(first, contains('الدروس المتقنة'));
+    expect(first, contains('المتقنة (80% فأكثر): 1'));
 
     await (db.update(db.lessons)..where((lesson) => lesson.id.equals(weakLessonId)))
         .write(const LessonsCompanion(mastery: drift.Value(85)));
