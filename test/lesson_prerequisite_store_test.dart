@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bac_pro/core/services/lesson_prerequisite_store.dart';
 
 void main() {
@@ -13,6 +14,17 @@ void main() {
     });
     test('encoding is normalized and omits invalid edges', () {
       expect(LessonPrerequisiteStore.encode({8: [4, 4, 8, -1, 2], -3: [1], 9: []}), '{"8":[2,4]}');
+    });
+    test('reads and writes relationships independently per branch', () async {
+      SharedPreferences.setMockInitialValues({});
+      const store = LessonPrerequisiteStore();
+      await store.setForLesson(branch: 'scientific', lessonId: 10, prerequisiteIds: [2, 3, 10, 2]);
+      await store.setForLesson(branch: 'literary', lessonId: 10, prerequisiteIds: [7]);
+      expect(await store.read('scientific'), {10: [2, 3]});
+      expect(await store.read('literary'), {10: [7]});
+      await store.setForLesson(branch: 'scientific', lessonId: 10, prerequisiteIds: []);
+      expect(await store.read('scientific'), isEmpty);
+      expect(await store.read('literary'), {10: [7]});
     });
     test('keys are isolated by branch', () {
       expect(LessonPrerequisiteStore.storageKey('scientific'), 'lesson_prerequisites_v1_scientific');
