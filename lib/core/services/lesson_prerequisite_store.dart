@@ -9,6 +9,8 @@ import 'student_branch_context.dart';
 class LessonPrerequisiteStore {
   const LessonPrerequisiteStore();
 
+  static final Map<String, Future<void>> _writeQueues = {};
+
   static const storageVersion = 1;
 
   static String storageKey(String? branch) =>
@@ -56,18 +58,36 @@ class LessonPrerequisiteStore {
     await prefs.setString(storageKey(branch), encode(relationships));
   }
 
-  Future<void> setForLesson({required String? branch, required int lessonId, required Iterable<int> prerequisiteIds}) async {
+  Future<void> setForLesson({
+    required String? branch,
+    required int lessonId,
+    required Iterable<int> prerequisiteIds,
+  }) {
     if (lessonId <= 0) throw ArgumentError.value(lessonId, 'lessonId');
-    final relationships = Map<int, List<int>>.from(await read(branch));
-    final normalized = prerequisiteIds.where((id) => id > 0 && id != lessonId).toSet().toList()..sort();
-    if (normalized.isEmpty) {
-      relationships.remove(lessonId);
-    } else {
-      relationships[lessonId] = normalized;
-    }
-    await write(branch, relationships);
+    final key = storageKey(branch);
+    final previous = _writeQueues[key] ?? Future<void>.value();
+    final operation = previous.catchError((_) {}).then((_) async {
+      final relationships = Map<int, List<int>>.from(await read(branch));
+      final normalized = prerequisiteIds
+          .where((id) => id > 0 && id != lessonId)
+          .toSet()
+          .toList()
+        ..sort();
+      if (normalized.isEmpty) {
+        relationships.remove(lessonId);
+      } else {
+        relationships[lessonId] = normalized;
+      }
+      await write(branch, relationships);
+    });
+    _writeQueues[key] = operation;
+    return operation.whenComplete(() {
+      if (identical(_writeQueues[key], operation)) {
+        _writeQueues.remove(key);
+      }
+    });
   }
-}
+}}
 
 final lessonPrerequisiteStoreProvider = Provider<LessonPrerequisiteStore>((ref) => const LessonPrerequisiteStore());
 
