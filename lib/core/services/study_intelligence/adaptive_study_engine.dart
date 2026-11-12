@@ -54,6 +54,7 @@ class AdaptiveStudyEngine {
           id: 'lesson:${lesson.id}',
           title: lesson.title,
           mastery: lesson.mastery,
+          scopeId: lesson.subjectId.toString(),
           prerequisiteIds: [
             for (final id in lessonPrerequisites[lesson.id] ?? const <int>[])
               'lesson:$id',
