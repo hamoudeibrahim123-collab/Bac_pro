@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ class LessonPrerequisiteStore {
   const LessonPrerequisiteStore();
 
   static const storageVersion = 1;
+  static final Map<String, Future<void>> _writeQueues = {};
 
   static String storageKey(String? branch) =>
       'lesson_prerequisites_v${storageVersion}_${branch ?? 'default'}';
@@ -40,7 +42,11 @@ class LessonPrerequisiteStore {
     final normalized = <String, List<int>>{};
     for (final entry in relationships.entries) {
       if (entry.key <= 0) continue;
-      final ids = entry.value.where((id) => id > 0 && id != entry.key).toSet().toList()..sort();
+      final ids = entry.value
+          .where((id) => id > 0 && id != entry.key)
+          .toSet()
+          .toList()
+        ..sort();
       if (ids.isNotEmpty) normalized['${entry.key}'] = ids;
     }
     return jsonEncode(normalized);
@@ -56,20 +62,74 @@ class LessonPrerequisiteStore {
     await prefs.setString(storageKey(branch), encode(relationships));
   }
 
-  Future<void> setForLesson({required String? branch, required int lessonId, required Iterable<int> prerequisiteIds}) async {
+  /// Serializes a mutation per branch and reads the latest value inside the
+  /// queue, preventing rapid checkbox changes from overwriting each other.
+  Future<void> _mutate(
+    String? branch,
+    void Function(Map<int, List<int>> relationships) mutation,
+  ) {
+    final key = storageKey(branch);
+    final previous = _writeQueues[key] ?? Future<void>.value();
+    final next = previous.catchError((Object _) {}).then((_) async {
+      final relationships = Map<int, List<int>>.from(await read(branch));
+      mutation(relationships);
+      await write(branch, relationships);
+    });
+    _writeQueues[key] = next;
+    return next.whenComplete(() {
+      if (identical(_writeQueues[key], next)) _writeQueues.remove(key);
+    });
+  }
+
+  Future<void> setForLesson({
+    required String? branch,
+    required int lessonId,
+    required Iterable<int> prerequisiteIds,
+  }) async {
     if (lessonId <= 0) throw ArgumentError.value(lessonId, 'lessonId');
-    final relationships = Map<int, List<int>>.from(await read(branch));
-    final normalized = prerequisiteIds.where((id) => id > 0 && id != lessonId).toSet().toList()..sort();
-    if (normalized.isEmpty) {
-      relationships.remove(lessonId);
-    } else {
-      relationships[lessonId] = normalized;
+    final normalized = prerequisiteIds
+        .where((id) => id > 0 && id != lessonId)
+        .toSet()
+        .toList()
+      ..sort();
+    await _mutate(branch, (relationships) {
+      if (normalized.isEmpty) {
+        relationships.remove(lessonId);
+      } else {
+        relationships[lessonId] = normalized;
+      }
+    });
+  }
+
+  Future<void> setPrerequisite({
+    required String? branch,
+    required int lessonId,
+    required int prerequisiteId,
+    required bool enabled,
+  }) async {
+    if (lessonId <= 0) throw ArgumentError.value(lessonId, 'lessonId');
+    if (prerequisiteId <= 0 || prerequisiteId == lessonId) {
+      throw ArgumentError.value(prerequisiteId, 'prerequisiteId');
     }
-    await write(branch, relationships);
+    await _mutate(branch, (relationships) {
+      final ids = (relationships[lessonId] ?? const <int>[]).toSet();
+      if (enabled) {
+        ids.add(prerequisiteId);
+      } else {
+        ids.remove(prerequisiteId);
+      }
+      final sorted = ids.toList()..sort();
+      if (sorted.isEmpty) {
+        relationships.remove(lessonId);
+      } else {
+        relationships[lessonId] = sorted;
+      }
+    });
   }
 }
 
-final lessonPrerequisiteStoreProvider = Provider<LessonPrerequisiteStore>((ref) => const LessonPrerequisiteStore());
+final lessonPrerequisiteStoreProvider =
+    Provider<LessonPrerequisiteStore>((ref) => const LessonPrerequisiteStore());
 
 final lessonPrerequisitesProvider = FutureProvider<Map<int, List<int>>>((ref) async {
   final branch = await ref.watch(studentBranchProvider.future);
