@@ -306,4 +306,31 @@ void main() {
     expect(advanced.unmetPrerequisiteLessonIds, contains(410));
   });
 
+  test('cross-subject prerequisite is rejected and never considered ready', () {
+    final graph = ConceptPrerequisiteGraph([
+      const ConceptNode(
+        id: 'a',
+        title: 'Lesson A',
+        mastery: 100,
+        scopeId: 'math',
+      ),
+      const ConceptNode(
+        id: 'b',
+        title: 'Lesson B',
+        mastery: 100,
+        scopeId: 'physics',
+        prerequisiteIds: ['a'],
+      ),
+    ]);
+    expect(
+      graph.validate().any(
+        (issue) => issue.type == ConceptGraphIssueType.crossScopePrerequisite,
+      ),
+      isTrue,
+    );
+    final status = graph.statusFor('b');
+    expect(status.isReady, isFalse);
+    expect(status.hasInvalidRelationship, isTrue);
+    expect(status.unmetConceptIds, contains('a'));
+  });
 }
