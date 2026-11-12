@@ -73,12 +73,13 @@ class LessonFocusScreen extends ConsumerWidget {
                 lessons: items,
                 relationships: prerequisites.value ?? const <int, List<int>>{},
                 loading: prerequisites.isLoading,
-                onChanged: (ids) async {
+                onChanged: (prerequisiteId, enabled) async {
                   try {
-                    await ref.read(lessonPrerequisiteStoreProvider).setForLesson(
+                    await ref.read(lessonPrerequisiteStoreProvider).setPrerequisite(
                       branch: branch,
                       lessonId: currentLesson.id,
-                      prerequisiteIds: ids,
+                      prerequisiteId: prerequisiteId,
+                      enabled: enabled,
                     );
                     ref.invalidate(lessonPrerequisitesProvider);
                   } catch (error) {
@@ -139,7 +140,7 @@ class _PrerequisiteEditor extends StatelessWidget {
   final List<Lesson> lessons;
   final Map<int, List<int>> relationships;
   final bool loading;
-  final ValueChanged<Set<int>> onChanged;
+  final void Function(int prerequisiteId, bool enabled) onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -154,11 +155,9 @@ class _PrerequisiteEditor extends StatelessWidget {
         value: selected.contains(candidate.id),
         title: Text(candidate.title),
         subtitle: Text('الإتقان الحالي: ${candidate.mastery}%'),
-        onChanged: (checked) {
-          final next = {...selected};
-          if (checked == true) { next.add(candidate.id); } else { next.remove(candidate.id); }
-          onChanged(next);
-        },
+        onChanged: loading
+            ? null
+            : (checked) => onChanged(candidate.id, checked == true),
       )),
       if (selected.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text('عدد المتطلبات المحددة: ${selected.length}')),
     ])));
