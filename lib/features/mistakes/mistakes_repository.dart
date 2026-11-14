@@ -199,31 +199,25 @@ class MistakesActions {
         'hints_used, confidence, error_category, occurred_at) '
         'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [
-          Variable.withInt(question.id),
-          Variable<int>(question.subjectId),
-          Variable<int>(question.lessonId),
-          Variable<String>(
-            normalizedConcept == null || normalizedConcept.isEmpty
-                ? null
-                : normalizedConcept
-          ),
-          Variable.withString(source),
-          Variable<String>(
-            normalizedResponse == null || normalizedResponse.isEmpty
-                ? null
-                : normalizedResponse
-          ),
-          Variable.withInt(correct ? 1 : 0),
-          Variable.withInt(responseTimeSeconds.clamp(0, 86400)),
-          Variable.withInt(question.difficulty.clamp(1, 3)),
-          Variable.withInt(hintsUsed),
-          Variable<int>(confidence),
-          Variable<String>(
-            normalizedError == null || normalizedError.isEmpty
-                ? null
-                : normalizedError
-          ),
-          Variable.withString(now.toIso8601String()),
+          question.id,
+          question.subjectId,
+          question.lessonId,
+          normalizedConcept == null || normalizedConcept.isEmpty
+              ? null
+              : normalizedConcept,
+          source,
+          normalizedResponse == null || normalizedResponse.isEmpty
+              ? null
+              : normalizedResponse,
+          correct ? 1 : 0,
+          responseTimeSeconds.clamp(0, 86400),
+          question.difficulty.clamp(1, 3),
+          hintsUsed,
+          confidence,
+          normalizedError == null || normalizedError.isEmpty
+              ? null
+              : normalizedError,
+          now.toIso8601String(),
         ],
       );
       if (question.lessonId != null) {
