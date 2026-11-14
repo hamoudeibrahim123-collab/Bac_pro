@@ -64,6 +64,9 @@ class BackupService {
     await _restore(payload);
   }
 
+  @visibleForTesting
+  Future<Map<String, dynamic>> buildPayloadForTesting() => _buildPayload();
+
   Future<Map<String, dynamic>> _buildPayload() async {
     String dt(DateTime? value) => value?.toIso8601String() ?? '';
     return {
@@ -287,6 +290,18 @@ class BackupService {
       'examAttemptAnswers': (await db.select(db.examAttemptAnswers).get())
           .map((r) => {'id': r.id, 'attemptId': r.attemptId, 'questionId': r.questionId, 'correct': r.correct, 'answeredAt': dt(r.answeredAt)})
           .toList(),
+      'practiceAttempts': (await db.customSelect(
+        'SELECT id, question_id AS questionId, subject_id AS subjectId, '
+        'lesson_id AS lessonId, concept_tag AS conceptTag, source, '
+        'response_text AS responseText, is_correct AS isCorrect, '
+        'response_time_seconds AS responseTimeSeconds, difficulty, '
+        'hints_used AS hintsUsed, confidence, error_category AS errorCategory, '
+        'occurred_at AS occurredAt FROM practice_attempts ORDER BY id',
+      ).get()).map((row) {
+        final data = Map<String, dynamic>.from(row.data);
+        data['isCorrect'] = data['isCorrect'] == 1;
+        return data;
+      }).toList(),
       'examQuestions': (await db.select(db.examQuestions).get())
           .map(
             (r) => {
@@ -316,6 +331,7 @@ class BackupService {
 
     await db.transaction(() async {
       await db.delete(db.examAttemptAnswers).go();
+      await db.customStatement('DELETE FROM practice_attempts');
       await db.delete(db.examAttempts).go();
       await db.delete(db.examQuestions).go();
       await db.delete(db.examPapers).go();
@@ -454,6 +470,34 @@ class BackupService {
                 createdAt: Value(req(r['createdAt'] as String)),
               ),
             );
+      }
+      for (final x in asMap<List<dynamic>>(
+        p['practiceAttempts'] ?? const <dynamic>[],
+      )) {
+        final r = Map<String, dynamic>.from(x);
+        await db.customStatement(
+          'INSERT INTO practice_attempts '
+          '(id, question_id, subject_id, lesson_id, concept_tag, source, '
+          'response_text, is_correct, response_time_seconds, difficulty, '
+          'hints_used, confidence, error_category, occurred_at) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            Variable.withInt(r['id'] as int),
+            Variable.withInt(r['questionId'] as int),
+            Variable.withInt(r['subjectId'] as int?),
+            Variable.withInt(r['lessonId'] as int?),
+            Variable.withString(r['conceptTag'] as String?),
+            Variable.withString(r['source'] as String),
+            Variable.withString(r['responseText'] as String?),
+            Variable.withInt((r['isCorrect'] as bool) ? 1 : 0),
+            Variable.withInt(r['responseTimeSeconds'] as int),
+            Variable.withInt(r['difficulty'] as int),
+            Variable.withInt(r['hintsUsed'] as int),
+            Variable.withInt(r['confidence'] as int?),
+            Variable.withString(r['errorCategory'] as String?),
+            Variable.withString(req(r['occurredAt'] as String).toIso8601String()),
+          ],
+        );
       }
       for (final x in asMap<List<dynamic>>(p['mistakes'])) {
         final r = Map<String, dynamic>.from(x);

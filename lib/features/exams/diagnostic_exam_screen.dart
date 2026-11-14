@@ -40,7 +40,7 @@ class _DiagnosticExamScreenState extends ConsumerState<DiagnosticExamScreen> {
     try {
       await ref
           .read(mistakesActionsProvider)
-          .recordQuestionOutcome(question: q, correct: correct);
+          .recordQuestionOutcome(question: q, correct: correct, source: 'diagnostic');
       if (!mounted) return;
       setState(() {
         _selected = value;

@@ -8,7 +8,7 @@ class BackupPayloadValidator {
     'examPapers', 'examQuestions',
   ];
   static const _optionalTables = [
-    'notes', 'formulas', 'examAttempts', 'examAttemptAnswers',
+    'notes', 'formulas', 'examAttempts', 'examAttemptAnswers', 'practiceAttempts',
   ];
 
   static const _requiredInts = <String, List<String>>{
@@ -26,6 +26,7 @@ class BackupPayloadValidator {
     'examQuestions': ['paperId', 'questionNumber', 'difficulty'],
     'examAttempts': ['totalQuestions', 'answeredQuestions', 'correctQuestions', 'durationSeconds'],
     'examAttemptAnswers': ['attemptId', 'questionId'],
+    'practiceAttempts': ['questionId', 'responseTimeSeconds', 'difficulty', 'hintsUsed'],
   };
   static const _nullableInts = <String, List<String>>{
     'tasks': ['subjectId', 'lessonId'],
@@ -41,6 +42,7 @@ class BackupPayloadValidator {
     'examPapers': ['subjectId', 'questionDocumentId', 'solutionDocumentId', 'markingRubricDocumentId', 'durationMinutes'],
     'examQuestions': ['sourceQuestionId', 'mark', 'lessonId'],
     'examAttempts': ['paperId'],
+    'practiceAttempts': ['subjectId', 'lessonId', 'confidence'],
   };
   static const _requiredStrings = <String, List<String>>{
     'subjects': ['name', 'colorHex', 'createdAt', 'updatedAt'],
@@ -59,6 +61,7 @@ class BackupPayloadValidator {
     'examQuestions': ['content', 'createdAt'],
     'examAttempts': ['title', 'startedAt'],
     'examAttemptAnswers': ['answeredAt'],
+    'practiceAttempts': ['source', 'occurredAt'],
   };
   static const _nullableStrings = <String, List<String>>{
     'subjects': ['icon'],
@@ -69,11 +72,13 @@ class BackupPayloadValidator {
     'curriculumDocuments': ['errorMessage'],
     'examPapers': ['sourceUrl'],
     'examQuestions': ['answer', 'rubric'],
+    'practiceAttempts': ['conceptTag', 'responseText', 'errorCategory'],
   };
   static const _requiredBools = <String, List<String>>{
     'tasks': ['completed'],
     'studySessions': ['isFocusSession'],
     'examAttemptAnswers': ['correct'],
+    'practiceAttempts': ['isCorrect'],
   };
   static const _nullableDates = <String, List<String>>{
     'tasks': ['dueDate', 'completedAt'],
@@ -120,6 +125,7 @@ class BackupPayloadValidator {
     _validateReferences(tables);
     _validateUniqueValues(tables);
     _validateExamAttempts(tables);
+    _validatePracticeAttempts(tables);
   }
 
   static void _validateRow(String table, Map<String, dynamic> row) {
@@ -176,6 +182,9 @@ class BackupPayloadValidator {
       case 'examAttemptAnswers':
         _date(row['answeredAt'], 'answeredAt');
         break;
+      case 'practiceAttempts':
+        _date(row['occurredAt'], 'occurredAt');
+        break;
     }
   }
 
@@ -213,6 +222,9 @@ class BackupPayloadValidator {
     _reference(t, 'examAttempts', 'paperId', 'examPapers');
     _reference(t, 'examAttemptAnswers', 'attemptId', 'examAttempts', required: true);
     _reference(t, 'examAttemptAnswers', 'questionId', 'examQuestions', required: true);
+    _reference(t, 'practiceAttempts', 'questionId', 'questions', required: true);
+    _reference(t, 'practiceAttempts', 'subjectId', 'subjects');
+    _reference(t, 'practiceAttempts', 'lessonId', 'lessons');
   }
 
   static void _reference(
@@ -283,6 +295,36 @@ class BackupPayloadValidator {
     for (final entry in answerCounts.entries) {
       if (entry.value > (attempts[entry.key]!['totalQuestions'] as int)) {
         throw const FormatException('عدد الإجابات يتجاوز عدد أسئلة المحاولة.');
+      }
+    }
+  }
+
+  static void _validatePracticeAttempts(
+    Map<String, List<Map<String, dynamic>>> tables,
+  ) {
+    final questions = <int, Map<String, dynamic>>{
+      for (final row in tables['questions']!) row['id'] as int: row,
+    };
+    const allowedSources = {'practice', 'diagnostic', 'smart_exam', 'tutor'};
+    for (final attempt in tables['practiceAttempts']!) {
+      final responseTime = attempt['responseTimeSeconds'] as int;
+      final difficulty = attempt['difficulty'] as int;
+      final hints = attempt['hintsUsed'] as int;
+      final confidence = attempt['confidence'] as int?;
+      if (responseTime < 0 || responseTime > 86400 ||
+          difficulty < 1 || difficulty > 3 || hints < 0 ||
+          (confidence != null && (confidence < 1 || confidence > 5)) ||
+          !allowedSources.contains(attempt['source'])) {
+        throw const FormatException('بيانات محاولة تدريب غير متسقة.');
+      }
+      final question = questions[attempt['questionId'] as int]!;
+      if (attempt['subjectId'] != null &&
+          attempt['subjectId'] != question['subjectId']) {
+        throw const FormatException('المادة المرتبطة بمحاولة التدريب لا تطابق السؤال.');
+      }
+      if (attempt['lessonId'] != null &&
+          attempt['lessonId'] != question['lessonId']) {
+        throw const FormatException('الدرس المرتبط بمحاولة التدريب لا يطابق السؤال.');
       }
     }
   }

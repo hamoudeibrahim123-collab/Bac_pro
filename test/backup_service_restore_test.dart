@@ -1,9 +1,11 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bac_pro/core/services/backup/backup_service.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/features/curriculum/curriculum_retrieval_service.dart';
+import 'package:bac_pro/features/mistakes/mistakes_repository.dart';
 
 const _timestamp = '2026-11-14T12:00:00.000';
 
@@ -107,6 +109,54 @@ void main() {
       expect(await db.select(db.curriculumDocuments).get(), isEmpty);
     },
   );
+
+  test('round-trips practice evidence through a full backup', () async {
+    final sourceDb = AppDatabase(NativeDatabase.memory());
+    final restoredDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(sourceDb.close);
+    addTearDown(restoredDb.close);
+
+    final subjectId = await sourceDb.into(sourceDb.subjects).insert(
+      SubjectsCompanion.insert(name: 'كيمياء'),
+    );
+    final lessonId = await sourceDb.into(sourceDb.lessons).insert(
+      LessonsCompanion.insert(subjectId: subjectId, title: 'التفاعلات'),
+    );
+    final questionId = await sourceDb.into(sourceDb.questions).insert(
+      QuestionsCompanion.insert(
+        subjectId: Value(subjectId),
+        lessonId: Value(lessonId),
+        question: 'وازن المعادلة',
+        answer: '2H2 + O2 = 2H2O',
+      ),
+    );
+    final question = await (sourceDb.select(sourceDb.questions)
+          ..where((row) => row.id.equals(questionId)))
+        .getSingle();
+    await MistakesActions(sourceDb).recordQuestionOutcome(
+      question: question,
+      correct: false,
+      source: 'practice',
+      responseText: 'H2 + O2 = H2O',
+      responseTimeSeconds: 24,
+      conceptTag: 'موازنة المعادلات',
+      hintsUsed: 1,
+      confidence: 3,
+      errorCategory: 'balancing',
+    );
+
+    final payload = await BackupService(sourceDb).buildPayloadForTesting();
+    await BackupService(restoredDb).restorePayloadForTesting(payload);
+
+    final attempts = await restoredDb.customSelect(
+      'SELECT * FROM practice_attempts',
+    ).get();
+    expect(attempts, hasLength(1));
+    expect(attempts.single.data['question_id'], questionId);
+    expect(attempts.single.data['response_text'], 'H2 + O2 = H2O');
+    expect(attempts.single.data['concept_tag'], 'موازنة المعادلات');
+    expect(attempts.single.data['is_correct'], 0);
+  });
 
   test(
     'rejects an invalid backup before changing existing student data',

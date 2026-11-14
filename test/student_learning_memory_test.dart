@@ -46,6 +46,24 @@ void main() {
         updatedAt: drift.Value(now),
       ),
     );
+    await db.customStatement(
+      'INSERT INTO practice_attempts '
+      '(question_id, subject_id, lesson_id, source, is_correct, '
+      'response_time_seconds, difficulty, hints_used, confidence, occurred_at) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        drift.Variable.withInt(questionId),
+        drift.Variable.withInt(subjectId),
+        drift.Variable.withInt(weakLessonId),
+        drift.Variable.withString('practice'),
+        drift.Variable.withInt(1),
+        drift.Variable.withInt(12),
+        drift.Variable.withInt(2),
+        drift.Variable.withInt(0),
+        drift.Variable.withInt(4),
+        drift.Variable.withString(now.toIso8601String()),
+      ],
+    );
     await db.into(db.studySessions).insert(
       StudySessionsCompanion.insert(
         subjectId: drift.Value(subjectId),
@@ -65,6 +83,9 @@ void main() {
     expect(first, contains('الأخطاء غير المتقنة: 1'));
     expect(first, contains('35'));
     expect(first, contains('المتقنة (80% فأكثر): 1'));
+    expect(first, contains('محاولات التدريب خلال آخر 45 يوماً في الدروس الحالية: 1'));
+    expect(first, contains('الصحيحة: 1'));
+    expect(first, contains('متوسط زمن الإجابة: 12 ثانية'));
 
     await (db.update(db.lessons)..where((lesson) => lesson.id.equals(weakLessonId)))
         .write(const LessonsCompanion(mastery: drift.Value(85)));

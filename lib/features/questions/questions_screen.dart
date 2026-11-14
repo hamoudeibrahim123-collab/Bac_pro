@@ -22,6 +22,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
   bool _showAnswer = false;
   bool _graded = false;
   bool _mistakeSaved = false;
+  DateTime _questionStartedAt = DateTime.now();
 
   void _next(int length) {
     if (length == 0) return;
@@ -31,6 +32,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
       _showAnswer = false;
       _graded = false;
       _mistakeSaved = false;
+      _questionStartedAt = DateTime.now();
     });
   }
 
@@ -54,6 +56,11 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
       await ref.read(mistakesActionsProvider).recordQuestionOutcome(
             question: q,
             correct: correct,
+            source: 'practice',
+            responseTimeSeconds: DateTime.now()
+                .difference(_questionStartedAt)
+                .inSeconds
+                .clamp(0, 86400),
           );
       _mistakeSaved = true;
     } catch (error) {

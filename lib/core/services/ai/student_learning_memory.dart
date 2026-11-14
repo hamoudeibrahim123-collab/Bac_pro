@@ -38,6 +38,31 @@ class StudentLearningMemory {
     final correct = recent.fold<int>(0, (sum, attempt) => sum + attempt.correctQuestions);
     final accuracy = answered == 0 ? null : (correct / answered * 100).round();
 
+    var practiceTotal = 0;
+    var practiceCorrect = 0;
+    var averageResponseSeconds = 0;
+    final lessonIds = lessons.map((lesson) => lesson.id).toSet().toList();
+    if (lessonIds.isNotEmpty) {
+      final placeholders = List.filled(lessonIds.length, '?').join(', ');
+      final row = await db.customSelect(
+        'SELECT COUNT(*) AS total_attempts, '
+        'COALESCE(SUM(is_correct), 0) AS correct_attempts, '
+        'COALESCE(AVG(response_time_seconds), 0) AS average_seconds '
+        'FROM practice_attempts WHERE occurred_at >= ? '
+        'AND lesson_id IN ($placeholders)',
+        variables: [
+          Variable.withString(
+            current.subtract(const Duration(days: 45)).toIso8601String(),
+          ),
+          ...lessonIds.map((id) => Variable.withInt(id)),
+        ],
+      ).getSingle();
+      practiceTotal = row.data['total_attempts'] as int? ?? 0;
+      practiceCorrect = row.data['correct_attempts'] as int? ?? 0;
+      averageResponseSeconds =
+          (row.data['average_seconds'] as num? ?? 0).round();
+    }
+
     final sessions = await (db.select(db.studySessions)
           ..where((session) => session.startedAt.isBiggerOrEqualValue(
                 current.subtract(const Duration(days: 7)),
@@ -56,6 +81,7 @@ class StudentLearningMemory {
       'عدد الدروس: ${lessons.length}؛ المتقنة (80% فأكثر): $mastered؛ الضعيفة (أقل من 60%): ${weakLessons.length}.',
       'الأخطاء غير المتقنة: ${openMistakes.length}؛ المستحقة للمراجعة الآن: $dueMistakes؛ المراجعات المتأخرة: $pendingReviews.',
       'محاولات الامتحان المكتملة خلال آخر 45 يوماً: ${recent.length}؛ الإجابات: $answered؛ الصحيحة: $correct؛ الدقة: ${accuracy == null ? 'لا توجد بيانات كافية' : '$accuracy%'}.',
+      'محاولات التدريب خلال آخر 45 يوماً في الدروس الحالية: $practiceTotal؛ الصحيحة: $practiceCorrect؛ الدقة: ${practiceTotal == 0 ? 'لا توجد بيانات كافية' : '${(practiceCorrect / practiceTotal * 100).round()}%'}؛ متوسط زمن الإجابة: $averageResponseSeconds ثانية.',
       'جلسات التركيز خلال آخر 7 أيام: ${focusedSessions.length}؛ دقائق التركيز المسجلة: $focusedMinutes؛ أيام النشاط المسجلة: $activeDays.',
     ];
 

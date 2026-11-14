@@ -248,6 +248,7 @@ class _SmartExamScreenState extends ConsumerState<SmartExamScreen> {
       await ref.read(mistakesActionsProvider).recordQuestionOutcome(
         question: q,
         correct: isCorrect,
+        source: 'smart_exam',
       );
 
       if (!mounted) return;
