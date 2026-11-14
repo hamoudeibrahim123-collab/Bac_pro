@@ -102,4 +102,36 @@ void main() {
       0,
     );
   });
+  test('preserves absent optional evidence fields as SQL null', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final questionId = await db.into(db.questions).insert(
+      QuestionsCompanion.insert(question: 'سؤال مستقل', answer: 'جواب'),
+    );
+    final question = await (db.select(db.questions)
+          ..where((row) => row.id.equals(questionId)))
+        .getSingle();
+
+    await MistakesActions(db).recordQuestionOutcome(
+      question: question,
+      correct: true,
+      conceptTag: '   ',
+      responseText: '   ',
+      errorCategory: '   ',
+    );
+
+    final row = await db.customSelect(
+      'SELECT subject_id, lesson_id, concept_tag, response_text, confidence, '
+      'error_category FROM practice_attempts',
+    ).getSingle();
+
+    expect(row.data['subject_id'], isNull);
+    expect(row.data['lesson_id'], isNull);
+    expect(row.data['concept_tag'], isNull);
+    expect(row.data['response_text'], isNull);
+    expect(row.data['confidence'], isNull);
+    expect(row.data['error_category'], isNull);
+  });
+
 }
