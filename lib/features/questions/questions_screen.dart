@@ -23,6 +23,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
   bool _graded = false;
   bool _mistakeSaved = false;
   DateTime _questionStartedAt = DateTime.now();
+  Future<void>? _outcomeWrite;
 
   void _next(int length) {
     if (length == 0) return;
@@ -50,8 +51,25 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
     }
   }
 
-  Future<void> _recordOutcome(Question q, {required bool correct}) async {
-    if (_mistakeSaved) return;
+  Future<void> _recordOutcome(
+    Question q, {
+    required bool correct,
+  }) {
+    if (_mistakeSaved) return Future<void>.value();
+    final pending = _outcomeWrite;
+    if (pending != null) return pending;
+
+    final write = _persistOutcome(q, correct: correct);
+    _outcomeWrite = write;
+    return write.whenComplete(() {
+      if (identical(_outcomeWrite, write)) _outcomeWrite = null;
+    });
+  }
+
+  Future<void> _persistOutcome(
+    Question q, {
+    required bool correct,
+  }) async {
     try {
       await ref.read(mistakesActionsProvider).recordQuestionOutcome(
             question: q,
