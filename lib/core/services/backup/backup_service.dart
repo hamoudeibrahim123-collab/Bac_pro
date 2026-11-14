@@ -53,7 +53,6 @@ class BackupService {
     return true;
   }
 
-
   /// Validates and restores a decoded backup. Exposed for deterministic
   /// database-level tests; callers importing files must still enforce the
   /// file-size and filename guards before invoking this method.

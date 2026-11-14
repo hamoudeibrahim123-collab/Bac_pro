@@ -56,51 +56,57 @@ Map<String, dynamic> _backup({
 };
 
 void main() {
-  test('restores indexed curriculum when its original PDF is missing', () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
+  test(
+    'restores indexed curriculum when its original PDF is missing',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
 
-    await BackupService(db).restorePayloadForTesting(_backup());
+      await BackupService(db).restorePayloadForTesting(_backup());
 
-    final document = await db.select(db.curriculumDocuments).getSingle();
-    expect(document.localPath, isEmpty);
-    expect(document.status, 'restored_text_only');
-    expect(document.errorMessage, contains('استُعيد النص المفهرس'));
+      final document = await db.select(db.curriculumDocuments).getSingle();
+      expect(document.localPath, isEmpty);
+      expect(document.status, 'restored_text_only');
+      expect(document.errorMessage, contains('استُعيد النص المفهرس'));
 
-    final chunks = await db.select(db.curriculumChunks).get();
-    expect(chunks, hasLength(1));
-    expect(chunks.single.content, contains('قانون نيوتن'));
+      final chunks = await db.select(db.curriculumChunks).get();
+      expect(chunks, hasLength(1));
+      expect(chunks.single.content, contains('قانون نيوتن'));
 
-    final hits = await CurriculumRetrievalService(db).search('قانون نيوتن');
-    expect(hits, hasLength(1));
-    expect(hits.single.pageNumber, 1);
-  });
+      final hits = await CurriculumRetrievalService(db).search('قانون نيوتن');
+      expect(hits, hasLength(1));
+      expect(hits.single.pageNumber, 1);
+    },
+  );
 
-  test('rolls back existing student data when a restore insert fails', () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
+  test(
+    'rolls back existing student data when a restore insert fails',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
 
-    await db.into(db.subjects).insert(
-      SubjectsCompanion.insert(name: 'بيانات الطالب الحالية'),
-    );
-    await db.customStatement('''
-      CREATE TRIGGER fail_restore_chunk
-      BEFORE INSERT ON curriculum_chunks
-      BEGIN
-        SELECT RAISE(ABORT, 'forced restore failure');
-      END;
-    ''');
+      await db.into(db.subjects).insert(
+        SubjectsCompanion.insert(name: 'بيانات الطالب الحالية'),
+      );
+      await db.customStatement('''
+        CREATE TRIGGER fail_restore_chunk
+        BEFORE INSERT ON curriculum_chunks
+        BEGIN
+          SELECT RAISE(ABORT, 'forced restore failure');
+        END;
+      ''');
 
-    await expectLater(
-      BackupService(db).restorePayloadForTesting(_backup()),
-      throwsA(anything),
-    );
+      await expectLater(
+        BackupService(db).restorePayloadForTesting(_backup()),
+        throwsA(anything),
+      );
 
-    final subjects = await db.select(db.subjects).get();
-    expect(subjects, hasLength(1));
-    expect(subjects.single.name, 'بيانات الطالب الحالية');
-    expect(await db.select(db.curriculumDocuments).get(), isEmpty);
-  });
+      final subjects = await db.select(db.subjects).get();
+      expect(subjects, hasLength(1));
+      expect(subjects.single.name, 'بيانات الطالب الحالية');
+      expect(await db.select(db.curriculumDocuments).get(), isEmpty);
+    },
+  );
 
   test(
     'rejects an invalid backup before changing existing student data',
