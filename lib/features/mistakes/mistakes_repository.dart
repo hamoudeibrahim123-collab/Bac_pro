@@ -200,31 +200,28 @@ class MistakesActions {
         'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [
           Variable.withInt(question.id),
-          Variable<int>(question.subjectId, DriftSqlType.int),
-          Variable<int>(question.lessonId, DriftSqlType.int),
+          Variable<int>(question.subjectId),
+          Variable<int>(question.lessonId),
           Variable<String>(
             normalizedConcept == null || normalizedConcept.isEmpty
                 ? null
-                : normalizedConcept,
-            DriftSqlType.string,
+                : normalizedConcept
           ),
           Variable.withString(source),
           Variable<String>(
             normalizedResponse == null || normalizedResponse.isEmpty
                 ? null
-                : normalizedResponse,
-            DriftSqlType.string,
+                : normalizedResponse
           ),
           Variable.withInt(correct ? 1 : 0),
           Variable.withInt(responseTimeSeconds.clamp(0, 86400)),
           Variable.withInt(question.difficulty.clamp(1, 3)),
           Variable.withInt(hintsUsed),
-          Variable<int>(confidence, DriftSqlType.int),
+          Variable<int>(confidence),
           Variable<String>(
             normalizedError == null || normalizedError.isEmpty
                 ? null
-                : normalizedError,
-            DriftSqlType.string,
+                : normalizedError
           ),
           Variable.withString(now.toIso8601String()),
         ],
