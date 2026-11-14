@@ -27,7 +27,7 @@ class ReadinessAssessment {
     if (lessonsWithEvidence.isNotEmpty) {
       final totalMastery = lessonsWithEvidence.fold<int>(
         0,
-        (sum, lesson) => sum + lesson.mastery.clamp(0, 100),
+        (sum, lesson) => sum + lesson.mastery.clamp(0, 100).toInt(),
       );
       scores.add(totalMastery / lessonsWithEvidence.length);
     }
@@ -67,6 +67,7 @@ class ReadinessAssessment {
     if (scores.isEmpty) return null;
     return (scores.reduce((a, b) => a + b) / scores.length)
         .round()
-        .clamp(0, 100);
+        .clamp(0, 100)
+        .toInt();
   }
 }
