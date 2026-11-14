@@ -7,6 +7,7 @@ import '../../database/database_repositories.dart';
 import '../../database/app_database.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../../core/services/study_intelligence/learning_intelligence_v2.dart';
+import '../../core/services/study_intelligence/readiness_assessment.dart';
 import '../../core/services/lesson_prerequisite_store.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/student_branch_context.dart';
@@ -116,24 +117,12 @@ class _SmartStudyScreenState extends ConsumerState<SmartStudyScreen> {
       final m = ls.isEmpty ? 0 : (ls.fold<int>(0, (a, b) => a + b.mastery) / ls.length).round();
       return m < s.targetMastery;
     }).length;
-    final finished = attempts.where((x) => x.finishedAt != null && x.answeredQuestions > 0).toList();
-    final answered = finished.fold<int>(0, (s, x) => s + x.answeredQuestions);
-    final correct = finished.fold<int>(0, (s, x) => s + x.correctQuestions);
-    final accuracy = answered == 0 ? null : correct / answered * 100;
-    final mistakeScore = lessons.isEmpty ? null : (100 - (mistakes.where((m) => m.mastery < 80).length / lessons.length * 100)).clamp(0, 100).toDouble();
-    final due = reviews.where((r) => r.completedAt == null && !r.scheduledAt.isAfter(DateTime.now())).length;
-    final completedDue = reviews.where((r) => r.completedAt != null && !r.scheduledAt.isAfter(DateTime.now())).length;
-    final reviewScore = due + completedDue == 0 ? null : completedDue / (due + completedDue) * 100;
-    final scoredExams = finished.where((x) => x.answeredQuestions > 0).toList();
-    final examScore = scoredExams.isEmpty
-        ? null
-        : scoredExams.map((x) => (x.correctQuestions / x.answeredQuestions * 100).clamp(0, 100)).reduce((a, b) => a + b) / scoredExams.length;
-    final readinessValues = <double>[mastery.toDouble()];
-    if (accuracy != null) readinessValues.add(accuracy);
-    if (mistakeScore != null) readinessValues.add(mistakeScore);
-    if (reviewScore != null) readinessValues.add(reviewScore);
-    if (examScore != null) readinessValues.add(examScore);
-    final readiness = readinessValues.length < 3 ? null : (readinessValues.reduce((a, b) => a + b) / readinessValues.length).round().clamp(0, 100);
+    final readiness = ReadinessAssessment.calculate(
+      lessons: lessons,
+      mistakes: mistakes,
+      reviews: reviews,
+      attempts: attempts,
+    );
     final completedCount = plan.where((x) => completedPlanItems.contains('${x.subjectId}:${x.lessonId}:${x.action.name}')).length;
     final planProgress = plan.isEmpty ? 0.0 : completedCount / plan.length;
     return Scaffold(appBar: AppBar(title: const Text('خطة اليوم')), body: ListView(padding: const EdgeInsets.all(16), children: [
