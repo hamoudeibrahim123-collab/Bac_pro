@@ -501,25 +501,35 @@ class BackupService {
       }
       for (final x in asMap<List<dynamic>>(p['curriculumDocuments'])) {
         final r = Map<String, dynamic>.from(x);
-        await db
-            .into(db.curriculumDocuments)
-            .insert(
-              CurriculumDocumentsCompanion.insert(
-                id: Value(r['id'] as int),
-                subjectId: Value(r['subjectId'] as int?),
-                lessonId: Value(r['lessonId'] as int?),
-                title: r['title'] as String,
-                fileName: r['fileName'] as String,
-                localPath: r['localPath'] as String,
-                sourceType: Value(r['sourceType'] as String),
-                sha256: r['sha256'] as String,
-                pageCount: Value(r['pageCount'] as int),
-                status: Value(r['status'] as String),
-                errorMessage: Value(r['errorMessage'] as String?),
-                createdAt: Value(req(r['createdAt'] as String)),
-                updatedAt: Value(req(r['updatedAt'] as String)),
-              ),
-            );
+        // A backup can be restored on another device where the original
+        // absolute file path does not exist. Keep the indexed text/chunks
+        // usable, but never advertise a broken PDF path as a ready document.
+        final originalPath = r['localPath'] as String;
+        final sourceFileExists =
+            originalPath.isNotEmpty && await File(originalPath).exists();
+        await db.into(db.curriculumDocuments).insert(
+          CurriculumDocumentsCompanion.insert(
+            id: Value(r['id'] as int),
+            subjectId: Value(r['subjectId'] as int?),
+            lessonId: Value(r['lessonId'] as int?),
+            title: r['title'] as String,
+            fileName: r['fileName'] as String,
+            localPath: sourceFileExists ? originalPath : '',
+            sourceType: Value(r['sourceType'] as String),
+            sha256: r['sha256'] as String,
+            pageCount: Value(r['pageCount'] as int),
+            status: Value(
+              sourceFileExists ? r['status'] as String : 'restored_text_only',
+            ),
+            errorMessage: Value(
+              sourceFileExists
+                  ? r['errorMessage'] as String?
+                  : 'استُعيد النص المفهرس، لكن ملف PDF الأصلي غير موجود على هذا الجهاز.',
+            ),
+            createdAt: Value(req(r['createdAt'] as String)),
+            updatedAt: Value(req(r['updatedAt'] as String)),
+          ),
+        );
       }
       for (final x in asMap<List<dynamic>>(p['curriculumChunks'])) {
         final r = Map<String, dynamic>.from(x);
