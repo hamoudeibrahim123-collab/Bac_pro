@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:file_picker/file_picker.dart';
 
 import '../../../database/app_database.dart';
@@ -48,9 +49,20 @@ class BackupService {
         decoded['format'] != 'bac_pro_backup_v1') {
       throw const FormatException('ملف النسخة الاحتياطية غير صالح.');
     }
-    BackupPayloadValidator.validate(decoded);
-    await _restore(decoded);
+    await restorePayloadForTesting(decoded);
     return true;
+  }
+
+
+  /// Validates and restores a decoded backup. Exposed for deterministic
+  /// database-level tests; callers importing files must still enforce the
+  /// file-size and filename guards before invoking this method.
+  @visibleForTesting
+  Future<void> restorePayloadForTesting(
+    Map<String, dynamic> payload,
+  ) async {
+    BackupPayloadValidator.validate(payload);
+    await _restore(payload);
   }
 
   Future<Map<String, dynamic>> _buildPayload() async {

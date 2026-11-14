@@ -156,7 +156,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                   onPressed: _selectedOption == null || _graded
                       ? null
                       : () async {
-                          final correct = isCorrect;
+                          final correct = _selectedOption == correctIndex;
                           try {
                             await _recordOutcome(q, correct: correct);
                             if (!mounted) return;
@@ -179,7 +179,15 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                 ),
                 if (_showAnswer)
                   _SelfAssessment(
-                    onCorrect: () => _next(items.length),
+                    onCorrect: () async {
+                      try {
+                        await _recordOutcome(q, correct: true);
+                        if (!mounted) return;
+                        _next(items.length);
+                      } catch (_) {
+                        // Keep the question available when persistence fails.
+                      }
+                    },
                     onWrong: () async {
                       await _recordOutcome(q, correct: false);
                       if (!mounted) return;
@@ -250,7 +258,7 @@ class _SelfAssessment extends StatelessWidget {
     required this.onWrong,
   });
 
-  final VoidCallback onCorrect;
+  final Future<void> Function() onCorrect;
   final Future<void> Function() onWrong;
 
   @override
