@@ -116,6 +116,67 @@ void main() {
     expect(plan.single.action, AdaptiveStudyAction.practiceQuestions);
   });
 
+  test('a due mistake and its linked review count as one obligation', () {
+    final now = DateTime(2026, 9, 1);
+    final subject = Subject(
+      id: 21,
+      name: 'رياضيات',
+      colorHex: '#3157D5',
+      icon: null,
+      coefficient: 5,
+      targetMastery: 80,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    final lesson = Lesson(
+      id: 21,
+      subjectId: 21,
+      title: 'المعادلات',
+      description: null,
+      mastery: 75,
+      estimatedMinutes: 30,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    final mistake = Mistake(
+      id: 21,
+      questionId: null,
+      subjectId: 21,
+      lessonId: 21,
+      category: 'understanding',
+      note: null,
+      repetitions: 1,
+      mastery: 20,
+      nextReviewAt: now,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final review = Review(
+      id: 21,
+      flashcardId: null,
+      mistakeId: 21,
+      scheduledAt: now,
+      completedAt: null,
+      quality: null,
+      intervalDays: 1,
+      createdAt: now,
+    );
+
+    final plan = AdaptiveStudyEngine.build(
+      subjects: [subject],
+      lessons: [lesson],
+      mistakes: [mistake],
+      sessions: const [],
+      reviews: [review],
+      availableMinutes: 30,
+      now: now,
+    );
+
+    expect(plan, hasLength(1));
+    expect(plan.single.reason, 'لديك 1 مراجعة مستحقة');
+    expect(plan.single.action, AdaptiveStudyAction.spacedReview);
+  });
+
   test('diagnostic level steers weak subject toward foundation study', () {
     final subject = Subject(
       id: 9,
