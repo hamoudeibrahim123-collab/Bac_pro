@@ -52,16 +52,16 @@ void main() {
       'response_time_seconds, difficulty, hints_used, confidence, occurred_at) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
-        drift.Variable.withInt(questionId),
-        drift.Variable.withInt(subjectId),
-        drift.Variable.withInt(weakLessonId),
-        drift.Variable.withString('practice'),
-        drift.Variable.withInt(1),
-        drift.Variable.withInt(12),
-        drift.Variable.withInt(2),
-        drift.Variable.withInt(0),
-        drift.Variable.withInt(4),
-        drift.Variable.withString(now.toIso8601String()),
+        questionId,
+        subjectId,
+        weakLessonId,
+        'practice',
+        1,
+        12,
+        2,
+        0,
+        4,
+        now.toIso8601String(),
       ],
     );
     await db.into(db.studySessions).insert(
