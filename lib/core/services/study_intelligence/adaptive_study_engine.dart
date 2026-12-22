@@ -53,19 +53,27 @@ class AdaptiveStudyEngine {
       final subjectMistakes = mistakes
           .where((m) => m.subjectId == subject.id && m.mastery < 80)
           .toList();
-      final dueMistakes = subjectMistakes
-          .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(current))
-          .length;
-      final dueReviews = reviews.where((r) {
-        if (r.completedAt != null ||
-            r.scheduledAt.isAfter(current) ||
-            r.mistakeId == null) {
-          return false;
-        }
-        return mistakes.any(
-          (m) => m.id == r.mistakeId && m.subjectId == subject.id,
-        );
-      }).length;
+      final dueMistakeIds = subjectMistakes
+          .where(
+            (m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(current),
+          )
+          .map((m) => m.id)
+          .toSet();
+      final dueReviewMistakeIds = reviews
+          .where(
+            (r) =>
+                r.completedAt == null &&
+                !r.scheduledAt.isAfter(current) &&
+                r.mistakeId != null &&
+                mistakes.any(
+                  (m) => m.id == r.mistakeId && m.subjectId == subject.id,
+                ),
+          )
+          .map((r) => r.mistakeId!)
+          .toSet();
+      // A mistake and its scheduled review are one learning obligation.
+      final dueReviewCount =
+          dueMistakeIds.union(dueReviewMistakeIds).length;
       final dueTasks = tasks.where(
         (t) =>
             !t.completed &&
@@ -129,8 +137,7 @@ class AdaptiveStudyEngine {
       final gap = (subject.targetMastery - mastery).clamp(0, 100);
       final score = gap * 2 +
           subjectMistakes.length * 8 +
-          dueMistakes * 7 +
-          dueReviews * 5 +
+          dueReviewCount * 7 +
           dueTasks * 4 +
           examPressure +
           examAccuracyPenalty +
@@ -146,7 +153,7 @@ class AdaptiveStudyEngine {
           weakestLesson: subjectLessons.isEmpty ? null : subjectLessons.first,
           score: score,
           mistakeCount: subjectMistakes.length,
-          dueReviews: dueMistakes + dueReviews,
+          dueReviews: dueReviewCount,
           gap: gap,
           examAccuracyPenalty: examAccuracyPenalty,
         ),
