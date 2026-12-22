@@ -9,13 +9,13 @@ No repository commands were executed in this session. The available integration 
 - Added a test to test/adaptive_study_intelligence_test.dart for a mistake whose due review points to that same mistake.
 - Expected behavior: the planner reports one due learning obligation and chooses the spaced-review action.
 - The engine and test source were fetched again from the audit branch after commit and their updated Git blob revisions were confirmed.
-- This regression test has not yet been executed.
+- This regression test has not yet been executed to completion by CI.
 
 ## CI evidence inspected
 
-Two different GitHub Actions runs must be distinguished:
+Two historical runs must be distinguished:
 
-1. Run 37785291086 (the commit referenced in the initial audit):
+1. Run 37785291086:
    - validate: failure
    - server_tests: failure
    - e2e and Firebase Test Lab: skipped
@@ -25,12 +25,17 @@ Two different GitHub Actions runs must be distinguished:
    - validate: failure at the Flutter test step
    - server_tests: success
    - e2e and Firebase Test Lab: skipped
-   - The Flutter test output reports 156 passed, 1 failed. The failing test was student_learning_memory_test.dart: learning context is derived from current durable records.
-   - Failure: Drift customStatement was passed drift.Variable<int> arguments, but this API expects primitive bind values (or null), causing SQLite binding to reject Variable<int>.
+   - Flutter test output: 156 passed, 1 failed.
+   - The failing test was student_learning_memory_test.dart: learning context is derived from current durable records.
+   - Root cause: Drift customStatement received drift.Variable<int> objects instead of primitive bind values.
 
-A source fix was committed to the existing PR #9 branch feat/next-gen-learning-intelligence: the test now passes primitive integers/strings to customStatement. The updated file was fetched again and confirmed to contain no drift.Variable.withInt/withString calls. CI for that new commit has not yet returned a run, so the fix is not yet confirmed by execution.
+A source fix was committed to the existing PR #9 branch feat/next-gen-learning-intelligence: customStatement now receives primitive integers/strings. The updated file was fetched again and confirmed to contain no drift.Variable.withInt/withString calls.
 
-Draft PR #10 was opened from audit/extreme-review-2026-12 to main. Its latest head had zero check-runs; no CI result is available for the planner fix.
+## CI after the repair
+
+- PR #9 commit db875227c321c0d0bf2158bcc0ea4e1cb676fbd0: GitHub Actions run 51195655533. server_tests completed successfully. validate was still in progress at the latest check; it had reached Drift code generation.
+- PR #10 commit c9a81f45673f480214bad44afe27625cfdd3cfd6: GitHub Actions run 51195754606. server_tests completed successfully. validate was still in progress at the latest check, during Flutter setup.
+- These are real CI results, but neither Flutter validation job had completed at the latest observation.
 
 ## Existing tests discovered
 
@@ -61,11 +66,11 @@ Also run PostgreSQL-backed integration tests and migration tests from each suppo
 
 ## Coverage gaps suggested by inspected code
 
-- Adaptive planner duplicate due-review counting (regression test added, execution pending).
+- Adaptive planner duplicate due-review counting (regression test added; CI validation pending).
 - DNS rebinding/SSRF transport behavior.
 - Concurrent refresh-token rotation.
 - Drift migration upgrade and interrupted migration behavior.
 - LLM download range handling, cancellation, model switch, and concurrent calls.
 - Full offline/restart/sync user journeys.
 
-No test pass rate or coverage percentage is reported for the current patch because no test command has been executed against it.
+No test pass rate or coverage percentage is reported for the current patches until the outstanding Flutter CI jobs complete.
