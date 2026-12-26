@@ -1,40 +1,36 @@
 # Implementation Log — Bac_pro
 
-## Working branch
+## Audit branch
 audit/extreme-review-2026-12
 
-## Completed in this pass
-- Added ten audit and planning reports to the isolated branch.
-- Fixed adaptive planner counting so a due mistake and one or more linked due-review rows count as one distinct learning obligation.
-- Consolidated the due-obligation score contribution into one distinct count instead of adding the same mistake through two counters.
-- Added a regression test asserting that a mistake and its linked due review are presented as one due review.
-- Re-fetched both modified Dart files from GitHub and verified the updated content and blob revisions.
-- Opened PR #10 against main: https://github.com/hamoudeibrahim123-collab/Bac_pro/pull/10
+## Completed
+- Added ten audit, architecture, security, testing, performance, AI, educational-engine, roadmap, implementation, and status reports.
+- Fixed adaptive study planning so a due mistake and its linked due-review rows count as one distinct learning obligation.
+- Added a planner regression test for duplicate due-review counting.
+- Hardened backend web-search URL validation against malformed URLs, non-443 ports, and embedded credentials; added regression cases.
+- Fixed Android CI signing setup: Gradle reads android/key.properties, so the workflow now creates it securely from GitHub signing secrets and removes the temporary file/keystore on exit.
+- Changed Flutter formatting CI to check formatting rather than mutate source files.
+- Restricted release artifact upload to pushes on main and set one-day retention, preventing pull-request runs from failing due to artifact storage quota.
+- Opened PR #10: https://github.com/hamoudeibrahim123-collab/Bac_pro/pull/10
 
-## Additional CI repair on the existing feature PR
-- Inspected the actual Flutter CI log for PR #9, run 43639942093.
-- Found the sole failing Flutter test passed drift.Variable objects to Drift customStatement bind arguments. The API rejected these values at SQLite binding time.
-- Updated test/student_learning_memory_test.dart on the existing feat/next-gen-learning-intelligence branch to pass primitive values instead.
-- Re-fetched the changed test file and confirmed the invalid drift.Variable.withInt/withString arguments are gone.
-- The follow-up run 51195655533 has server_tests passed; Flutter validate was still in progress at the latest check.
+## Existing feature PR #9
+- Fixed student_learning_memory_test.dart to pass primitive bind values to Drift customStatement rather than drift.Variable instances.
+- Updated the PR #9 workflow to gate artifact upload to main pushes, preserving the artifact needed by Firebase Test Lab on main while avoiding artifact storage failures on pull requests.
+- PR #9: https://github.com/hamoudeibrahim123-collab/Bac_pro/pull/9
 
-## CI status for the audit PR
-- PR #10 run 51195754606 has server_tests passed; Flutter validate was still in progress at the latest check.
-- The latest observed checks do not yet prove that Flutter validation or the new planner regression test passed.
+## CI evidence
+- PR #10 latest observed server_tests: passed. Flutter validate: in progress.
+- PR #9 latest observed server_tests: passed. Flutter validate: in progress.
+- Earlier PR #10 failure was due to missing android/key.properties; workflow fix is now committed and a new run is underway.
+- Earlier PR #9 failure was due to artifact storage quota after successful release builds; workflow fix is now committed and a new run is underway.
+- No full green CI result is claimed.
 
-## Validation status
-- Source-level inspection and GitHub content verification: completed.
-- Flutter formatter, analyzer, unit tests, and builds were not executed locally; no local checkout or executable project environment is available in this session.
-- Server tests passed in the two latest GitHub Actions runs listed above.
-- No overall green CI result is claimed.
+## Verification limits
+- Modified source, tests, and workflows were re-fetched from GitHub.
+- No local formatter/analyzer/test/build command or penetration test was run; this session has no local checkout or shell.
+- No main-branch merge, production deployment, production data mutation, or secret disclosure occurred.
 
-## Safety boundaries
-- Planner fix and reports are on the audit branch and PR #10.
-- The Drift test repair is on the existing feature branch associated with PR #9.
-- main was not modified or merged.
-- No production data, deployment, secrets, or infrastructure were touched.
-
-## Remaining work
-- Confirm CI on both PRs and inspect actual logs.
-- Run Flutter format/analyze/test/build in a disposable checkout.
-- Continue hardening SSRF/DNS resolution, schema migration ownership, refresh-token concurrency, and local LLM lifecycle behavior only with appropriate tests.
+## Remaining
+- Verify latest Flutter CI results and diagnose any new failures.
+- Continue DNS pinning/SSRF remediation, schema migration consolidation, refresh-token concurrency tests, and local LLM lifecycle tests.
+- Complete broader source review and update reports with verified test evidence.
