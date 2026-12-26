@@ -52,3 +52,10 @@
 ## Testing
 
 No penetration test, dependency scanner, secret scanner, or runtime security test was executed in this environment. Do not interpret the above as a security certification.
+
+
+## Additional URL hardening implemented
+- The web-search result parser now rejects malformed ports, all ports other than HTTPS default/443, and URLs containing embedded username/password credentials before host validation or fetching.
+- Added regression cases for a trusted hostname using port 8443 and a trusted hostname with embedded credentials.
+- This reduces unsafe URL forms and unintended port access; it does **not** close the DNS time-of-check/time-of-use gap described in SEC-01. The actual HTTP connection is still not pinned to the validated DNS address.
+- CI for this change is queued; no execution result is claimed yet.
