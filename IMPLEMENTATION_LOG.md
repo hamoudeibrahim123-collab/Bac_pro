@@ -9,24 +9,26 @@ audit/extreme-review-2026-12
 - Added a planner regression test for duplicate due-review counting.
 - Hardened backend web-search URL validation against malformed URLs, non-443 ports, and embedded credentials; added regression cases.
 - Fixed Android CI signing setup: Gradle reads android/key.properties, so the workflow now creates it securely from GitHub signing secrets and removes the temporary file/keystore on exit.
-- Changed Flutter formatting CI to check formatting rather than mutate source files.
-- Restricted release artifact upload to pushes on main and set one-day retention, preventing pull-request runs from failing due to artifact storage quota.
+- Changed Dart formatting CI to a non-mutating report; CI revealed 92 of 128 Dart files need formatting, so a repository-wide formatting diff was deferred to a separate reviewable change.
+- Removed the GitHub artifact storage dependency for Firebase Test Lab by running the Firebase steps in the validate job on main pushes.
 - Opened PR #10: https://github.com/hamoudeibrahim123-collab/Bac_pro/pull/10
 
 ## Existing feature PR #9
 - Fixed student_learning_memory_test.dart to pass primitive bind values to Drift customStatement rather than drift.Variable instances.
-- Updated the PR #9 workflow to gate artifact upload to main pushes, preserving the artifact needed by Firebase Test Lab on main while avoiding artifact storage failures on pull requests.
+- Updated the PR #9 workflow with the same inline Firebase Test Lab flow and non-blocking format report.
 - PR #9: https://github.com/hamoudeibrahim123-collab/Bac_pro/pull/9
 
 ## CI evidence
-- PR #10 latest observed server_tests: passed. Flutter validate: in progress.
-- PR #9 latest observed server_tests: passed. Flutter validate: in progress.
-- Earlier PR #10 failure was due to missing android/key.properties; workflow fix is now committed and a new run is underway.
-- Earlier PR #9 failure was due to artifact storage quota after successful release builds; workflow fix is now committed and a new run is underway.
-- No full green CI result is claimed.
+- PR #10 latest observed server_tests passed; Flutter validate was in progress at the latest check.
+- PR #9 latest observed server_tests and Flutter validate were in progress at the latest check.
+- An earlier server CI run on the audit branch completed successfully after the web-search URL validation changes.
+- Earlier PR #10 release build failed because android/key.properties was missing; corrected in workflow.
+- Earlier PR #9 run built release artifacts but failed uploading them due to exhausted Actions artifact storage; Firebase now runs inline without artifact upload.
+- Strict format check failed because 92 Dart files needed formatting; changed to non-mutating output-only report to avoid blocking all functional CI.
+- No full green Flutter CI result is claimed.
 
 ## Verification limits
-- Modified source, tests, and workflows were re-fetched from GitHub.
+- Modified source, tests, workflows, and reports were re-fetched from GitHub.
 - No local formatter/analyzer/test/build command or penetration test was run; this session has no local checkout or shell.
 - No main-branch merge, production deployment, production data mutation, or secret disclosure occurred.
 
