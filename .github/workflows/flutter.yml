@@ -108,7 +108,7 @@ jobs:
               "keyPassword": os.environ["ANDROID_KEY_PASSWORD"],
           }
           Path("android/key.properties").write_text(
-              "".join(f"{key}={escape(value)}\\n" for key, value in values.items()),
+              "".join(f"{key}={escape(value)}{chr(10)}" for key, value in values.items()),
               encoding="utf-8",
           )
           PY
