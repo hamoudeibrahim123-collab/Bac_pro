@@ -7,16 +7,15 @@
 - Fixed duplicate due-mistake/review counting in the adaptive study planner and added a regression test.
 - Fixed a failing Drift test on the existing PR #9 feature branch.
 - Hardened web-search result URL validation against malformed ports, non-443 ports, and embedded credentials, with regression cases.
-- Fixed Android CI signing setup by creating android/key.properties from CI secrets and cleaning up temporary signing files.
-- Changed Dart format CI to a non-mutating check.
-- Gated release artifact uploads to main pushes to avoid pull-request failures from exhausted Actions artifact storage.
+- Fixed Android CI signing setup by creating android/key.properties from CI secrets and cleaning temporary signing files.
+- Changed Dart format CI to a non-mutating report. CI found 92 of 128 Dart files need formatting; broad formatting changes are deferred to a dedicated review.
+- Removed GitHub artifact storage dependency for Firebase Test Lab by running the Firebase steps inline in the validate job on pushes to main.
 
 ## Latest CI evidence
-- PR #10 latest observed commit 9afad29c0568f0813abdda334b35355263516be2: server_tests passed; Flutter validate was in progress.
-- PR #9 latest observed commit db4bb98d012b2a4f33855f215bbc78f676d56844: server_tests passed; Flutter validate was in progress.
-- Earlier PR #10 release build failed because android/key.properties was missing; a workflow correction has been committed and is being tested.
-- Earlier PR #9 run built release artifacts but failed uploading them because the Actions artifact storage quota was exhausted; the workflow now skips artifact upload on PRs.
-- No full green CI result is claimed until both Flutter jobs complete.
+- PR #10 latest observed commit 1a1b50382e50cb573133d7002af64e258f765845: server_tests passed; Flutter validate was in progress.
+- PR #9 latest observed commit 7e11d74fb4c3a018e7a720a1534b1c439c90452f: server_tests and Flutter validate were in progress.
+- An earlier audit-branch server CI run completed successfully after the URL validation tests were added.
+- No full green CI result is claimed until the latest Flutter jobs complete.
 
 ## Open risks
 - DNS rebinding/TOCTOU SSRF: host DNS is checked, but HTTP connection resolution is not pinned to the checked address.
