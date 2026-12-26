@@ -36,8 +36,8 @@ jobs:
       - name: Generate Drift code
         run: dart run build_runner build --delete-conflicting-outputs
 
-      - name: Format Dart sources
-        run: dart format lib test
+      - name: Check Dart formatting
+        run: dart format --set-exit-if-changed lib test
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -78,10 +78,41 @@ jobs:
           BAC_PRO_API_URL: ${{ vars.BAC_PRO_API_URL }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_PATH" ]; then
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_PATH:-}" ]; then
             echo "Release signing secrets are required; refusing to produce a debug-signed release APK." >&2
             exit 1
           fi
+
+          # Gradle reads android/key.properties; environment variables alone are not consumed by build.gradle.kts.
+          umask 077
+          trap 'rm -f android/key.properties "$ANDROID_KEYSTORE_PATH"' EXIT
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape(value: str) -> str:
+              return (value.replace("\\", "\\\\")
+                           .replace("\n", "\\n")
+                           .replace("\r", "\\r")
+                           .replace("\t", "\\t")
+                           .replace("=", "\\=")
+                           .replace(":", "\\:")
+                           .replace("#", "\\#")
+                           .replace("!", "\\!"))
+
+          values = {
+              "storeFile": os.environ["ANDROID_KEYSTORE_PATH"],
+              "storePassword": os.environ["ANDROID_KEYSTORE_PASSWORD"],
+              "keyAlias": os.environ["ANDROID_KEY_ALIAS"],
+              "keyPassword": os.environ["ANDROID_KEY_PASSWORD"],
+          }
+          Path("android/key.properties").write_text(
+              "".join(f"{key}={escape(value)}\\n" for key, value in values.items()),
+              encoding="utf-8",
+          )
+          PY
+
           flutter build apk --release --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
           flutter build appbundle --release --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
@@ -95,9 +126,12 @@ jobs:
           sha256sum build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
 
       - name: Upload release artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: bac-pro-release-artifacts
+          retention-days: 1
+          if-no-files-found: error
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
