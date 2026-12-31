@@ -215,7 +215,7 @@ class AdaptiveStudyEngine {
           mastery: lesson.mastery.clamp(0, 100),
           targetMastery: subject.targetMastery,
           recentMistakeCount: relevantMistakes.length,
-          dueReviews: dueMistakes + dueReviews,
+          dueReviews: dueReviews,
           dueTasks: dueTasks,
           examErrorRate: examErrorRate,
           diagnosticScore: diagnosticScore,
