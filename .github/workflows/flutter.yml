@@ -146,14 +146,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="beta-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" \\
-            build/app/outputs/flutter-apk/app-release.apk \\
-            build/app/outputs/flutter-apk/SHA256SUMS.txt \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --target "$GITHUB_SHA" \\
-            --prerelease \\
-            --title "باك برو — نسخة تجريبية ${GITHUB_RUN_NUMBER}" \\
-            --notes "نسخة تجريبية للاختبار فقط، وليست إصداراً رسمياً على Google Play.\n\nCommit: ${GITHUB_SHA}"
+          gh release create "$tag"             build/app/outputs/flutter-apk/app-release.apk             build/app/outputs/flutter-apk/SHA256SUMS.txt             --repo "$GITHUB_REPOSITORY"             --target "$GITHUB_SHA"             --prerelease             --title "Bac Pro Beta ${GITHUB_RUN_NUMBER}"             --notes "نسخة تجريبية للاختبار فقط، وليست إصداراً رسمياً على Google Play. Commit: ${GITHUB_SHA}"
 
       - name: Authenticate to Google Cloud
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
