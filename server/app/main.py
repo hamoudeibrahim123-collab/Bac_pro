@@ -366,21 +366,33 @@ async def web_search(request: Request, q: str = "", count: int = 5):
             title = str(item.get("title", "")).strip()[:300]
             snippet = str(item.get("body") or item.get("content") or "").strip()[:1000]
             try:
-                page = httpx.get(
+                with httpx.stream(
+                    "GET",
                     url,
                     timeout=8,
                     follow_redirects=False,
                     trust_env=False,
                     headers={"User-Agent": "BacPro/1.0 (+educational-research)"},
-                )
-                page.raise_for_status()
-                content_type = page.headers.get("content-type", "").lower()
-                if "text/html" not in content_type:
-                    continue
-                if len(page.content) > 2_500_000:
-                    continue
+                ) as page:
+                    page.raise_for_status()
+                    content_type = page.headers.get("content-type", "").lower()
+                    if "text/html" not in content_type:
+                        continue
+                    body = bytearray()
+                    oversized = False
+                    for chunk in page.iter_bytes(chunk_size=64 * 1024):
+                        if len(body) + len(chunk) > 2_500_000:
+                            oversized = True
+                            break
+                        body.extend(chunk)
+                    if oversized:
+                        continue
+                    html = bytes(body).decode(
+                        getattr(page, "encoding", None) or "utf-8",
+                        errors="replace",
+                    )
                 extracted = extract_web_text(
-                    page.text,
+                    html,
                     url=url,
                     output_format="txt",
                     favor_precision=True,
