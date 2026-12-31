@@ -338,9 +338,19 @@ async def web_search(request: Request, q: str = "", count: int = 5):
         seen: set[str] = set()
         for item in rows:
             url = str(item.get("href") or item.get("url") or "").strip()
-            parsed = urllib.parse.urlparse(url)
-            host = (parsed.hostname or "").lower()
-            if parsed.scheme != "https" or not host:
+            try:
+                parsed = urllib.parse.urlparse(url)
+                host = (parsed.hostname or "").lower()
+                port = parsed.port
+            except ValueError:
+                continue
+            if (
+                parsed.scheme != "https"
+                or not host
+                or port not in (None, 443)
+                or parsed.username is not None
+                or parsed.password is not None
+            ):
                 continue
             if not any(host == domain or host.endswith("." + domain) for domain in WEB_TRUSTED_DOMAINS):
                 continue

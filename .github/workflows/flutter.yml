@@ -71,33 +71,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/bac-pro-release.jks"
-          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/bac-pro-release.jks"
-          export ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
-          export ANDROID_KEY_ALIAS="$KEY_ALIAS"
-          export ANDROID_KEY_PASSWORD="$KEY_PASSWORD"
-          echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-          python - <<'PY'
-          import os
-          from pathlib import Path
-
-          def escape(value):
-              return value.replace("\\", "\\\\").replace(":", "\\:").replace("=", "\\=").replace(" ", "\\ ")
-
-
-          values = {
-              "storeFile": os.environ["ANDROID_KEYSTORE_PATH"],
-              "storePassword": os.environ["ANDROID_KEYSTORE_PASSWORD"],
-              "keyAlias": os.environ["ANDROID_KEY_ALIAS"],
-              "keyPassword": os.environ["ANDROID_KEY_PASSWORD"],
-          }
-          Path("android/key.properties").write_text(
-              "".join(f"{key}={escape(value)}\n" for key, value in values.items()),
-              encoding="utf-8",
-          )
-          PY
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/bac-pro-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build Android APK
         env:
@@ -109,7 +86,36 @@ jobs:
             echo "Release signing secrets are required; refusing to produce a debug-signed release APK." >&2
             exit 1
           fi
+
+          # Gradle reads android/key.properties; environment variables alone are not consumed by build.gradle.kts.
+          umask 077
           trap 'rm -f android/key.properties "$ANDROID_KEYSTORE_PATH"' EXIT
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape(value: str) -> str:
+              return (value.replace("\\", "\\\\")
+                           .replace("\n", "\\n")
+                           .replace("\r", "\\r")
+                           .replace("\t", "\\t")
+                           .replace("=", "\\=")
+                           .replace(":", "\\:")
+                           .replace("#", "\\#")
+                           .replace("!", "\\!"))
+
+          values = {
+              "storeFile": os.environ["ANDROID_KEYSTORE_PATH"],
+              "storePassword": os.environ["ANDROID_KEYSTORE_PASSWORD"],
+              "keyAlias": os.environ["ANDROID_KEY_ALIAS"],
+              "keyPassword": os.environ["ANDROID_KEY_PASSWORD"],
+          }
+          Path("android/key.properties").write_text(
+              "".join(f"{key}={escape(value)}{chr(10)}" for key, value in values.items()),
+              encoding="utf-8",
+          )
+          PY
+
           flutter build apk --release --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
           flutter build appbundle --release --dart-define=BAC_PRO_API_URL="$BAC_PRO_API_URL" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
@@ -144,7 +150,7 @@ jobs:
       - name: Run Firebase Test Lab Robo test
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          gcloud firebase test android run \
+          gcloud firebase test android run \\
             --project=bac-pro-e141a \
             --type=robo \
             --app=build/app/outputs/flutter-apk/app-release.apk \
