@@ -1,4 +1,6 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///./bac_pro_test.db")
 os.environ.setdefault("JWT_SECRET", "test-secret-for-bac-pro-server-32-bytes")
@@ -194,3 +196,120 @@ def test_safe_web_host_rejects_host_with_any_non_public_address(monkeypatch):
         ],
     )
     assert main.is_safe_web_host("moed.gov.sy") is False
+
+
+def test_refresh_token_rotation_rejects_reuse(monkeypatch):
+    monkeypatch.setattr(main.limiter, "enabled", False)
+    with TestClient(main.app) as client:
+        registered = client.post(
+            "/v1/auth/register",
+            json={"email": "rotation@example.com", "password": "RotationPass123!"},
+        )
+        assert registered.status_code == 201, registered.text
+        old_refresh = registered.json()["refreshToken"]
+
+        rotated = client.post(
+            "/v1/auth/refresh",
+            json={"refreshToken": old_refresh},
+        )
+        assert rotated.status_code == 200, rotated.text
+        new_refresh = rotated.json()["refreshToken"]
+        assert new_refresh != old_refresh
+
+        replay = client.post(
+            "/v1/auth/refresh",
+            json={"refreshToken": old_refresh},
+        )
+        assert replay.status_code == 401
+        assert replay.json()["detail"] == "UNAUTHORIZED"
+
+        with main.SessionLocal() as session:
+            old_row = session.scalar(
+                main.select(main.RefreshToken).where(
+                    main.RefreshToken.token_hash == main.hash_refresh(old_refresh)
+                )
+            )
+            new_row = session.scalar(
+                main.select(main.RefreshToken).where(
+                    main.RefreshToken.token_hash == main.hash_refresh(new_refresh)
+                )
+            )
+            assert old_row is not None
+            assert old_row.revoked_at is not None
+            assert new_row is not None
+            assert new_row.revoked_at is None
+
+
+def test_suspension_revokes_existing_refresh_tokens(monkeypatch):
+    monkeypatch.setattr(main.limiter, "enabled", False)
+    main.ADMIN_EMAILS = {"refresh-admin@example.com"}
+    with TestClient(main.app) as client:
+        admin = client.post(
+            "/v1/auth/register",
+            json={"email": "refresh-admin@example.com", "password": "AdminPass123!"},
+        )
+        student = client.post(
+            "/v1/auth/register",
+            json={"email": "suspend-refresh@example.com", "password": "StudentPass123!"},
+        )
+        assert admin.status_code == 201, admin.text
+        assert student.status_code == 201, student.text
+        student_data = student.json()
+
+        suspended = client.post(
+            f"/v1/admin/users/{student_data['user']['id']}/suspend",
+            headers={"Authorization": f"Bearer {admin.json()['accessToken']}"},
+            json={"reason": "security test"},
+        )
+        assert suspended.status_code == 200, suspended.text
+
+        refresh = client.post(
+            "/v1/auth/refresh",
+            json={"refreshToken": student_data["refreshToken"]},
+        )
+        assert refresh.status_code == 401
+
+
+
+def test_concurrent_refresh_requests_rotate_token_only_once(monkeypatch):
+    if not main.DATABASE_URL.startswith("postgresql"):
+        return
+
+    monkeypatch.setattr(main.limiter, "enabled", False)
+    with TestClient(main.app) as client:
+        registered = client.post(
+            "/v1/auth/register",
+            json={
+                "email": "concurrent-refresh@example.com",
+                "password": "ConcurrentPass123!",
+            },
+        )
+        assert registered.status_code == 201, registered.text
+        old_refresh = registered.json()["refreshToken"]
+        barrier = Barrier(2)
+
+        def rotate():
+            barrier.wait(timeout=5)
+            return client.post(
+                "/v1/auth/refresh",
+                json={"refreshToken": old_refresh},
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            responses = list(executor.map(lambda _: rotate(), range(2)))
+
+        assert sorted(response.status_code for response in responses) == [200, 401]
+        with main.SessionLocal() as session:
+            user = session.scalar(
+                main.select(main.User).where(
+                    main.User.email == "concurrent-refresh@example.com"
+                )
+            )
+            assert user is not None
+            active_tokens = session.scalars(
+                main.select(main.RefreshToken).where(
+                    main.RefreshToken.user_id == user.id,
+                    main.RefreshToken.revoked_at.is_(None),
+                )
+            ).all()
+            assert len(active_tokens) == 1
