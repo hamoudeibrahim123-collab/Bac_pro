@@ -25,14 +25,32 @@ class FakeDDGS:
 
 class FakeResponse:
     content = b"<html><body>content</body></html>"
-    text = "<html><body><main><h1>درس الرياضيات</h1><p>هذه فقرة تعليمية موثوقة تحتوي على معلومات كافية للاختبار.</p></main></body></html>"
+    encoding = "utf-8"
     headers = {"content-type": "text/html; charset=utf-8"}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        return None
+
+    def iter_bytes(self, chunk_size=None):
+        yield self.content
 
     def raise_for_status(self):
         return None
 
 
+class OversizedFakeResponse(FakeResponse):
+    def iter_bytes(self, chunk_size=None):
+        yield b"x" * 2_500_001
+
+
 def fake_get(*args, **kwargs):
+    return FakeResponse()
+
+
+def fake_stream(*args, **kwargs):
     return FakeResponse()
 
 
@@ -49,7 +67,7 @@ def test_web_search_rejects_missing_query():
 
 def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
-    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get)}))
+    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get), "stream": staticmethod(fake_stream)}))
     monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
@@ -61,6 +79,28 @@ def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
     assert results[0]["source"] == "moed.gov.sy"
     assert all("forum" not in item["url"] for item in results)
     assert all(not item["url"].startswith("http://") for item in results)
+
+
+def test_web_search_rejects_oversized_streamed_page(monkeypatch):
+    monkeypatch.setattr(main, "DDGS", FakeDDGS)
+    monkeypatch.setattr(
+        main,
+        "httpx",
+        type(
+            "HTTPX",
+            (),
+            {
+                "get": staticmethod(fake_get),
+                "stream": staticmethod(lambda *args, **kwargs: OversizedFakeResponse()),
+            },
+        ),
+    )
+    monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
+    monkeypatch.setattr(main, "extract_web_text", fake_extract)
+
+    response = TestClient(main.app).get("/v1/web/search", params={"q": "المعادلات"})
+    assert response.status_code == 200
+    assert response.json()["results"] == []
 
 
 def test_web_search_requires_public_resolved_host(monkeypatch):
