@@ -6,6 +6,9 @@ import secrets
 import ipaddress
 import socket
 import urllib.parse
+
+import httpcore
+from httpcore._backends.sync import SyncStream
 from datetime import datetime, timedelta, timezone
 
 from ddgs import DDGS
@@ -54,17 +57,62 @@ WEB_TRUSTED_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in 
 WEB_OFFICIAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_OFFICIAL_DOMAINS", "moed.gov.sy,gov.sy").split(",") if x.strip())
 WEB_EDUCATIONAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x in os.getenv("WEB_EDUCATIONAL_DOMAINS", "unesco.org,who.int,un.org,khanacademy.org,britannica.com").split(",") if x.strip())
 
-def is_safe_web_host(host: str) -> bool:
+def resolve_safe_web_host(host: str) -> tuple[str, ...] | None:
+    """Resolve once and return only a complete, globally routable address set."""
     try:
-        addresses = {
-            item[4][0]
-            for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-        }
-        if not addresses:
-            return False
-        return all(ipaddress.ip_address(address).is_global for address in addresses)
-    except (OSError, ValueError):
-        return False
+        addresses = tuple(
+            dict.fromkeys(
+                item[4][0]
+                for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+            )
+        )
+        if not addresses or not all(ipaddress.ip_address(address).is_global for address in addresses):
+            return None
+        return addresses
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def is_safe_web_host(host: str) -> bool:
+    return resolve_safe_web_host(host) is not None
+
+
+class PinnedNetworkBackend(httpcore.SyncBackend):
+    """Dial only prevalidated IPs; httpcore retains the URL host for TLS and HTTP."""
+
+    def __init__(self, addresses: tuple[str, ...]):
+        self.addresses = addresses
+
+    def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
+        last_error = None
+        for address in self.addresses:
+            ip = ipaddress.ip_address(address)
+            family = socket.AF_INET6 if ip.version == 6 else socket.AF_INET
+            sock = socket.socket(family, socket.SOCK_STREAM)
+            try:
+                if timeout is not None:
+                    sock.settimeout(timeout)
+                for option in socket_options or ():
+                    sock.setsockopt(*option)
+                if local_address:
+                    bind_address = (local_address, 0, 0, 0) if ip.version == 6 else (local_address, 0)
+                    sock.bind(bind_address)
+                target = (address, port, 0, 0) if ip.version == 6 else (address, port)
+                sock.connect(target)
+                return SyncStream(sock)
+            except OSError as exc:
+                last_error = exc
+                sock.close()
+        if last_error is not None:
+            raise last_error
+        raise OSError("No pinned addresses available")
+
+
+def create_pinned_http_transport(addresses: tuple[str, ...]) -> httpx.HTTPTransport:
+    # The original URL hostname remains the TLS SNI/certificate name and Host header.
+    transport = httpx.HTTPTransport(verify=True, trust_env=False)
+    transport._pool._network_backend = PinnedNetworkBackend(addresses)
+    return transport
 
 SEARXNG_URL = os.getenv("SEARXNG_URL", "").strip().rstrip("/")
 
@@ -354,7 +402,8 @@ async def web_search(request: Request, q: str = "", count: int = 5):
                 continue
             if not any(host == domain or host.endswith("." + domain) for domain in WEB_TRUSTED_DOMAINS):
                 continue
-            if not is_safe_web_host(host):
+            pinned_addresses = resolve_safe_web_host(host)
+            if pinned_addresses is None:
                 continue
             path = (parsed.path or "").lower()
             blocked_markers = ("/ads/", "/advert", "/sponsored", "/forum", "/forums", "/comments", "/login", "/register")
@@ -366,12 +415,14 @@ async def web_search(request: Request, q: str = "", count: int = 5):
             title = str(item.get("title", "")).strip()[:300]
             snippet = str(item.get("body") or item.get("content") or "").strip()[:1000]
             try:
+                transport = create_pinned_http_transport(pinned_addresses)
                 with httpx.stream(
                     "GET",
                     url,
                     timeout=8,
                     follow_redirects=False,
                     trust_env=False,
+                    transport=transport,
                     headers={"User-Agent": "BacPro/1.0 (+educational-research)"},
                 ) as page:
                     page.raise_for_status()

@@ -58,6 +58,19 @@ def fake_stream(*args, **kwargs):
     return FakeResponse()
 
 
+class FakePool:
+    _network_backend = None
+
+
+class FakeTransport:
+    def __init__(self, **kwargs):
+        self._pool = FakePool()
+
+
+def fake_safe_resolver(host):
+    return ("8.8.8.8",) if host == "moed.gov.sy" else None
+
+
 def fake_extract(*args, **kwargs):
     return "محتوى تعليمي موثوق " * 40
 
@@ -71,8 +84,8 @@ def test_web_search_rejects_missing_query():
 
 def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
-    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get), "stream": staticmethod(fake_stream)}))
-    monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
+    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get), "stream": staticmethod(fake_stream), "HTTPTransport": FakeTransport}))
+    monkeypatch.setattr(main, "resolve_safe_web_host", fake_safe_resolver)
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     client = TestClient(main.app)
@@ -101,10 +114,11 @@ def test_web_search_rejects_oversized_streamed_page(monkeypatch):
             {
                 "get": staticmethod(fake_get),
                 "stream": staticmethod(lambda *args, **kwargs: OversizedFakeResponse()),
+                "HTTPTransport": FakeTransport,
             },
         ),
     )
-    monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
+    monkeypatch.setattr(main, "resolve_safe_web_host", fake_safe_resolver)
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     response = TestClient(main.app).get("/v1/web/search", params={"q": "المعادلات"})
@@ -114,8 +128,8 @@ def test_web_search_rejects_oversized_streamed_page(monkeypatch):
 
 def test_web_search_requires_public_resolved_host(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
-    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get), "stream": staticmethod(fake_stream)}))
-    monkeypatch.setattr(main, "is_safe_web_host", lambda host: host == "moed.gov.sy")
+    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get), "stream": staticmethod(fake_stream), "HTTPTransport": FakeTransport}))
+    monkeypatch.setattr(main, "resolve_safe_web_host", fake_safe_resolver)
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     client = TestClient(main.app)
@@ -353,3 +367,30 @@ def test_concurrent_refresh_requests_rotate_token_only_once(monkeypatch):
                 )
             ).all()
             assert len(active_tokens) == 1
+
+
+
+def test_pinned_backend_connects_to_resolved_ip_not_hostname(monkeypatch):
+    connected = []
+
+    class FakeSocket:
+        def __init__(self, family, sock_type):
+            self.family = family
+
+        def settimeout(self, timeout):
+            pass
+
+        def setsockopt(self, *option):
+            pass
+
+        def connect(self, address):
+            connected.append(address)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(main.socket, "socket", FakeSocket)
+    monkeypatch.setattr(main, "SyncStream", lambda sock: sock)
+    backend = main.PinnedNetworkBackend(("8.8.8.8",))
+    backend.connect_tcp("moed.gov.sy", 443, timeout=3)
+    assert connected == [("8.8.8.8", 443)]
