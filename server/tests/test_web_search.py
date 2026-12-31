@@ -189,7 +189,7 @@ def test_safe_web_host_rejects_host_with_any_non_public_address(monkeypatch):
         main.socket,
         "getaddrinfo",
         lambda *args, **kwargs: [
-            (None, None, None, None, ("203.0.113.10", 443)),
+            (None, None, None, None, ("8.8.8.8", 443)),
             (None, None, None, None, ("127.0.0.1", 443)),
         ],
     )
