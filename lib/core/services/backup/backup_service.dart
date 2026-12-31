@@ -3,10 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:file_picker/file_picker.dart';
 
 import '../../../database/app_database.dart';
 import '../../security/secure_file_guard.dart';
+import 'backup_payload_validator.dart';
 
 class BackupService {
   final AppDatabase db;
@@ -47,9 +49,23 @@ class BackupService {
         decoded['format'] != 'bac_pro_backup_v1') {
       throw const FormatException('ملف النسخة الاحتياطية غير صالح.');
     }
-    await _restore(decoded);
+    await restorePayloadForTesting(decoded);
     return true;
   }
+
+  /// Validates and restores a decoded backup. Exposed for deterministic
+  /// database-level tests; callers importing files must still enforce the
+  /// file-size and filename guards before invoking this method.
+  @visibleForTesting
+  Future<void> restorePayloadForTesting(
+    Map<String, dynamic> payload,
+  ) async {
+    BackupPayloadValidator.validate(payload);
+    await _restore(payload);
+  }
+
+  @visibleForTesting
+  Future<Map<String, dynamic>> buildPayloadForTesting() => _buildPayload();
 
   Future<Map<String, dynamic>> _buildPayload() async {
     String dt(DateTime? value) => value?.toIso8601String() ?? '';
@@ -274,6 +290,18 @@ class BackupService {
       'examAttemptAnswers': (await db.select(db.examAttemptAnswers).get())
           .map((r) => {'id': r.id, 'attemptId': r.attemptId, 'questionId': r.questionId, 'correct': r.correct, 'answeredAt': dt(r.answeredAt)})
           .toList(),
+      'practiceAttempts': (await db.customSelect(
+        'SELECT id, question_id AS questionId, subject_id AS subjectId, '
+        'lesson_id AS lessonId, concept_tag AS conceptTag, source, '
+        'response_text AS responseText, is_correct AS isCorrect, '
+        'response_time_seconds AS responseTimeSeconds, difficulty, '
+        'hints_used AS hintsUsed, confidence, error_category AS errorCategory, '
+        'occurred_at AS occurredAt FROM practice_attempts ORDER BY id',
+      ).get()).map((row) {
+        final data = Map<String, dynamic>.from(row.data);
+        data['isCorrect'] = data['isCorrect'] == 1;
+        return data;
+      }).toList(),
       'examQuestions': (await db.select(db.examQuestions).get())
           .map(
             (r) => {
@@ -303,6 +331,7 @@ class BackupService {
 
     await db.transaction(() async {
       await db.delete(db.examAttemptAnswers).go();
+      await db.customStatement('DELETE FROM practice_attempts');
       await db.delete(db.examAttempts).go();
       await db.delete(db.examQuestions).go();
       await db.delete(db.examPapers).go();
@@ -442,6 +471,34 @@ class BackupService {
               ),
             );
       }
+      for (final x in asMap<List<dynamic>>(
+        p['practiceAttempts'] ?? const <dynamic>[],
+      )) {
+        final r = Map<String, dynamic>.from(x);
+        await db.customStatement(
+          'INSERT INTO practice_attempts '
+          '(id, question_id, subject_id, lesson_id, concept_tag, source, '
+          'response_text, is_correct, response_time_seconds, difficulty, '
+          'hints_used, confidence, error_category, occurred_at) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            r['id'] as int,
+            r['questionId'] as int,
+            r['subjectId'] as int?,
+            r['lessonId'] as int?,
+            r['conceptTag'] as String?,
+            r['source'] as String,
+            r['responseText'] as String?,
+            (r['isCorrect'] as bool) ? 1 : 0,
+            r['responseTimeSeconds'] as int,
+            r['difficulty'] as int,
+            r['hintsUsed'] as int,
+            r['confidence'] as int?,
+            r['errorCategory'] as String?,
+            req(r['occurredAt'] as String).toIso8601String(),
+          ],
+        );
+      }
       for (final x in asMap<List<dynamic>>(p['mistakes'])) {
         final r = Map<String, dynamic>.from(x);
         await db
@@ -499,25 +556,35 @@ class BackupService {
       }
       for (final x in asMap<List<dynamic>>(p['curriculumDocuments'])) {
         final r = Map<String, dynamic>.from(x);
-        await db
-            .into(db.curriculumDocuments)
-            .insert(
-              CurriculumDocumentsCompanion.insert(
-                id: Value(r['id'] as int),
-                subjectId: Value(r['subjectId'] as int?),
-                lessonId: Value(r['lessonId'] as int?),
-                title: r['title'] as String,
-                fileName: r['fileName'] as String,
-                localPath: r['localPath'] as String,
-                sourceType: Value(r['sourceType'] as String),
-                sha256: r['sha256'] as String,
-                pageCount: Value(r['pageCount'] as int),
-                status: Value(r['status'] as String),
-                errorMessage: Value(r['errorMessage'] as String?),
-                createdAt: Value(req(r['createdAt'] as String)),
-                updatedAt: Value(req(r['updatedAt'] as String)),
-              ),
-            );
+        // A backup can be restored on another device where the original
+        // absolute file path does not exist. Keep the indexed text/chunks
+        // usable, but never advertise a broken PDF path as a ready document.
+        final originalPath = r['localPath'] as String;
+        final sourceFileExists =
+            originalPath.isNotEmpty && await File(originalPath).exists();
+        await db.into(db.curriculumDocuments).insert(
+          CurriculumDocumentsCompanion.insert(
+            id: Value(r['id'] as int),
+            subjectId: Value(r['subjectId'] as int?),
+            lessonId: Value(r['lessonId'] as int?),
+            title: r['title'] as String,
+            fileName: r['fileName'] as String,
+            localPath: sourceFileExists ? originalPath : '',
+            sourceType: Value(r['sourceType'] as String),
+            sha256: r['sha256'] as String,
+            pageCount: Value(r['pageCount'] as int),
+            status: Value(
+              sourceFileExists ? r['status'] as String : 'restored_text_only',
+            ),
+            errorMessage: Value(
+              sourceFileExists
+                  ? r['errorMessage'] as String?
+                  : 'استُعيد النص المفهرس، لكن ملف PDF الأصلي غير موجود على هذا الجهاز.',
+            ),
+            createdAt: Value(req(r['createdAt'] as String)),
+            updatedAt: Value(req(r['updatedAt'] as String)),
+          ),
+        );
       }
       for (final x in asMap<List<dynamic>>(p['curriculumChunks'])) {
         final r = Map<String, dynamic>.from(x);

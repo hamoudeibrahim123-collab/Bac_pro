@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/widgets/brand_mark.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -355,6 +356,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
               child: Row(
                 children: [
+                  const BrandMark(size: 34),
+                  const SizedBox(width: 10),
                   Text(
                     'Bac Pro',
                     style: Theme.of(context)

@@ -167,10 +167,59 @@ class MistakesActions {
     required Question question,
     required bool correct,
     int responseTimeSeconds = 0,
+    String source = 'practice',
+    String? responseText,
+    String? conceptTag,
+    int hintsUsed = 0,
+    int? confidence,
+    String? errorCategory,
+    DateTime? occurredAt,
   }) async {
-    final now = DateTime.now();
+    if (responseTimeSeconds < 0) {
+      throw ArgumentError.value(responseTimeSeconds, 'responseTimeSeconds');
+    }
+    if (hintsUsed < 0) throw ArgumentError.value(hintsUsed, 'hintsUsed');
+    if (confidence != null && (confidence < 1 || confidence > 5)) {
+      throw ArgumentError.value(confidence, 'confidence');
+    }
+    const sources = {'practice', 'diagnostic', 'smart_exam', 'tutor'};
+    if (!sources.contains(source)) {
+      throw ArgumentError.value(source, 'source');
+    }
+    final normalizedConcept = conceptTag?.trim();
+    final normalizedResponse = responseText?.trim();
+    final normalizedError = errorCategory?.trim();
+    final now = occurredAt ?? DateTime.now();
 
     await db.transaction(() async {
+      await db.customStatement(
+        'INSERT INTO practice_attempts '
+        '(question_id, subject_id, lesson_id, concept_tag, source, '
+        'response_text, is_correct, response_time_seconds, difficulty, '
+        'hints_used, confidence, error_category, occurred_at) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          question.id,
+          question.subjectId,
+          question.lessonId,
+          normalizedConcept == null || normalizedConcept.isEmpty
+              ? null
+              : normalizedConcept,
+          source,
+          normalizedResponse == null || normalizedResponse.isEmpty
+              ? null
+              : normalizedResponse,
+          correct ? 1 : 0,
+          responseTimeSeconds.clamp(0, 86400),
+          question.difficulty.clamp(1, 3),
+          hintsUsed,
+          confidence,
+          normalizedError == null || normalizedError.isEmpty
+              ? null
+              : normalizedError,
+          now.toIso8601String(),
+        ],
+      );
       if (question.lessonId != null) {
         final lesson = await (db.select(db.lessons)
               ..where((t) => t.id.equals(question.lessonId!)))

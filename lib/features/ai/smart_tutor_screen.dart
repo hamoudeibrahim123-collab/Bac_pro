@@ -112,12 +112,12 @@ class _SmartTutorScreenState extends ConsumerState<SmartTutorScreen> {
       final mistakes = await ref.read(branchMistakesProvider.future);
       final attempts = await ref.read(branchExamAttemptsProvider.future);
       final db = ref.read(databaseProvider);
-      await StudentLearningMemory.save(
+      final learningMemory = await StudentLearningMemory.context(
+        db: db,
         lessons: lessons,
         mistakes: mistakes,
         attempts: attempts,
       );
-      final learningMemory = await StudentLearningMemory.context();
       final retrieval = CurriculumRetrievalService(db);
       final found = await retrieval.search(text, limit: 8);
 

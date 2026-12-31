@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/widgets/brand_mark.dart';
 import '../../core/services/study_intelligence/adaptive_study_engine.dart';
 import '../../core/services/branch_scoped_repositories.dart';
 import '../../core/services/study_intelligence/student_learning_report.dart';
+import '../../core/services/study_intelligence/readiness_assessment.dart';
 import '../../database/app_database.dart';
 import '../../database/database_repositories.dart';
 import '../mistakes/mistakes_repository.dart';
@@ -47,7 +49,7 @@ class DashboardScreen extends ConsumerWidget {
       availableMinutes: 90,
     );
 
-    final readiness = _readiness(
+    final readiness = ReadinessAssessment.calculate(
       lessons: lessons,
       mistakes: mistakes,
       reviews: reviews,
@@ -61,7 +63,14 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('باك'),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BrandMark(size: 34),
+            const SizedBox(width: 10),
+            const Text('باك برو'),
+          ],
+        ),
         actions: [
           IconButton(
             onPressed: () => context.push(AppRoutes.ai),
@@ -165,51 +174,7 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  static int? _readiness({
-    required List<Lesson> lessons,
-    required List<Mistake> mistakes,
-    required List<Review> reviews,
-    required List<ExamAttempt> attempts,
-  }) {
-    if (lessons.isEmpty) return null;
 
-    final mastered = lessons.where((x) => x.mastery >= 80).length;
-    final mastery = lessons.isEmpty
-        ? 0.0
-        : mastered / lessons.length * 100;
-
-    final unresolved = mistakes.where((x) => x.mastery < 80).length;
-    final mistakeScore = lessons.isEmpty
-        ? 100.0
-        : (100 - unresolved / lessons.length * 100)
-            .clamp(0, 100)
-            .toDouble();
-
-    final now = DateTime.now();
-    final due = reviews
-        .where((x) => x.completedAt == null && !x.scheduledAt.isAfter(now))
-        .length;
-    final completedDue = reviews
-        .where((x) => x.completedAt != null && !x.scheduledAt.isAfter(now))
-        .length;
-    final totalReviews = due + completedDue;
-    final reviewScore =
-        totalReviews == 0 ? null : completedDue / totalReviews * 100;
-
-    final finished =
-        attempts.where((x) => x.finishedAt != null && x.answeredQuestions > 0);
-    final answered =
-        finished.fold<int>(0, (sum, x) => sum + x.answeredQuestions);
-    final correct =
-        finished.fold<int>(0, (sum, x) => sum + x.correctQuestions);
-    final examScore = answered == 0 ? null : correct / answered * 100;
-
-    final values = <double>[mastery, mistakeScore];
-    if (reviewScore != null) values.add(reviewScore);
-    if (examScore != null) values.add(examScore);
-
-    return (values.reduce((a, b) => a + b) / values.length).round().clamp(0, 100);
-  }
 }
 
 class _HeaderCard extends StatelessWidget {

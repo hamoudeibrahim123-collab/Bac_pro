@@ -22,6 +22,8 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
   bool _showAnswer = false;
   bool _graded = false;
   bool _mistakeSaved = false;
+  DateTime _questionStartedAt = DateTime.now();
+  Future<void>? _outcomeWrite;
 
   void _next(int length) {
     if (length == 0) return;
@@ -31,6 +33,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
       _showAnswer = false;
       _graded = false;
       _mistakeSaved = false;
+      _questionStartedAt = DateTime.now();
     });
   }
 
@@ -48,12 +51,34 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
     }
   }
 
-  Future<void> _recordOutcome(Question q, {required bool correct}) async {
-    if (_mistakeSaved) return;
+  Future<void> _recordOutcome(
+    Question q, {
+    required bool correct,
+  }) {
+    if (_mistakeSaved) return Future<void>.value();
+    final pending = _outcomeWrite;
+    if (pending != null) return pending;
+
+    final write = _persistOutcome(q, correct: correct);
+    _outcomeWrite = write;
+    return write.whenComplete(() {
+      if (identical(_outcomeWrite, write)) _outcomeWrite = null;
+    });
+  }
+
+  Future<void> _persistOutcome(
+    Question q, {
+    required bool correct,
+  }) async {
     try {
       await ref.read(mistakesActionsProvider).recordQuestionOutcome(
             question: q,
             correct: correct,
+            source: 'practice',
+            responseTimeSeconds: DateTime.now()
+                .difference(_questionStartedAt)
+                .inSeconds
+                .clamp(0, 86400),
           );
       _mistakeSaved = true;
     } catch (error) {
@@ -156,7 +181,7 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                   onPressed: _selectedOption == null || _graded
                       ? null
                       : () async {
-                          final correct = isCorrect;
+                          final correct = _selectedOption == correctIndex;
                           try {
                             await _recordOutcome(q, correct: correct);
                             if (!mounted) return;
@@ -179,7 +204,15 @@ class _QuestionsScreenState extends ConsumerState<QuestionsScreen> {
                 ),
                 if (_showAnswer)
                   _SelfAssessment(
-                    onCorrect: () => _next(items.length),
+                    onCorrect: () async {
+                      try {
+                        await _recordOutcome(q, correct: true);
+                        if (!mounted) return;
+                        _next(items.length);
+                      } catch (_) {
+                        // Keep the question available when persistence fails.
+                      }
+                    },
                     onWrong: () async {
                       await _recordOutcome(q, correct: false);
                       if (!mounted) return;
@@ -250,7 +283,7 @@ class _SelfAssessment extends StatelessWidget {
     required this.onWrong,
   });
 
-  final VoidCallback onCorrect;
+  final Future<void> Function() onCorrect;
   final Future<void> Function() onWrong;
 
   @override

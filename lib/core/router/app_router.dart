@@ -18,6 +18,7 @@ import '../../features/notes/notes_screen.dart';
 import '../../features/formulas/formulas_screen.dart';
 import '../../features/calendar_screen.dart';
 import '../../features/study/smart_study_screen.dart';
+import '../../features/study/lesson_focus_screen.dart';
 import '../../features/ai/smart_tutor_screen.dart';
 import '../../features/exams/smart_exam_screen.dart';
 import '../../features/subjects/subjects_screen.dart';
@@ -53,6 +54,8 @@ class AppRoutes {
   static const calendar = '/calendar';
   static const auth = '/auth';
   static const smartStudy = '/smart-study';
+  static const lessonFocus = '/lesson';
+  static String lessonFocusFor(int lessonId) => '$lessonFocus/$lessonId';
   static const smartTutor = '/smart-tutor';
   static const security = '/security';
   static const smartExam = '/smart-exam';
@@ -178,6 +181,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.auth,
         builder: (context, state) => const AuthScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.lessonFocus}/:lessonId',
+        builder: (context, state) => LessonFocusScreen(
+          lessonId: int.parse(state.pathParameters['lessonId']!),
+        ),
       ),
       GoRoute(
         path: AppRoutes.smartStudy,

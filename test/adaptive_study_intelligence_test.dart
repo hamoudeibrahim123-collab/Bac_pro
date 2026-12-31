@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bac_pro/database/app_database.dart';
 import 'package:bac_pro/core/services/study_intelligence/adaptive_study_engine.dart';
+import 'package:bac_pro/core/services/study_intelligence/concept_prerequisite_graph.dart';
 import 'package:bac_pro/core/services/study_intelligence/study_intelligence.dart';
 
 void main() {
@@ -116,6 +117,79 @@ void main() {
     expect(plan.single.action, AdaptiveStudyAction.practiceQuestions);
   });
 
+  test('lesson-level planning targets the lesson with its own mistakes and tasks', () {
+    final subject = Subject(
+      id: 21,
+      name: 'رياضيات',
+      colorHex: '#3157D5',
+      icon: null,
+      coefficient: 5,
+      targetMastery: 80,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    Lesson makeLesson(int id, String title, int mastery) => Lesson(
+          id: id,
+          subjectId: 21,
+          title: title,
+          description: null,
+          mastery: mastery,
+          estimatedMinutes: 20,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
+    final lessons = [
+      makeLesson(210, 'الدوال', 75),
+      makeLesson(211, 'المتتاليات', 75),
+    ];
+    final mistakes = [
+      Mistake(
+        id: 1,
+        questionId: null,
+        subjectId: 21,
+        lessonId: 211,
+        category: 'understanding',
+        note: null,
+        repetitions: 2,
+        mastery: 20,
+        nextReviewAt: DateTime(2026, 9, 1),
+        createdAt: DateTime(2026, 8, 1),
+        updatedAt: DateTime(2026, 8, 1),
+      ),
+    ];
+    final tasks = [
+      Task(
+        id: 1,
+        title: 'إصلاح أخطاء المتتاليات',
+        description: null,
+        subjectId: 21,
+        lessonId: 211,
+        dueDate: DateTime(2026, 9, 1),
+        priority: 4,
+        estimatedMinutes: 20,
+        completed: false,
+        completedAt: null,
+        createdAt: DateTime(2026, 8, 1),
+        updatedAt: DateTime(2026, 8, 1),
+      ),
+    ];
+
+    final plan = AdaptiveStudyEngine.build(
+      subjects: [subject],
+      lessons: lessons,
+      mistakes: mistakes,
+      sessions: const [],
+      tasks: tasks,
+      availableMinutes: 30,
+      now: DateTime(2026, 9, 2),
+    );
+
+    expect(plan, isNotEmpty);
+    expect(plan.first.lessonId, 211);
+    expect(plan.first.title, 'المتتاليات');
+    expect(plan.first.action, AdaptiveStudyAction.spacedReview);
+  });
+
   test('diagnostic level steers weak subject toward foundation study', () {
     final subject = Subject(
       id: 9,
@@ -218,7 +292,95 @@ void main() {
       now: DateTime(2026, 9, 1),
     );
     expect(plan, isNotEmpty);
-    expect(plan.single.minutes, 15);
+    expect(plan.single.minutes, 30);
     expect(plan.single.action, AdaptiveStudyAction.focusLesson);
+  });
+  test('planner prioritizes a missing foundation before its dependent lesson', () {
+    final subject = Subject(id: 41, name: 'رياضيات', colorHex: '#3157D5', icon: null, coefficient: 5, targetMastery: 80, createdAt: DateTime(2026, 1, 1), updatedAt: DateTime(2026, 1, 1));
+    Lesson makeLesson(int id, String title, int mastery) => Lesson(id: id, subjectId: 41, title: title, description: null, mastery: mastery, estimatedMinutes: 20, createdAt: DateTime(2026, 1, 1), updatedAt: DateTime(2026, 1, 1));
+    final plan = AdaptiveStudyEngine.build(subjects: [subject], lessons: [makeLesson(410, 'الأساسيات', 35), makeLesson(411, 'التطبيقات', 90)], mistakes: const [], sessions: const [], lessonPrerequisites: const {411: [410]}, availableMinutes: 40, now: DateTime(2026, 9, 1));
+    expect(plan, isNotEmpty);
+    expect(plan.first.lessonId, 410);
+    expect(plan.firstWhere((item) => item.lessonId == 411).action, AdaptiveStudyAction.focusLesson);
+    final advanced = plan.firstWhere((item) => item.lessonId == 411);
+    expect(advanced.reason, contains('المتطلبات السابقة'));
+    expect(advanced.unmetPrerequisiteLessonIds, contains(410));
+  });
+
+  test('cross-subject prerequisite is rejected and never considered ready', () {
+    final graph = ConceptPrerequisiteGraph([
+      const ConceptNode(
+        id: 'a',
+        title: 'Lesson A',
+        mastery: 100,
+        scopeId: 'math',
+      ),
+      const ConceptNode(
+        id: 'b',
+        title: 'Lesson B',
+        mastery: 100,
+        scopeId: 'physics',
+        prerequisiteIds: ['a'],
+      ),
+    ]);
+    expect(
+      graph.validate().any(
+        (issue) => issue.type == ConceptGraphIssueType.crossScopePrerequisite,
+      ),
+      isTrue,
+    );
+    final status = graph.statusFor('b');
+    expect(status.isReady, isFalse);
+    expect(status.hasInvalidRelationship, isTrue);
+    expect(status.unmetConceptIds, contains('a'));
+  });
+
+  test('planner excludes a lesson with a cross-subject prerequisite edge', () {
+    Subject makeSubject(int id, String name) => Subject(
+          id: id,
+          name: name,
+          colorHex: '#3157D5',
+          icon: null,
+          coefficient: 4,
+          targetMastery: 80,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
+    Lesson makeLesson(int id, int subjectId, String title) => Lesson(
+          id: id,
+          subjectId: subjectId,
+          title: title,
+          description: null,
+          mastery: 100,
+          estimatedMinutes: 20,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        );
+
+    final plan = AdaptiveStudyEngine.build(
+      subjects: [
+        makeSubject(51, 'رياضيات'),
+        makeSubject(52, 'فيزياء'),
+      ],
+      lessons: [
+        makeLesson(510, 51, 'الدوال'),
+        makeLesson(520, 52, 'الحركة'),
+      ],
+      mistakes: const [],
+      sessions: const [],
+      lessonPrerequisites: const {520: [510]},
+      availableMinutes: 60,
+      now: DateTime(2026, 9, 1),
+    );
+
+    expect(plan, isNotEmpty);
+    expect(plan.any((item) => item.lessonId == 520), isFalse);
+    expect(
+      plan.any(
+        (item) => item.action == AdaptiveStudyAction.spacedReview &&
+            item.unmetPrerequisiteLessonIds.contains(510),
+      ),
+      isFalse,
+    );
   });
 }

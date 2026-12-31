@@ -43,7 +43,13 @@ class _FlashcardTileState extends ConsumerState<_FlashcardTile> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      await ref.read(flashcardsActionsProvider).review(widget.card, quality);
+      final saved = await ref.read(flashcardsActionsProvider).review(widget.card, quality);
+      if (!saved && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تحديث هذه البطاقة من جلسة أخرى. حدّث القائمة ثم تابع.')),
+        );
+        return;
+      }
       if (mounted) setState(() => shown = false);
     } catch (error) {
       if (mounted) {

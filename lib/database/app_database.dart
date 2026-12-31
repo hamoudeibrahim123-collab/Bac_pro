@@ -2,6 +2,34 @@ import 'package:drift/drift.dart';
 
 part 'app_database.g.dart';
 
+const _createPracticeAttemptsStatements = [
+  '''
+  CREATE TABLE IF NOT EXISTS practice_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE RESTRICT,
+    subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
+    lesson_id INTEGER REFERENCES lessons(id) ON DELETE SET NULL,
+    concept_tag TEXT,
+    source TEXT NOT NULL DEFAULT 'practice'
+      CHECK (source IN ('practice', 'diagnostic', 'smart_exam', 'tutor')),
+    response_text TEXT,
+    is_correct INTEGER NOT NULL CHECK (is_correct IN (0, 1)),
+    response_time_seconds INTEGER NOT NULL DEFAULT 0
+      CHECK (response_time_seconds >= 0),
+    difficulty INTEGER NOT NULL CHECK (difficulty BETWEEN 1 AND 3),
+    hints_used INTEGER NOT NULL DEFAULT 0 CHECK (hints_used >= 0),
+    confidence INTEGER CHECK (confidence IS NULL OR confidence BETWEEN 1 AND 5),
+    error_category TEXT,
+    occurred_at TEXT NOT NULL
+  )
+  ''',
+  'CREATE INDEX IF NOT EXISTS practice_attempts_lesson_time_idx '
+      'ON practice_attempts (lesson_id, occurred_at)',
+  'CREATE INDEX IF NOT EXISTS practice_attempts_question_time_idx '
+      'ON practice_attempts (question_id, occurred_at)',
+];
+
+
 class Subjects extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
@@ -235,12 +263,15 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
       await migrator.createAll();
+      for (final statement in _createPracticeAttemptsStatements) {
+        await customStatement(statement);
+      }
       await customStatement(
         'CREATE UNIQUE INDEX IF NOT EXISTS exam_attempt_answers_attempt_question_idx '
         'ON exam_attempt_answers (attempt_id, question_id)',
@@ -293,6 +324,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 13) {
         await migrator.createTable(formulas);
+      }
+      if (from < 14) {
+        for (final statement in _createPracticeAttemptsStatements) {
+          await customStatement(statement);
+        }
       }
       if (from < 11) {
         await customStatement(
