@@ -20,6 +20,8 @@ class FakeDDGS:
             {"title": "Official result", "href": "https://moed.gov.sy/lesson", "body": "snippet"},
             {"title": "HTTP result", "href": "http://moed.gov.sy/lesson2", "body": "http"},
             {"title": "Trusted result", "href": "https://khanacademy.org/lesson", "body": "snippet"},
+            {"title": "Nonstandard port", "href": "https://moed.gov.sy:8443/lesson", "body": "snippet"},
+            {"title": "Embedded credentials", "href": "https://user:pass@moed.gov.sy/lesson", "body": "snippet"},
         ]
 
 
@@ -61,6 +63,11 @@ def test_web_search_filters_and_prioritizes_trusted_sources(monkeypatch):
     assert results[0]["source"] == "moed.gov.sy"
     assert all("forum" not in item["url"] for item in results)
     assert all(not item["url"].startswith("http://") for item in results)
+    assert all(":8443" not in item["url"] for item in results)
+    assert all(
+        "@" not in item["url"].split("://", 1)[1].split("/", 1)[0]
+        for item in results
+    )
 
 
 def test_web_search_requires_public_resolved_host(monkeypatch):
@@ -182,7 +189,7 @@ def test_safe_web_host_rejects_host_with_any_non_public_address(monkeypatch):
         main.socket,
         "getaddrinfo",
         lambda *args, **kwargs: [
-            (None, None, None, None, ("203.0.113.10", 443)),
+            (None, None, None, None, ("8.8.8.8", 443)),
             (None, None, None, None, ("127.0.0.1", 443)),
         ],
     )

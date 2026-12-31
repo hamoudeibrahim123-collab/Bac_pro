@@ -113,21 +113,25 @@ class AdaptiveStudyEngine {
           diagnosticScores[subject.id] ?? branchDiagnosticScore;
 
       if (subjectLessons.isEmpty) {
-        final dueMistakes = subjectMistakes
+        final dueMistakeIds = subjectMistakes
             .where((mistake) =>
                 mistake.nextReviewAt == null ||
                 !mistake.nextReviewAt!.isAfter(current))
-            .length;
-        final dueReviews = reviews.where((review) {
-          if (review.completedAt != null ||
-              review.scheduledAt.isAfter(current) ||
-              review.mistakeId == null) {
-            return false;
-          }
-          return subjectMistakes.any(
-            (mistake) => mistake.id == review.mistakeId,
-          );
-        }).length;
+            .map((mistake) => mistake.id)
+            .toSet();
+        final dueReviewMistakeIds = reviews
+            .where((review) =>
+                review.completedAt == null &&
+                !review.scheduledAt.isAfter(current) &&
+                review.mistakeId != null &&
+                subjectMistakes.any(
+                  (mistake) => mistake.id == review.mistakeId,
+                ))
+            .map((review) => review.mistakeId!)
+            .toSet();
+        // A due mistake and its linked review represent one obligation.
+        final dueReviews =
+            dueMistakeIds.union(dueReviewMistakeIds).length;
         final dueTasks = subjectTasks
             .where((task) =>
                 task.dueDate == null || !task.dueDate!.isAfter(current))
@@ -147,7 +151,7 @@ class AdaptiveStudyEngine {
           mastery: mastery,
           targetMastery: subject.targetMastery,
           recentMistakeCount: subjectMistakes.length,
-          dueReviews: dueMistakes + dueReviews,
+          dueReviews: dueReviews,
           dueTasks: dueTasks,
           examErrorRate: examErrorRate,
           diagnosticScore: diagnosticScore,
@@ -169,17 +173,24 @@ class AdaptiveStudyEngine {
                 .toList()
             : const <Mistake>[];
         final relevantMistakes = [...lessonMistakes, ...unassignedMistakes];
-        final dueMistakes = relevantMistakes
+        final dueMistakeIds = relevantMistakes
             .where((mistake) =>
                 mistake.nextReviewAt == null ||
                 !mistake.nextReviewAt!.isAfter(current))
-            .length;
-        final mistakeIds = relevantMistakes.map((mistake) => mistake.id).toSet();
-        final dueReviews = reviews.where((review) =>
-            review.completedAt == null &&
-            !review.scheduledAt.isAfter(current) &&
-            review.mistakeId != null &&
-            mistakeIds.contains(review.mistakeId)).length;
+            .map((mistake) => mistake.id)
+            .toSet();
+        final mistakeIds =
+            relevantMistakes.map((mistake) => mistake.id).toSet();
+        final dueReviewMistakeIds = reviews
+            .where((review) =>
+                review.completedAt == null &&
+                !review.scheduledAt.isAfter(current) &&
+                review.mistakeId != null &&
+                mistakeIds.contains(review.mistakeId))
+            .map((review) => review.mistakeId!)
+            .toSet();
+        final dueReviews =
+            dueMistakeIds.union(dueReviewMistakeIds).length;
         final lessonTasks = subjectTasks.where((task) =>
             task.lessonId == lesson.id ||
             (lesson.id == weakestLessonId && task.lessonId == null)).toList();
@@ -204,7 +215,7 @@ class AdaptiveStudyEngine {
           mastery: lesson.mastery.clamp(0, 100),
           targetMastery: subject.targetMastery,
           recentMistakeCount: relevantMistakes.length,
-          dueReviews: dueMistakes + dueReviews,
+          dueReviews: dueReviews,
           dueTasks: dueTasks,
           examErrorRate: examErrorRate,
           diagnosticScore: diagnosticScore,
