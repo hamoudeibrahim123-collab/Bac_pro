@@ -5,7 +5,6 @@ import os
 import secrets
 import ipaddress
 import socket
-import ssl
 import urllib.parse
 
 import httpcore
