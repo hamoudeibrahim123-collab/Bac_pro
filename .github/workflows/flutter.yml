@@ -184,7 +184,6 @@ jobs:
             --device=model=y2q,version=33,locale=en,orientation=portrait \
             --timeout=5m \
             --record-video \
-            --client-details=matrixLabel="Bac Pro CI #${{ github.run_number }}"
 
   server_tests:
     runs-on: ubuntu-latest
