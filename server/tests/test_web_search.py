@@ -160,3 +160,30 @@ def test_audit_ip_hash_is_available_when_enabled():
                 assert row.ip_hash
     finally:
         main.AUDIT_COLLECT_IP = previous
+
+
+
+def test_safe_web_host_fails_closed_for_empty_dns_answer(monkeypatch):
+    monkeypatch.setattr(main.socket, "getaddrinfo", lambda *args, **kwargs: [])
+    assert main.is_safe_web_host("moed.gov.sy") is False
+
+
+def test_safe_web_host_fails_closed_for_malformed_dns_address(monkeypatch):
+    monkeypatch.setattr(
+        main.socket,
+        "getaddrinfo",
+        lambda *args, **kwargs: [(None, None, None, None, ("not-an-ip", 443))],
+    )
+    assert main.is_safe_web_host("moed.gov.sy") is False
+
+
+def test_safe_web_host_rejects_host_with_any_non_public_address(monkeypatch):
+    monkeypatch.setattr(
+        main.socket,
+        "getaddrinfo",
+        lambda *args, **kwargs: [
+            (None, None, None, None, ("203.0.113.10", 443)),
+            (None, None, None, None, ("127.0.0.1", 443)),
+        ],
+    )
+    assert main.is_safe_web_host("moed.gov.sy") is False

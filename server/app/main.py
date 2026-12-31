@@ -56,14 +56,15 @@ WEB_EDUCATIONAL_DOMAINS = tuple(x.strip().lower().lstrip("*.").lstrip(".") for x
 
 def is_safe_web_host(host: str) -> bool:
     try:
-        addresses = {item[4][0] for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
-    except OSError:
-        return False
-    for address in addresses:
-        ip = ipaddress.ip_address(address)
-        if not ip.is_global:
+        addresses = {
+            item[4][0]
+            for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        }
+        if not addresses:
             return False
-    return True
+        return all(ipaddress.ip_address(address).is_global for address in addresses)
+    except (OSError, ValueError):
+        return False
 
 SEARXNG_URL = os.getenv("SEARXNG_URL", "").strip().rstrip("/")
 
