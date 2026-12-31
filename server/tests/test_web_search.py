@@ -105,7 +105,7 @@ def test_web_search_rejects_oversized_streamed_page(monkeypatch):
 
 def test_web_search_requires_public_resolved_host(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
-    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get)}))
+    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get), "stream": staticmethod(fake_stream)}))
     monkeypatch.setattr(main, "is_safe_web_host", lambda host: host == "moed.gov.sy")
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
