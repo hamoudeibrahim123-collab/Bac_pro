@@ -114,10 +114,11 @@ def test_web_search_rejects_oversized_streamed_page(monkeypatch):
             {
                 "get": staticmethod(fake_get),
                 "stream": staticmethod(lambda *args, **kwargs: OversizedFakeResponse()),
+                "HTTPTransport": FakeTransport,
             },
         ),
     )
-    monkeypatch.setattr(main, "is_safe_web_host", lambda host: True)
+    monkeypatch.setattr(main, "resolve_safe_web_host", fake_safe_resolver)
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
     response = TestClient(main.app).get("/v1/web/search", params={"q": "المعادلات"})
@@ -127,7 +128,7 @@ def test_web_search_rejects_oversized_streamed_page(monkeypatch):
 
 def test_web_search_requires_public_resolved_host(monkeypatch):
     monkeypatch.setattr(main, "DDGS", FakeDDGS)
-    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get), "stream": staticmethod(fake_stream)}))
+    monkeypatch.setattr(main, "httpx", type("HTTPX", (), {"get": staticmethod(fake_get), "stream": staticmethod(fake_stream), "HTTPTransport": FakeTransport}))
     monkeypatch.setattr(main, "resolve_safe_web_host", fake_safe_resolver)
     monkeypatch.setattr(main, "extract_web_text", fake_extract)
 
